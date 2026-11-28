@@ -15,7 +15,7 @@
 - **Core Database Tables:** `users`, `profiles`, `universities`, `programs`, `quiz_results` (defined in `backend/src/db/schema.sql`, seeded via `npm run seed` from `/content/*.json`).
 - **Shared Types:** All API request/response shapes live in `shared/types.js`. Both `frontend` and `backend` must import from here.
 
-## 3. Optional Module Flags (`frontend/src/config/modules.ts`)
+## 3. Optional Module Flags (`frontend/src/config/modules.js`)
 *Pick only 2–3 modules later based on remaining time. Keep `'hidden'` until activated:*
 - `studentQA`: `'hidden'` (Pitaj studenta Q&A threads)
 - `archetypeCard`: `'hidden'` (Shareable 9:16 persona card)
