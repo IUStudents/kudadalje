@@ -29,9 +29,10 @@
 ## 4. Team Ownership & Live Status (Edit Only Your Row)
 | Owner | Domain | Current Branch | Status | Next Up |
 | :--- | :--- | :--- | :--- | :--- |
-| **Dev 1 (Frontend/UX)** | Astro pages, Tailwind tokens, Comparison UI, Quiz Island | `feat/ui-skeleton` | Finalizing Figma -> `tokens.css` & `BaseLayout` (`360px`) | Universities, Programs & Compare pages |
+| **Dev 1 (Frontend/UX)** | Astro pages, Tailwind tokens, Comparison UI, Quiz Island | `feat/ui-skeleton` | Built `frontend/` light header (Figma 90:1056, 64px fixed, 1440px cap, 44px buttons); tsc + build pass | Universities, Programs & Compare pages |
 | **Dev 2 (Backend/DB)** | Docker, Caddy, Custom PostgreSQL DB, Auth, Catalog & Quiz API | `feat/backend-core` | Designing custom PostgreSQL schema & Docker setup | Auth endpoints, Catalog & Quiz scoring API |
 | **Dev 3 (Content/QA)** | `/content` JSONs (UNSA, IUS, SSST, programs), `bs.json`/`en.json` | `feat/content-seed` | Structuring Sarajevo universities & programs JSON | Tuition, entrance exams & i18n translations |
 
 ## 5. Recent Handoff Log (Keep Last 6 Entries Only)
 - `[2026-12-01] [Arch]` Switched codebase standard to TypeScript (`.ts`/`.tsx`) and locked local-only Git commits.
+- `[2026-12-01] [Dev 1]` Built `frontend/` light header per Figma 90:1056 with Q1-Q10 overrides (no account icon, no SVG downloads, fixed, 1440px cap, Roboto); `tsc --noEmit` and `astro build` pass, no Figma URLs in src/public/dist.
