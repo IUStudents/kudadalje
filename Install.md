@@ -36,34 +36,20 @@ Expected: node v22.x, npm v10.x. If apt asks about a config file, keep your curr
 Alternative, only if you already use nvm: install Node 22 with nvm, then run nvm use 22 in every new terminal. Do not mix nvm Node and apt Node in the same project.
 
 ## 2. Go to the project folder and initialise npm
-
-The folder currently has no package.json. These commands create it.
-
 ```
-cd /home/admir/Documents/IUS/Semester5/CS412_Web_App_Dev/Project/kudadalje
+rm -rf node_modules package.json package-lock.json
+cd frontend
 npm init -y
 ```
 
-## 3. Install Astro, React and Tailwind v4 — in this order
+## 3. Install Astro, React and Tailwind v4 and TypeScript — in this order
 
 ```
-npm install astro
-npm install @astrojs/react react react-dom
-npm install -D tailwindcss @tailwindcss/vite
+npm install astro @astrojs/react react react-dom tailwindcss @tailwindcss/vite
+npm install -D typescript @types/react @types/react-dom
 ```
 
-What each line does:
-- astro: the Astro framework and dev server
-- @astrojs/react, react, react-dom: React islands inside Astro
-- tailwindcss and @tailwindcss/vite: Tailwind CSS v4, Vite plugin only, no tailwind.config.js
-
-## 4. Install TypeScript types
-
-```
-npm install -D typescript @types/react @types/react-dom @types/node
-```
-
-## 5. Install Fastify — backend, separate from the header
+## 5. Install backend npm packages
 
 ```
 npm install fastify
