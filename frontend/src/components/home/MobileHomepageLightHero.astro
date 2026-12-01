@@ -1,0 +1,23 @@
+---
+import en from '../../../content/i18n/en.json';
+import { heroHrefs } from '../../data/hero';
+import Button from '../ui/Button.tsx';
+import SearchPill from '../ui/SearchPill.tsx';
+---
+
+<section aria-labelledby="hero-heading">
+  <div class="mx-auto w-full max-w-[1440px] px-5 pt-11">
+    <h1 id="hero-heading" class="text-center font-display text-[34px] font-semibold leading-[1.18] text-text">
+      {en.hero.title}
+    </h1>
+    <p class="mx-auto mt-5 max-w-[270px] text-center text-[14px] leading-[1.57] text-muted">
+      {en.hero.body}
+    </p>
+    <div class="mt-[29px] flex flex-col gap-3">
+      <SearchPill placeholder={en.hero.searchPlaceholder} />
+      <Button variant="primary-dark" href={heroHrefs.primary}>{en.hero.primaryCta}</Button>
+      <Button variant="sage" href={heroHrefs.secondary}>{en.hero.secondaryCta}</Button>
+    </div>
+  </div>
+  <div class="mt-[34px] h-[2px] w-full bg-text" aria-hidden="true"></div>
+</section>

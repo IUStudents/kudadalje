@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/header/Header.tsx';
+import MobileHomepageLightHero from '../components/home/MobileHomepageLightHero.astro';
 ---
 
-<BaseLayout>
+<BaseLayout title="KudaDalje.info">
   <Header client:load />
   <main class="pt-16">
-    <!-- Placeholder: rest of the homepage is intentionally not built in this task. -->
+    <MobileHomepageLightHero />
   </main>
 </BaseLayout>
