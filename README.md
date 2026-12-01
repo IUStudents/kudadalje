@@ -2,6 +2,24 @@
 
 This document defines the engineering skeleton for **KudaDalje.info** using **TypeScript (`.ts` / `.tsx`)** across both frontend and backend. It establishes a rock-solid **Core Product** (University & Program Directory, Side-by-Side Program Comparison, University/Program Recommendation Quiz, and Role-Based User Accounts) while isolating all exploratory features from the concept PDF into **Optional Plug-and-Play Modules**. Your team will complete the Core Product first, then activate only **2–3 optional modules** based on remaining time before the deadline.
 
+## PART 0: Opencode Figma MCP
+
+```
+nano opencode.json
+```
+```
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "figma": {
+      "type": "remote",
+      "url": "https://mcp.figma.com/mcp",
+      "enabled": true,
+      "oauth": {}
+    }
+  }
+}
+```
 ## Part 1: System Topology & Repository Structure
 
 ### 1.1 High-Level Request Flow
