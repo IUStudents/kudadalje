@@ -1,0 +1,117 @@
+{
+  "home": {
+    "header": {
+      "primaryNavLabel": "Primary",
+      "universities": "Universities",
+      "programs": "Programs",
+      "compare": "Compare",
+      "quiz": "Match quiz",
+      "login": "Log in",
+      "signup": "Sign up",
+      "search": "Search",
+      "account": "Open account",
+      "menu": "Open menu",
+      "theme": "Toggle theme"
+    },
+    "hero": {
+      "eyebrow": "Sarajevo · Public & private",
+      "title": "Where to study in Sarajevo, compared clearly.",
+      "body": "Side-by-side tuition, pros and cons for the same program at public and private universities — plus answers from verified students.",
+      "searchPlaceholder": "Search a program or university",
+      "primaryCta": "Find your program (2-min quiz)",
+      "secondaryCta": "Compare programs"
+    },
+    "comparison": {
+      "heading": "A comparison, at a glance",
+      "chip": "Sample comparison",
+      "title": "Software Engineering",
+      "subtitle": "Same major · three universities",
+      "footnote": "Illustrative values for layout only",
+      "columns": {
+        "privateOne": "Private",
+        "privateTwo": "Private",
+        "public": "Public"
+      },
+      "rows": {
+        "entranceExam": "Entrance exam",
+        "language": "Language",
+        "duration": "Duration",
+        "tuition": "Tuition per year"
+      },
+      "values": {
+        "yes": "Yes",
+        "no": "No",
+        "english": "English",
+        "bosnian": "Bosnian",
+        "durationThreeTwo": "3 + 2",
+        "durationFourOne": "4 + 1",
+        "tuitionPrivateOne": "5,200 BAM",
+        "tuitionPrivateTwo": "6,000 BAM",
+        "tuitionPublic": "Budget or 2,200 BAM"
+      }
+    },
+    "popular": {
+      "title": "Popular programs",
+      "seeAll": "View all programs",
+      "seeAllHref": "/programs",
+      "allPrograms": "All programs",
+      "descriptionPlaceholder": "Short description of programs",
+      "programs": {
+        "engineering": { "name": "Engineering", "description": "Design, languages, history" },
+        "economics": { "name": "Economics", "description": "Finance, management, marketing" },
+        "medicine": { "name": "Medicine", "description": "Medicine, dentistry, nursing" },
+        "law": { "name": "Law", "description": "Law, politics, psychology" },
+        "psychology": { "name": "Psychology", "description": "Counselling, research, education" }
+      }
+    },
+    "howItWorks": {
+      "title": "How it works",
+      "steps": [
+        {
+          "number": "1",
+          "title": "Take the quiz",
+          "body": "Answer 5 quick questions and get your top 3 program matches."
+        },
+        {
+          "number": "2",
+          "title": "Compare tuition & pros/cons",
+          "body": "See the same major side by side across public and private universities."
+        },
+        {
+          "number": "3",
+          "title": "Ask verified students",
+          "body": "Get honest answers from current students and alumni."
+        }
+      ]
+    },
+    "beta": {
+      "title": "Help shape KudaDalje",
+      "body": "We are in beta. Tell us what works and what does not — it takes about 3 minutes.",
+      "link": "Take the beta survey",
+      "href": "/survey"
+    },
+    "footer": {
+      "tagline": "General information about universities and faculties in Sarajevo.",
+      "exploreTitle": "Explore",
+      "communityTitle": "Community",
+      "explore": [
+        { "label": "Universities", "href": "/universities" },
+        { "label": "Programs", "href": "/programs" },
+        { "label": "Compare", "href": "/compare" },
+        { "label": "Match quiz", "href": "/quiz" }
+      ],
+      "community": [
+        { "label": "Ask a student", "href": "/ask-a-student" },
+        { "label": "For alumni", "href": "/for-alumni" },
+        { "label": "Beta survey", "href": "/survey" }
+      ],
+      "copyright": "© 2026 KudaDalje.info",
+      "copyrightLong": "© 2026 KudaDalje. All Rights Reserved.",
+      "legal": [
+        { "label": "Privacy Policy", "href": "/privacy" },
+        { "label": "Cookie Settings", "href": "/cookies" },
+        { "label": "Terms", "href": "/terms" }
+      ]
+    }
+  }
+}

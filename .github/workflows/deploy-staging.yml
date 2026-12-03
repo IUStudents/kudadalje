@@ -1,0 +1,42 @@
+name: Deploy staging
+
+on:
+  push:
+    branches: [develop, staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  changes:
+    uses: ./.github/workflows/_changes.yml
+
+  ci:
+    needs: changes
+    uses: ./.github/workflows/_ci.yml
+    with:
+      frontend_changed: ${{ needs.changes.outputs.frontend == 'true' }}
+      backend_changed: ${{ needs.changes.outputs.backend == 'true' }}
+
+  deploy:
+    needs: [changes, ci]
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: staging
+      tag: staging
+      domain: staging.kudadalje.info
+      caddyfile: Caddyfile.staging
+      docker_caddy: false
+      frontend_port: 7000
+      backend_port: 7001
+      frontend_changed: ${{ needs.changes.outputs.frontend == 'true' }}
+      backend_changed: ${{ needs.changes.outputs.backend == 'true' }}
+      infra_changed: ${{ needs.changes.outputs.infra == 'true' }}
+    secrets:
+      VPS_HOST: ${{ secrets.STAGING_VPS_HOST }}
+      VPS_USER: ${{ secrets.STAGING_VPS_USER }}
+      VPS_SSH_KEY: ${{ secrets.STAGING_VPS_SSH_KEY }}
+      VPS_PORT: ${{ secrets.STAGING_VPS_PORT }}
+      VPS_APP_DIR: ${{ secrets.STAGING_VPS_APP_DIR }}

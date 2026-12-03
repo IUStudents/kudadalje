@@ -1,0 +1,12 @@
+node_modules
+dist
+.tanstack
+.git
+.gitignore
+.idea
+.env
+.env.*
+!.env.example
+npm-debug.log*
+*.md
+ai

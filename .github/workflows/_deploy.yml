@@ -1,0 +1,290 @@
+# Shared deploy logic. Not triggered on its own — called by
+# deploy-staging.yml and deploy-production.yml with different inputs/secrets.
+#
+# Builds only the images that changed, pushes them to GHCR, then syncs the
+# compose file + Caddyfile to the VPS and restarts only the affected services.
+# Postgres is only started when it is not already running; Caddy is reloaded
+# only when the Caddyfile content actually differs.
+name: _deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment name (staging / production)
+        required: true
+        type: string
+      tag:
+        description: Image tag to publish alongside sha-<commit> (staging / production)
+        required: true
+        type: string
+      domain:
+        description: Public domain for this environment (used by Caddy)
+        required: true
+        type: string
+      caddyfile:
+        description: Repo Caddyfile for this environment (e.g. Caddyfile.production)
+        required: true
+        type: string
+      docker_caddy:
+        description: Run Caddy as a Docker service (prod profile). Disable when the host has a system-wide Caddy, e.g. staging, where the Caddyfile block is applied manually on the server.
+        required: false
+        type: boolean
+        default: true
+      frontend_port:
+        description: Host loopback port publishing the frontend (127.0.0.1:port:3000). Staging 7000, production 3000.
+        required: false
+        type: number
+        default: 3000
+      backend_port:
+        description: Host loopback port publishing the backend (127.0.0.1:port:3000). Staging 7001, production 3001.
+        required: false
+        type: number
+        default: 3001
+      frontend_changed:
+        required: true
+        type: boolean
+      backend_changed:
+        required: true
+        type: boolean
+      infra_changed:
+        required: true
+        type: boolean
+    secrets:
+      VPS_HOST:
+        required: true
+      VPS_USER:
+        required: true
+      VPS_SSH_KEY:
+        required: true
+      VPS_PORT:
+        required: false
+      VPS_APP_DIR:
+        required: true
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/kudadalje-frontend
+  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/kudadalje-backend
+
+jobs:
+  build-frontend:
+    name: Build & push frontend
+    if: ${{ inputs.frontend_changed }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.FRONTEND_IMAGE }}
+          tags: |
+            type=raw,value=${{ inputs.tag }}
+            type=sha,prefix=sha-
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  build-backend:
+    name: Build & push backend
+    if: ${{ inputs.backend_changed }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.BACKEND_IMAGE }}
+          tags: |
+            type=raw,value=${{ inputs.tag }}
+            type=sha,prefix=sha-
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    needs: [build-frontend, build-backend]
+    # deploy must run even when both build jobs were skipped (nothing changed),
+    # but not when a build failed
+    if: ${{ always() && !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: https://${{ inputs.domain }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync compose + Caddyfile to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          source: docker-compose.yml,${{ inputs.caddyfile }}
+          target: ${{ secrets.VPS_APP_DIR }}
+          overwrite: true
+          # keep the repo filename; the server-side script renames it to Caddyfile
+          strip_components: 0
+
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          script_stop: true
+          envs: GHCR_USER,GHCR_TOKEN,FRONTEND_IMAGE,BACKEND_IMAGE,SHA_TAG,DOMAIN,CADDYFILE_NAME,DOCKER_CADDY,FRONTEND_LOCAL_PORT,BACKEND_LOCAL_PORT,FRONTEND_CHANGED,BACKEND_CHANGED,APP_DIR
+          script: |
+            set -e
+            cd "$APP_DIR"
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+            # ------------------------------------------------------------------
+            # One-time bootstrap: .env is created only if missing, so DB
+            # credentials and DOMAIN stay stable across every later deploy.
+            # ------------------------------------------------------------------
+            if [ ! -f .env ]; then
+              echo ">> first deploy: creating .env"
+              DB_PASS="$(openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 40)"
+              {
+                echo "DOMAIN=$DOMAIN"
+                echo "POSTGRES_DB=kudadalje"
+                echo "POSTGRES_USER=kudadalje"
+                echo "POSTGRES_PASSWORD=$DB_PASS"
+                echo "CADDYFILE=./Caddyfile"
+                echo "CADDY_HTTP_PORT=80"
+                echo "CADDY_HTTPS_PORT=443"
+                echo "FRONTEND_IMAGE=$FRONTEND_IMAGE:$SHA_TAG"
+                echo "BACKEND_IMAGE=$BACKEND_IMAGE:$SHA_TAG"
+              } > .env
+              chmod 600 .env
+            fi
+
+            # only image refs are rewritten; credentials are never touched
+            set_env() {
+              local key="$1" value="$2"
+              if grep -q "^$key=" .env; then
+                sed -i "s|^$key=.*|$key=$value|" .env
+              else
+                echo "$key=$value" >> .env
+              fi
+            }
+            set_env FRONTEND_IMAGE "$FRONTEND_IMAGE:$SHA_TAG"
+            set_env BACKEND_IMAGE  "$BACKEND_IMAGE:$SHA_TAG"
+            set_env CADDYFILE      "./Caddyfile"
+            set_env CADDY_HTTP_PORT  "80"
+            set_env CADDY_HTTPS_PORT "443"
+            set_env FRONTEND_LOCAL_PORT "$FRONTEND_LOCAL_PORT"
+            set_env BACKEND_LOCAL_PORT  "$BACKEND_LOCAL_PORT"
+            grep -q '^DOMAIN=' .env || set_env DOMAIN "$DOMAIN"
+
+            # ------------------------------------------------------------------
+            # Caddyfile: repo wins. Certificates live in the caddy_data volume,
+            # not in this file, so replacing it never invalidates TLS.
+            # ------------------------------------------------------------------
+            CADDY_CHANGED=0
+            NEW_SHA="$(sha256sum "$CADDYFILE_NAME" | cut -d' ' -f1)"
+            OLD_SHA="$(cat .caddyfile.sha 2>/dev/null || echo none)"
+            if [ "$NEW_SHA" != "$OLD_SHA" ]; then
+              CADDY_CHANGED=1
+              cp "$CADDYFILE_NAME" Caddyfile
+              echo "$NEW_SHA" > .caddyfile.sha
+              echo ">> Caddyfile updated"
+            else
+              echo ">> Caddyfile unchanged"
+            fi
+
+            # postgres is a long-lived service: only create it if it is missing
+            docker compose --profile prod up -d postgres
+
+            # migrations run before the backend restarts and touch nothing else
+            HAS_BACKEND=0
+            if docker compose --profile prod config --services | grep -qx backend; then HAS_BACKEND=1; fi
+
+            if [ "$BACKEND_CHANGED" = "true" ] && [ "$HAS_BACKEND" = "1" ]; then
+              if docker compose --profile prod config --services | grep -qx migrate; then
+                echo ">> running migrations"
+                docker compose --profile prod run --rm --no-deps -T migrate
+              else
+                echo ">> backend changed but no migrate service defined, skipping"
+              fi
+            fi
+
+            UP_ARGS=""
+            [ "$FRONTEND_CHANGED" = "true" ] && UP_ARGS="$UP_ARGS frontend"
+            [ "$BACKEND_CHANGED"  = "true" ] && [ "$HAS_BACKEND" = "1" ] && UP_ARGS="$UP_ARGS backend"
+
+            if [ -n "$UP_ARGS" ]; then
+              echo ">> pulling + restarting:$UP_ARGS"
+              docker compose --profile prod pull $UP_ARGS
+              docker compose --profile prod up -d --no-deps $UP_ARGS
+            else
+              echo ">> no app image changed, containers left running"
+            fi
+
+            if [ "$DOCKER_CADDY" != "true" ]; then
+              echo ">> system-wide Caddy on this host - skipping Docker Caddy"
+              echo ">> apply the block from $CADDYFILE_NAME manually in /etc/caddy/Caddyfile and reload the host Caddy"
+              docker compose --profile prod stop caddy 2>/dev/null || true
+              docker compose --profile prod rm -f caddy 2>/dev/null || true
+            elif [ "$CADDY_CHANGED" = "1" ]; then
+              echo ">> applying new Caddyfile"
+              docker compose --profile prod up -d caddy
+              docker compose --profile prod exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+            else
+              docker compose --profile prod up -d caddy
+            fi
+
+            docker image prune -f
+            echo ">> deploy finished"
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FRONTEND_IMAGE: ${{ env.FRONTEND_IMAGE }}
+          BACKEND_IMAGE: ${{ env.BACKEND_IMAGE }}
+          SHA_TAG: sha-${{ github.sha }}
+          DOMAIN: ${{ inputs.domain }}
+          CADDYFILE_NAME: ${{ inputs.caddyfile }}
+          DOCKER_CADDY: ${{ inputs.docker_caddy }}
+          FRONTEND_LOCAL_PORT: ${{ inputs.frontend_port }}
+          BACKEND_LOCAL_PORT: ${{ inputs.backend_port }}
+          FRONTEND_CHANGED: ${{ inputs.frontend_changed }}
+          BACKEND_CHANGED: ${{ inputs.backend_changed }}
+          APP_DIR: ${{ secrets.VPS_APP_DIR }}

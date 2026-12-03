@@ -1,0 +1,17 @@
+# Local development only — plain HTTP on localhost, no TLS.
+#
+#   docker compose --profile local up --build
+#
+#   http://localhost        -> frontend
+#   http://localhost/api/*  -> backend (once it exists)
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy backend:3000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

@@ -1,0 +1,43 @@
+import type { Locale } from "../../lib/i18n";
+import { getTranslations } from "../../lib/i18n";
+import Section from "../ui/Section";
+import SectionHeading from "../ui/SectionHeading";
+
+type HowItWorksProps = {
+	locale?: Locale;
+};
+
+export default function HowItWorks({ locale = "en" }: HowItWorksProps) {
+	const t = getTranslations(locale).home.howItWorks;
+
+	return (
+		<Section aria-labelledby="how-it-works-heading" padding="xl" bg="bg-sage">
+			<SectionHeading id="how-it-works-heading" className="lg:text-[32px]">
+				{t.title}
+			</SectionHeading>
+			<ol className="mt-6 grid gap-4 lg:grid-cols-3">
+				{t.steps.map((step) => (
+					<li
+						key={step.number}
+						className="flex items-start gap-4 rounded-xl bg-surface p-4"
+					>
+						<span
+							aria-hidden="true"
+							className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent font-sans text-[20px] leading-normal font-bold text-bg"
+						>
+							{step.number}
+						</span>
+						<div className="flex flex-col gap-1">
+							<h3 className="font-sans text-[17px] leading-tight font-bold text-text">
+								{step.title}
+							</h3>
+							<p className="font-sans text-[15px] leading-snug text-muted">
+								{step.body}
+							</p>
+						</div>
+					</li>
+				))}
+			</ol>
+		</Section>
+	);
+}

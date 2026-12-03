@@ -1,0 +1,27 @@
+# Production. Domain comes from .env (DOMAIN=kudadalje.info).
+# Certificates are stored in the caddy_data volume, so reloading this file
+# does not re-issue or invalidate them.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# everything under /api goes to the backend
+	handle /api/* {
+		reverse_proxy backend:3000
+	}
+
+	# all other paths are the SPA
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

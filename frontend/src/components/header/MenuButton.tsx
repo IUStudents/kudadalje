@@ -1,14 +1,14 @@
-import IconButton from '../ui/IconButton';
-import IconMenu from '../icons/IconMenu';
+import IconMenu from "../icons/IconMenu";
+import IconButton from "../ui/IconButton";
 
 type MenuButtonProps = {
-  onMenuClick?: () => void;
+	onMenuClick?: () => void;
 };
 
 export default function MenuButton({ onMenuClick }: MenuButtonProps) {
-  return (
-    <IconButton aria-label="Open menu" onClick={onMenuClick} variant="alt">
-      <IconMenu className="size-6" />
-    </IconButton>
-  );
+	return (
+		<IconButton aria-label="Open menu" onClick={onMenuClick} variant="alt">
+			<IconMenu className="size-6" />
+		</IconButton>
+	);
 }
