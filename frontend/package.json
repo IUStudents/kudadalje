@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsr generate && tsc && vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit",
+    "check": "tsr generate && tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "prepare": "lefthook install"
@@ -30,6 +30,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query-devtools": "^5.108.4",
     "@tanstack/react-router-devtools": "^1.167.4",
+    "@tanstack/router-cli": "^1.168.1",
     "@tanstack/router-plugin": "^1.170.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
