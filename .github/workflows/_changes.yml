@@ -43,3 +43,4 @@ jobs:
             infra:
               - 'docker-compose.yml'
               - 'Caddyfile*'
+              - '*.caddy'
