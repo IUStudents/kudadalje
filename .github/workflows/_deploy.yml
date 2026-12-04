@@ -343,7 +343,8 @@ jobs:
               # only reload when the .caddy file changed in this push AND its
               # content differs from what is already on the server
               if [ "$CADDY_CHANGED_IN_PUSH" = "true" ] && [ "$CADDY_CHANGED" = "1" ]; then
-                echo ">> $CADDYFILE_NAME changed - validating host Caddy config"
+                echo ">> $CADDYFILE_NAME changed - copying to /etc/caddy/conf.d/ and validating"
+                install -m 644 "/opt/kudadalje/$CADDYFILE_NAME" "/etc/caddy/conf.d/$CADDYFILE_NAME"
                 sudo caddy validate --config /etc/caddy/Caddyfile
                 echo ">> reloading system-wide Caddy"
                 sudo systemctl reload caddy
