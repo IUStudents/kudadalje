@@ -66,10 +66,13 @@ concurrency:
   group: deploy-${{ inputs.environment }}
   cancel-in-progress: false
 
-# GHCR paths must be lowercase; repository_owner (IUStudents) is not.
+# Image basenames only: GHCR paths must be lowercase, but expression functions
+# like lower() are not allowed in workflow-level env. The repo owner
+# (IUStudents) is lowercased in the shell below and wherever the images are
+# built/pushed.
 env:
-  FRONTEND_IMAGE: ghcr.io/${{ lower(github.repository_owner) }}/kudadalje-frontend
-  BACKEND_IMAGE: ghcr.io/${{ lower(github.repository_owner) }}/kudadalje-backend
+  FRONTEND_IMAGE_NAME: kudadalje-frontend
+  BACKEND_IMAGE_NAME: kudadalje-backend
 
 jobs:
   build-frontend:
@@ -81,6 +84,10 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v5
+      - id: owner
+        run: echo "name=${OWNER,,}" >> "$GITHUB_OUTPUT"
+        env:
+          OWNER: ${{ github.repository_owner }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -90,7 +97,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.FRONTEND_IMAGE }}
+          images: ghcr.io/${{ steps.owner.outputs.name }}/${{ env.FRONTEND_IMAGE_NAME }}
           tags: |
             type=raw,value=${{ inputs.tag }}
             type=sha,prefix=sha-
@@ -116,6 +123,10 @@ jobs:
       # the backend app may not exist yet — skip cleanly instead of failing
       - id: has_dockerfile
         run: echo "exists=$([ -f backend/Dockerfile ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - id: owner
+        run: echo "name=${OWNER,,}" >> "$GITHUB_OUTPUT"
+        env:
+          OWNER: ${{ github.repository_owner }}
       - uses: docker/setup-buildx-action@v3
         if: steps.has_dockerfile.outputs.exists == 'true'
       - uses: docker/login-action@v3
@@ -128,7 +139,7 @@ jobs:
         if: steps.has_dockerfile.outputs.exists == 'true'
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.BACKEND_IMAGE }}
+          images: ghcr.io/${{ steps.owner.outputs.name }}/${{ env.BACKEND_IMAGE_NAME }}
           tags: |
             type=raw,value=${{ inputs.tag }}
             type=sha,prefix=sha-
@@ -293,8 +304,9 @@ jobs:
         env:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FRONTEND_IMAGE: ${{ env.FRONTEND_IMAGE }}
-          BACKEND_IMAGE: ${{ env.BACKEND_IMAGE }}
+          # lowercase owner: GHCR rejects uppercase repo names
+          FRONTEND_IMAGE: ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ env.FRONTEND_IMAGE_NAME }}
+          BACKEND_IMAGE: ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ env.BACKEND_IMAGE_NAME }}
           SHA_TAG: sha-${{ github.sha }}
           DOMAIN: ${{ inputs.domain }}
           CADDYFILE_NAME: ${{ inputs.caddyfile }}
