@@ -151,3 +151,6 @@ vite.config.ts.timestamp-*
 .idea/
 .vs/
 opencode.json
+figma/
+frontend/.tanstack/
+

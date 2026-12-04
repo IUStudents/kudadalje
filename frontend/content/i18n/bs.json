@@ -1,0 +1,117 @@
+{
+  "home": {
+    "header": {
+      "primaryNavLabel": "Glavna navigacija",
+      "universities": "Univerziteti",
+      "programs": "Programi",
+      "compare": "Uporedi",
+      "quiz": "Kviz za smjer",
+      "login": "Prijava",
+      "signup": "Registracija",
+      "search": "Pretraga",
+      "account": "Otvori račun",
+      "menu": "Otvori meni",
+      "theme": "Promijeni temu"
+    },
+    "hero": {
+      "eyebrow": "Sarajevo · Javni i privatni",
+      "title": "Gdje studirati u Sarajevu, jasno upoređeno.",
+      "body": "Školarina, prednosti i mane za isti program na javnom i privatnim univerzitetima — uz odgovore provjerenih studenata.",
+      "searchPlaceholder": "Pretraži program ili univerzitet",
+      "primaryCta": "Pronađi svoj program (kviz od 2 min)",
+      "secondaryCta": "Uporedi programe"
+    },
+    "comparison": {
+      "heading": "Poređenje na prvi pogled",
+      "chip": "Primjer poređenja",
+      "title": "Softversko inženjerstvo",
+      "subtitle": "Isti smjer · tri univerziteta",
+      "footnote": "Ilustrativne vrijednosti, samo za prikaz rasporeda",
+      "columns": {
+        "privateOne": "Privatni",
+        "privateTwo": "Privatni",
+        "public": "Javni"
+      },
+      "rows": {
+        "entranceExam": "Prijemni ispit",
+        "language": "Jezik",
+        "duration": "Trajanje",
+        "tuition": "Školarina godišnje"
+      },
+      "values": {
+        "yes": "Da",
+        "no": "Ne",
+        "english": "Engleski",
+        "bosnian": "Bosanski",
+        "durationThreeTwo": "3 + 2",
+        "durationFourOne": "4 + 1",
+        "tuitionPrivateOne": "5.200 KM",
+        "tuitionPrivateTwo": "6.000 KM",
+        "tuitionPublic": "Budžet ili 2.200 KM"
+      }
+    },
+    "popular": {
+      "title": "Popularni programi",
+      "seeAll": "Pogledaj sve programe",
+      "seeAllHref": "/programs",
+      "allPrograms": "Svi programi",
+      "descriptionPlaceholder": "Kratak opis programa",
+      "programs": {
+        "engineering": { "name": "Inženjerstvo", "description": "Dizajn, jezici, historija" },
+        "economics": { "name": "Ekonomija", "description": "Finansije, menadžment, marketing" },
+        "medicine": { "name": "Medicina", "description": "Medicina, stomatologija, sestrinstvo" },
+        "law": { "name": "Pravo", "description": "Pravo, politika, psihologija" },
+        "psychology": { "name": "Psihologija", "description": "Savjetovanje, istraživanje, obrazovanje" }
+      }
+    },
+    "howItWorks": {
+      "title": "Kako funkcioniše",
+      "steps": [
+        {
+          "number": "1",
+          "title": "Riješi kviz",
+          "body": "Odgovori na 5 kratkih pitanja i dobij svoja 3 najbolja programa."
+        },
+        {
+          "number": "2",
+          "title": "Uporedi školarinu i prednosti/mane",
+          "body": "Vidi isti smjer jedan pored drugog na javnim i privatnim univerzitetima."
+        },
+        {
+          "number": "3",
+          "title": "Pitaj provjerene studente",
+          "body": "Dobij iskrene odgovore od aktuelnih studenata i alumnija."
+        }
+      ]
+    },
+    "beta": {
+      "title": "Pomozi da oblikujemo KudaDalje",
+      "body": "U beti smo. Reci nam šta funkcioniše, a šta ne — traje oko 3 minute.",
+      "link": "Popuni anketu o beti",
+      "href": "/survey"
+    },
+    "footer": {
+      "tagline": "Opće informacije o univerzitetima i fakultetima u Sarajevu.",
+      "exploreTitle": "Istraži",
+      "communityTitle": "Zajednica",
+      "explore": [
+        { "label": "Univerziteti", "href": "/universities" },
+        { "label": "Programi", "href": "/programs" },
+        { "label": "Uporedi", "href": "/compare" },
+        { "label": "Kviz za smjer", "href": "/quiz" }
+      ],
+      "community": [
+        { "label": "Pitaj studenta", "href": "/ask-a-student" },
+        { "label": "Za alumnije", "href": "/for-alumni" },
+        { "label": "Anketa o beti", "href": "/survey" }
+      ],
+      "copyright": "© 2026 KudaDalje.info",
+      "copyrightLong": "© 2026 KudaDalje. Sva prava zadržana.",
+      "legal": [
+        { "label": "Politika privatnosti", "href": "/privacy" },
+        { "label": "Postavke kolačića", "href": "/cookies" },
+        { "label": "Uslovi korištenja", "href": "/terms" }
+      ]
+    }
+  }
+}

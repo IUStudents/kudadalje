@@ -1,0 +1,43 @@
+# Decides what actually changed in a push so we only rebuild what we must.
+#
+# Frontend is rebuilt when frontend/** or the compose file changes.
+# Backend is rebuilt when backend/** or the compose file changes (backend does
+# not exist yet, so it stays false until you add the directory).
+name: Detect changes
+
+on:
+  workflow_call:
+    outputs:
+      frontend:
+        description: "'true' when the frontend image must be rebuilt"
+        value: ${{ jobs.changes.outputs.frontend }}
+      backend:
+        description: "'true' when the backend image must be rebuilt"
+        value: ${{ jobs.changes.outputs.backend }}
+      infra:
+        description: "'true' when compose / Caddyfile / infra changed"
+        value: ${{ jobs.changes.outputs.infra }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'frontend/**'
+              - 'docker-compose.yml'
+            backend:
+              - 'backend/**'
+              - 'docker-compose.yml'
+            infra:
+              - 'docker-compose.yml'
+              - 'Caddyfile*'

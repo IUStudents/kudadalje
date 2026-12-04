@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Colours — Figma node 90:1056, do not change without updating the spec */
+  --color-bg: #fffaf0;
+  --color-text: #472d30;
+  --color-muted: #723d46;
+  --color-alt: #ffe1a8;
+  --color-icon: #1d1b20;
+  --color-sage: #c9cba3;
+  --color-surface: #ffffff;
+  --color-accent: #e26d5c;
+  --color-shadow: rgb(0 0 0 / 0.2);
+
+  /* Colour pairs that invert between themes */
+  --color-on-muted: #ffe1a8;
+  --color-footer-bg: #472d30;
+  --color-footer-text: #c9cba3;
+
+  /* Button tokens — light values; overridden in `:root.dark` below */
+  --color-btn-primary-bg: #723d46;
+  --color-btn-primary-text: #ffe1a8;
+  --color-btn-primary-border: transparent;
+  --color-btn-secondary-bg: #c9cba3;
+  --color-btn-secondary-text: #472d30;
+  --color-btn-secondary-border: transparent;
+
+  /* Icon button tokens — light values; overridden in `:root.dark` below */
+  --color-icon-btn-bg: #ffe1a8;
+  --color-icon-btn-icon: #1d1b20;
+
+  --radius-leaf: 0.375rem 1.125rem;
+
+  /* Fonts */
+  --font-display: Fraunces, Georgia, serif;
+  --font-sans: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+
+/*
+ * Dark palette — Penpot boards `Home · * · Dark`.
+ * Tokens are declared on `:root` by Tailwind v4, so the override is scoped to
+ * `:root.dark` to out-rank it. Components stay free of `dark:` variants.
+ */
+:root.dark {
+  --color-bg: #472d30;
+  --color-text: #ffe1a8;
+  --color-muted: #c9cba3;
+  --color-alt: #ffe1a8;
+  --color-icon: #ffe1a8;
+  --color-sage: #723d46;
+  --color-surface: #5c3539;
+  --color-accent: #e26d5c;
+
+  --color-on-muted: #fffaf0;
+  --color-footer-bg: #723d46;
+  --color-footer-text: #ffe1a8;
+
+  /* Primary: alt background, dark ink font, dark ink border */
+  --color-btn-primary-bg: #ffe1a8;
+  --color-btn-primary-text: #472d30;
+  --color-btn-primary-border: #472d30;
+  /* Secondary: text-brown background, alt text, alt border */
+  --color-btn-secondary-bg: #472d30;
+  --color-btn-secondary-text: #ffe1a8;
+  --color-btn-secondary-border: #ffe1a8;
+
+  /* Icon button: muted background, text-coloured icon */
+  --color-icon-btn-bg: #c9cba3;
+  --color-icon-btn-icon: #ffe1a8;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans), system-ui;
+    -webkit-font-smoothing: antialiased;
+  }
+}

@@ -1,0 +1,32 @@
+import { createFileRoute } from "@tanstack/react-router";
+import Footer from "../components/footer/Footer";
+import Header from "../components/header/Header";
+import BetaFeedback from "../components/home/BetaFeedback";
+import ComparisonPreview from "../components/home/ComparisonPreview";
+import Hero from "../components/home/Hero";
+import HowItWorks from "../components/home/HowItWorks";
+import PopularPrograms from "../components/home/PopularPrograms";
+import BaseLayout from "../layouts/BaseLayout";
+import { defaultLocale } from "../lib/i18n";
+
+export const Route = createFileRoute("/")({
+	component: Index,
+});
+
+function Index() {
+	const locale = defaultLocale;
+
+	return (
+		<BaseLayout title="KudaDalje.info">
+			<Header locale={locale} />
+			<main className="pt-16 lg:pt-18">
+				<Hero locale={locale} />
+				<ComparisonPreview locale={locale} />
+				<PopularPrograms locale={locale} />
+				<HowItWorks locale={locale} />
+				<BetaFeedback locale={locale} />
+			</main>
+			<Footer locale={locale} />
+		</BaseLayout>
+	);
+}

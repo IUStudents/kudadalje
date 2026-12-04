@@ -1,0 +1,92 @@
+import type { NavLink } from "../../data/navigation";
+import type { Locale } from "../../lib/i18n";
+import { getTranslations } from "../../lib/i18n";
+import Logo from "../header/Logo";
+import Container from "../ui/Container";
+
+type FooterProps = {
+	locale?: Locale;
+};
+
+function FooterColumn({
+	title,
+	links,
+	id,
+}: {
+	title: string;
+	links: NavLink[];
+	id: string;
+}) {
+	return (
+		<nav aria-labelledby={id} className="flex flex-col gap-3">
+			<h2
+				id={id}
+				className="font-sans text-[15px] leading-normal font-bold text-footer-text"
+			>
+				{title}
+			</h2>
+			<ul className="flex flex-col gap-2">
+				{links.map((link) => (
+					<li key={link.href + link.label}>
+						<a
+							href={link.href}
+							className="font-sans text-[15px] leading-normal font-bold text-alt no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt lg:font-normal lg:text-footer-text"
+						>
+							{link.label}
+						</a>
+					</li>
+				))}
+			</ul>
+		</nav>
+	);
+}
+
+export default function Footer({ locale = "en" }: FooterProps) {
+	const t = getTranslations(locale).home.footer;
+
+	return (
+		<footer className="bg-footer-bg py-8">
+			<Container className="flex flex-col gap-8 lg:pt-6 lg:pb-0">
+				<div className="flex flex-col gap-8 lg:flex-row lg:justify-between">
+					<div className="flex max-w-90 flex-col gap-3">
+						<Logo href="/" tone="inverted" />
+						<p className="font-sans text-[15px] leading-normal text-footer-text">
+							{t.tagline}
+						</p>
+					</div>
+					<div className="flex gap-16">
+						<FooterColumn
+							id="footer-explore"
+							title={t.exploreTitle}
+							links={t.explore}
+						/>
+						<FooterColumn
+							id="footer-community"
+							title={t.communityTitle}
+							links={t.community}
+						/>
+					</div>
+				</div>
+
+				<div className="flex flex-col gap-3 border-t border-footer-text/30 pt-4 lg:flex-row lg:items-center lg:justify-between">
+					<p className="font-sans text-[13px] leading-normal text-footer-text">
+						<span className="lg:hidden">{t.copyrightLong}</span>
+						<span className="hidden lg:inline">{t.copyright}</span>
+					</p>
+					<ul className="flex flex-wrap gap-4">
+						{t.legal.map((link) => (
+							<li key={link.href}>
+								<a
+									href={link.href}
+									className="font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt lg:text-[13px]"
+								>
+									{link.label}
+								</a>
+							</li>
+						))}
+					</ul>
+				</div>
+			</Container>
+		</footer>
+	);
+}

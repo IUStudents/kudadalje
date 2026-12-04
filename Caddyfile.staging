@@ -1,0 +1,26 @@
+# Staging — block for the system-wide Caddy on the host, NOT the Docker Caddy.
+# Copy this whole block into the server's /etc/caddy/Caddyfile and reload:
+#   sudo systemctl reload caddy
+# The domain is written out in full because the system Caddy does not read
+# the project's .env, so {$DOMAIN} would not be substituted there.
+# The apps are published by docker-compose on loopback only, so proxy to
+# 127.0.0.1 — the docker service names (frontend / backend) do not resolve
+# outside the compose network.
+staging.kudadalje.info {
+	encode zstd gzip
+
+	handle /api/* {
+		# backend: 127.0.0.1:7001 on staging (BACKEND_LOCAL_PORT, set by the workflow)
+		reverse_proxy 127.0.0.1:7001
+	}
+
+	handle {
+		# frontend: 127.0.0.1:7000 on staging (FRONTEND_LOCAL_PORT, set by the workflow)
+		reverse_proxy 127.0.0.1:7000
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
