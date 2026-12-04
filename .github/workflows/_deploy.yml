@@ -66,9 +66,10 @@ concurrency:
   group: deploy-${{ inputs.environment }}
   cancel-in-progress: false
 
+# GHCR paths must be lowercase; repository_owner (IUStudents) is not.
 env:
-  FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/kudadalje-frontend
-  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/kudadalje-backend
+  FRONTEND_IMAGE: ghcr.io/${{ lower(github.repository_owner) }}/kudadalje-frontend
+  BACKEND_IMAGE: ghcr.io/${{ lower(github.repository_owner) }}/kudadalje-backend
 
 jobs:
   build-frontend:
@@ -179,6 +180,10 @@ jobs:
           script: |
             set -e
             cd "$APP_DIR"
+
+            # GHCR paths are lowercase; the GitHub actor (owner) may not be.
+            FRONTEND_IMAGE="$(echo "$FRONTEND_IMAGE" | tr '[:upper:]' '[:lower:]')"
+            BACKEND_IMAGE="$(echo "$BACKEND_IMAGE" | tr '[:upper:]' '[:lower:]')"
 
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
