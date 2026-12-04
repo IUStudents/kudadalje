@@ -100,6 +100,7 @@ jobs:
           images: ghcr.io/${{ steps.owner.outputs.name }}/${{ env.FRONTEND_IMAGE_NAME }}
           tags: |
             type=raw,value=${{ inputs.tag }}
+            type=raw,value=latest
             type=sha,prefix=sha-
       - uses: docker/build-push-action@v6
         with:
@@ -142,6 +143,7 @@ jobs:
           images: ghcr.io/${{ steps.owner.outputs.name }}/${{ env.BACKEND_IMAGE_NAME }}
           tags: |
             type=raw,value=${{ inputs.tag }}
+            type=raw,value=latest
             type=sha,prefix=sha-
       - uses: docker/build-push-action@v6
         if: steps.has_dockerfile.outputs.exists == 'true'
@@ -209,25 +211,20 @@ jobs:
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
             # ------------------------------------------------------------------
-            # One-time bootstrap: .env is created only if missing, so DB
-            # credentials and DOMAIN stay stable across every later deploy.
+            # .env is bootstrapped only when missing, so DB credentials and
+            # DOMAIN stay stable across every later deploy. Values already on
+            # the server are reused instead of regenerated, and missing keys
+            # are appended — the file is never rewritten from scratch.
             # ------------------------------------------------------------------
             if [ ! -f .env ]; then
               echo ">> first deploy: creating .env"
-              DB_PASS="$(openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 40)"
-              {
-                echo "DOMAIN=$DOMAIN"
-                echo "POSTGRES_DB=kudadalje"
-                echo "POSTGRES_USER=kudadalje"
-                echo "POSTGRES_PASSWORD=$DB_PASS"
-                echo "CADDYFILE=./Caddyfile"
-                echo "CADDY_HTTP_PORT=80"
-                echo "CADDY_HTTPS_PORT=443"
-                echo "FRONTEND_IMAGE=$FRONTEND_IMAGE:$SHA_TAG"
-                echo "BACKEND_IMAGE=$BACKEND_IMAGE:$SHA_TAG"
-              } > .env
+              touch .env
               chmod 600 .env
             fi
+
+            get_env() {
+              sed -n "s|^$1=||p" .env | tail -n 1
+            }
 
             # only image refs are rewritten; credentials are never touched
             set_env() {
@@ -238,8 +235,25 @@ jobs:
                 echo "$key=$value" >> .env
               fi
             }
-            set_env FRONTEND_IMAGE "$FRONTEND_IMAGE:$SHA_TAG"
-            set_env BACKEND_IMAGE  "$BACKEND_IMAGE:$SHA_TAG"
+            # Image refs are pinned to an explicit tag: a bare repo name would
+            # make compose default to :latest. When this run did not rebuild the
+            # image, keep the tag already on the server; if there is none, fall
+            # back to this commit's sha- tag (a bare name never gets written).
+            pin_tag() {
+              local key="$1" current last
+              current="$(get_env "$key")"
+              last="${current##*/}"
+              if [ -z "$current" ] || [ "${last#*:}" = "$last" ]; then
+                echo "$SHA_TAG"
+              else
+                echo "${last##*:}"
+              fi
+            }
+            [ "$FRONTEND_CHANGED" = "true" ] && FRONTEND_TAG="$SHA_TAG" || FRONTEND_TAG="$(pin_tag FRONTEND_IMAGE)"
+            [ "$BACKEND_CHANGED"  = "true" ] && BACKEND_TAG="$SHA_TAG"  || BACKEND_TAG="$(pin_tag BACKEND_IMAGE)"
+
+            set_env FRONTEND_IMAGE "$FRONTEND_IMAGE:$FRONTEND_TAG"
+            set_env BACKEND_IMAGE  "$BACKEND_IMAGE:$BACKEND_TAG"
             set_env CADDYFILE      "./Caddyfile"
             set_env CADDY_HTTP_PORT  "80"
             set_env CADDY_HTTPS_PORT "443"
