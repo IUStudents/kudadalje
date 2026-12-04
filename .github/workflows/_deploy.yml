@@ -175,7 +175,6 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || '22' }}
-          script_stop: true
           envs: GHCR_USER,GHCR_TOKEN,FRONTEND_IMAGE,BACKEND_IMAGE,SHA_TAG,DOMAIN,CADDYFILE_NAME,DOCKER_CADDY,FRONTEND_LOCAL_PORT,BACKEND_LOCAL_PORT,FRONTEND_CHANGED,BACKEND_CHANGED,APP_DIR
           script: |
             set -e
@@ -238,8 +237,13 @@ jobs:
               echo ">> Caddyfile unchanged"
             fi
 
-            # postgres is a long-lived service: only create it if it is missing
-            docker compose --profile prod up -d postgres
+            # postgres is a long-lived service: only create it if the compose file
+            # defines it (it is commented out until the backend exists)
+            if docker compose --profile prod config --services | grep -qx postgres; then
+              docker compose --profile prod up -d postgres
+            else
+              echo ">> no postgres service in compose, skipping"
+            fi
 
             # migrations run before the backend restarts and touch nothing else
             HAS_BACKEND=0
