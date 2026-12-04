@@ -29,7 +29,7 @@ jobs:
       run:
         working-directory: ./frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v4
         with:
@@ -57,6 +57,6 @@ jobs:
       # Backend has no buildable project yet (see docker-compose.yml — the
       # backend service is commented out). Keep this job so the gate exists;
       # replace the step body once ./backend has source + a package manifest.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: No backend project yet
         run: echo "backend/** changed but ./backend has no project yet - skipping checks"

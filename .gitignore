@@ -153,4 +153,5 @@ vite.config.ts.timestamp-*
 opencode.json
 figma/
 frontend/.tanstack/
-
+keys/
+*.swp
