@@ -155,3 +155,6 @@ figma/
 frontend/.tanstack/
 keys/
 *.swp
+
+# macOS Finder metadata
+.DS_Store
