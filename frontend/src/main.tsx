@@ -16,7 +16,12 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (root === null) {
+	throw new Error("Missing #root element in index.html");
+}
+
+createRoot(root).render(
 	<StrictMode>
 		<QueryClientProvider client={queryClient}>
 			<RouterProvider router={router} />
