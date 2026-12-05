@@ -27,7 +27,7 @@ jobs:
       environment: staging
       tag: staging
       domain: staging.kudadalje.info
-      caddyfile: Caddyfile.staging
+      caddyfile: staging.caddy
       docker_caddy: false
       frontend_port: 7000
       backend_port: 7001

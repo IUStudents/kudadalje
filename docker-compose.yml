@@ -1,8 +1,10 @@
 #
 # Local, no Caddy:  docker compose up --build               -> http://localhost:3000
 # Local with Caddy: docker compose --profile local up -d    -> http://localhost:8080
-#                   (DOMAIN=localhost, CADDY_PORTS=8080:80, CADDYFILE=./Caddyfile.local)
-# VPS:              docker compose --profile prod up -d     -> Caddy on :80/:443
+#                   (DOMAIN=localhost, plain HTTP on :8080, ./Caddyfile.local)
+# VPS:              docker compose --profile prod up -d     -> app containers only.
+#                   The system-wide host Caddy owns :80/:443 and proxies to
+#                   127.0.0.1:${FRONTEND_LOCAL_PORT} / ${BACKEND_LOCAL_PORT}.
 #
 # Everything environment-specific comes from the .env file next to this compose.
 
@@ -45,9 +47,8 @@ services:
       NODE_ENV: production
       PORT: "3000"
     ports:
-      # Bound to loopback only: local dev, and staging where the system-wide
-      # Caddy on the host reverse-proxies 127.0.0.1:${FRONTEND_LOCAL_PORT:-3000}.
-      # On prod, Caddy (prod profile) reaches the container over the compose network.
+      # Bound to loopback only: the system-wide host Caddy on staging and
+      # production reverse-proxies 127.0.0.1:${FRONTEND_LOCAL_PORT:-3000}.
       - "127.0.0.1:${FRONTEND_LOCAL_PORT:-3000}:3000"
     healthcheck:
       test:
@@ -77,7 +78,7 @@ services:
   #     PORT: "3000"
   #     DATABASE_URL: postgres://${POSTGRES_USER:-kudadalje}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kudadalje}
   #   ports:
-  #     # loopback only, so the host (system-wide) Caddy can proxy to it on staging
+  #     # loopback only, so the host (system-wide) Caddy can proxy to it on staging and production
   #     - "127.0.0.1:${BACKEND_LOCAL_PORT:-3001}:3000"
   #   depends_on:
   #     postgres:
@@ -112,24 +113,21 @@ services:
   #       condition: service_healthy
   #   command: ["npm", "run", "db:migrate"]
 
+  # Local-only (`--profile local`): plain HTTP on :8080 for developing with a
+  # Caddy in front. It is NOT part of the `prod` profile — on the VPSes the
+  # system-wide host Caddy owns :80/:443 and imports <env>.caddy from the app
+  # directory, so a container Caddy must never start there.
   caddy:
     image: caddy:2-alpine
     container_name: kudadalje-caddy
-    # local (plain HTTP, :8080) or prod (:80/:443) — or nothing to skip Caddy
-    profiles: ["local", "prod"]
+    profiles: ["local"]
     restart: unless-stopped
     ports:
-      # prod: 80:80 / 443:443 / 443:443/udp — local: 8080:80
-      - ${CADDY_HTTP_PORT:-80}:80
-      - ${CADDY_HTTPS_PORT:-443}:443
-      - ${CADDY_HTTPS_PORT:-443}:443/udp
+      - "8080:80"
     environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      DOMAIN: ${DOMAIN:-localhost}
     volumes:
-      - ${CADDYFILE:-./Caddyfile.local}:/etc/caddy/Caddyfile:ro
-      # certs + account keys survive redeploys; never remove these volumes
-      - caddy_data:/data
-      - caddy_config:/config
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
     depends_on:
       frontend:
         condition: service_healthy
@@ -137,5 +135,3 @@ services:
 
 volumes:
   pgdata:
-  caddy_data:
-  caddy_config:

@@ -27,8 +27,8 @@ jobs:
       environment: production
       tag: production
       domain: kudadalje.info
-      caddyfile: Caddyfile.production
-      docker_caddy: true
+      caddyfile: production.caddy
+      docker_caddy: false
       frontend_port: 3000
       backend_port: 3001
       frontend_changed: ${{ needs.changes.outputs.frontend == 'true' }}
