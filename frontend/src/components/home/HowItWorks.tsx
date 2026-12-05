@@ -19,7 +19,7 @@ export default function HowItWorks({ locale = "en" }: HowItWorksProps) {
 				{t.steps.map((step) => (
 					<li
 						key={step.number}
-						className="flex items-start gap-4 rounded-xl bg-surface p-4"
+						className="flex items-start gap-4 rounded-[8px_24px] border border-text bg-surface p-4"
 					>
 						<span
 							aria-hidden="true"

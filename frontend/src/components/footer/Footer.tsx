@@ -30,7 +30,7 @@ function FooterColumn({
 					<li key={link.href + link.label}>
 						<a
 							href={link.href}
-							className="font-sans text-[15px] leading-normal font-bold text-alt no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt lg:font-normal lg:text-footer-text"
+							className="font-sans text-[15px] leading-normal font-bold text-on-inverse no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:font-normal lg:text-footer-text"
 						>
 							{link.label}
 						</a>
@@ -50,7 +50,7 @@ export default function Footer({ locale = "en" }: FooterProps) {
 				<div className="flex flex-col gap-8 lg:flex-row lg:justify-between">
 					<div className="flex max-w-90 flex-col gap-3">
 						<Logo href="/" tone="inverted" />
-						<p className="font-sans text-[15px] leading-normal text-footer-text">
+						<p className="font-sans text-[15px] leading-normal text-on-inverse-muted">
 							{t.tagline}
 						</p>
 					</div>
@@ -78,7 +78,7 @@ export default function Footer({ locale = "en" }: FooterProps) {
 							<li key={link.href}>
 								<a
 									href={link.href}
-									className="font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt lg:text-[13px]"
+									className="font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:text-[13px]"
 								>
 									{link.label}
 								</a>
