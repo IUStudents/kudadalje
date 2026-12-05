@@ -16,6 +16,8 @@
   --color-on-muted: #ffe1a8;
   --color-footer-bg: #472d30;
   --color-footer-text: #c9cba3;
+  --color-on-inverse: #ffe1a8;
+  --color-on-inverse-muted: #c9cba3;
 
   /* Button tokens — light values; overridden in `:root.dark` below */
   --color-btn-primary-bg: #723d46;
@@ -45,7 +47,7 @@
   --color-bg: #472d30;
   --color-text: #ffe1a8;
   --color-muted: #c9cba3;
-  --color-alt: #ffe1a8;
+  --color-alt: #723d46;
   --color-icon: #ffe1a8;
   --color-sage: #723d46;
   --color-surface: #5c3539;
@@ -54,6 +56,8 @@
   --color-on-muted: #fffaf0;
   --color-footer-bg: #723d46;
   --color-footer-text: #ffe1a8;
+  --color-on-inverse: #ffe1a8;
+  --color-on-inverse-muted: #c9cba3;
 
   /* Primary: alt background, dark ink font, dark ink border */
   --color-btn-primary-bg: #ffe1a8;

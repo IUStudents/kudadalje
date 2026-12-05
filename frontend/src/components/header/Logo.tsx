@@ -10,13 +10,15 @@ export default function Logo({
 	className = "",
 	tone = "default",
 }: LogoProps) {
-	const markClass = tone === "inverted" ? "text-alt" : "text-text";
-	const infoClass = tone === "inverted" ? "text-footer-text" : "text-muted";
-
+	const markClass = tone === "inverted" ? "text-on-inverse" : "text-text";
+	const infoClass = tone === "inverted" ? "text-on-inverse-muted" : "text-muted";
+	const focusClass = tone === "inverted"
+		? "focus-visible:outline-on-inverse"
+		: "focus-visible:outline-text";
 	return (
 		<a
 			href={href}
-			className={`inline-flex items-baseline gap-0.5 whitespace-nowrap no-underline hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text ${className}`}
+			className={`inline-flex items-baseline gap-0.5 whitespace-nowrap no-underline hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${focusClass} ${className}`}
 		>
 			<span
 				className={`font-display text-[22px] leading-normal font-semibold ${markClass}`}

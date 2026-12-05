@@ -12,7 +12,7 @@ export default function BetaFeedback({ locale = "en" }: BetaFeedbackProps) {
 
 	return (
 		<Section aria-labelledby="beta-heading" padding="none" bg="bg-bg">
-			<div className="flex flex-col items-start gap-2 rounded-[20px] border-2 border-accent bg-alt p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:p-8">
+			<div className="flex flex-col items-start gap-2 rounded-[8px_24px] border border-text bg-alt p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:p-8">
 				<div className="flex flex-col gap-2">
 					<h2
 						className="font-display text-[20px] leading-tight font-semibold text-text lg:text-[24px]"
