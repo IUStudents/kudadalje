@@ -11,10 +11,12 @@ export default function Logo({
 	tone = "default",
 }: LogoProps) {
 	const markClass = tone === "inverted" ? "text-on-inverse" : "text-text";
-	const infoClass = tone === "inverted" ? "text-on-inverse-muted" : "text-muted";
-	const focusClass = tone === "inverted"
-		? "focus-visible:outline-on-inverse"
-		: "focus-visible:outline-text";
+	const infoClass =
+		tone === "inverted" ? "text-on-inverse-muted" : "text-muted";
+	const focusClass =
+		tone === "inverted"
+			? "focus-visible:outline-on-inverse"
+			: "focus-visible:outline-text";
 	return (
 		<a
 			href={href}
