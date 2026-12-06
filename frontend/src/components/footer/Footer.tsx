@@ -45,7 +45,7 @@ export default function Footer({ locale = "en" }: FooterProps) {
 	const t = getTranslations(locale).home.footer;
 
 	return (
-		<footer className="bg-footer-bg py-8">
+		<footer className="relative bg-footer-bg py-8 z-20 shadow-section-top">
 			<Container className="flex flex-col gap-8 lg:pt-6 lg:pb-0">
 				<div className="flex flex-col gap-8 lg:flex-row lg:justify-between">
 					<div className="flex max-w-90 flex-col gap-3">

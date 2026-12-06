@@ -1,4 +1,4 @@
-import IconMenu from "../icons/IconMenu";
+import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 
 type MenuButtonProps = {
@@ -8,7 +8,7 @@ type MenuButtonProps = {
 export default function MenuButton({ onMenuClick }: MenuButtonProps) {
 	return (
 		<IconButton aria-label="Open menu" onClick={onMenuClick} variant="alt">
-			<IconMenu className="size-6" />
+			<Icon name="mobile-menu" className="size-6" />
 		</IconButton>
 	);
 }

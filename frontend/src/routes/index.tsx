@@ -21,8 +21,8 @@ function Index() {
 			<Header locale={locale} />
 			<main className="pt-16 lg:pt-18">
 				<Hero locale={locale} />
-				<ComparisonPreview locale={locale} />
 				<PopularPrograms locale={locale} />
+				<ComparisonPreview locale={locale} />
 				<HowItWorks locale={locale} />
 				<BetaFeedback locale={locale} />
 			</main>
