@@ -17,6 +17,7 @@
 	"dependencies": {
 		"@tanstack/react-query": "^5.108.4",
 		"@tanstack/react-router": "^1.170.46",
+		"fastify": "^5.12.8",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"tailwindcss": "^4.3.5"
