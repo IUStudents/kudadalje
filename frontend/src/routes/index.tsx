@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import Footer from "../components/footer/Footer.tsx";
+import Header from "../components/header/Header.tsx";
 import BetaFeedback from "../components/home/BetaFeedback";
 import ComparisonPreview from "../components/home/ComparisonPreview";
 import Hero from "../components/home/Hero";

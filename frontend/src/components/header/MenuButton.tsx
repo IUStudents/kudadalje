@@ -96,7 +96,7 @@ export default function MenuButton({
 				ref={dialog}
 				aria-label={home.header.primaryNavLabel}
 				onClose={() => setOpen(false)}
-				className="visible fixed inset-x-0 top-0 bottom-auto m-0 max-h-dvh w-full max-w-none overflow-y-auto overscroll-contain bg-transparent text-text backdrop:bg-menu-backdrop backdrop:backdrop-blur-[16px]"
+				className="visible fixed inset-x-0 top-0 bottom-auto m-0 max-h-dvh w-full max-w-none overflow-y-auto overscroll-contain bg-transparent text-text backdrop:bg-menu-backdrop backdrop:backdrop-blur-lg"
 			>
 				<div className="flex h-16 items-center justify-between px-5">
 					<Logo href="/" />
@@ -119,24 +119,21 @@ export default function MenuButton({
 						</svg>
 					</IconButton>
 				</div>
-				<nav
-					aria-label={home.header.primaryNavLabel}
-					className="pt-[18px] pb-11"
-				>
-					<ul className="grid gap-[7px]">
+				<nav aria-label={home.header.primaryNavLabel} className="pt-4.5 pb-11">
+					<ul className="grid gap-1.75">
 						{destinations.map((key) => (
 							<li key={key}>
 								<Link
 									to={`/${key}`}
 									onClick={closeForLink}
-									className="flex min-h-[50px] items-center justify-center text-base font-bold hover:underline focus-visible:-outline-offset-2"
+									className="flex min-h-12.5 items-center justify-center text-base font-bold hover:underline focus-visible:-outline-offset-2"
 								>
 									{t.destinations[key]}
 								</Link>
 							</li>
 						))}
 					</ul>
-					<div className="mx-auto mt-[53px] grid w-50 gap-[5px]">
+					<div className="mx-auto mt-13.25 grid w-50 gap-1.25">
 						{accountDestinations.map((key) => (
 							<Link
 								key={key}
@@ -150,9 +147,9 @@ export default function MenuButton({
 					</div>
 				</nav>
 			</dialog>
+			<IconButton aria-label="Open menu" onClick={onMenuClick} variant="alt">
+				<Icon name="mobile-menu" className="size-6" />
+			</IconButton>
 		</>
-		<IconButton aria-label="Open menu" onClick={onMenuClick} variant="alt">
-			<Icon name="mobile-menu" className="size-6" />
-		</IconButton>
 	);
 }
