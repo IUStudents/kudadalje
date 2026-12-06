@@ -6,7 +6,18 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**/*.ts", "**/*.tsx", "!**/routeTree.gen.ts"],
+		"includes": [
+			"**",
+			"!**/node_modules",
+			"!**/dist",
+			"!**/build",
+			"!**/.junie",
+			"!**/.idea",
+			"!**/ai",
+			"!**/*.css",
+			"!**/routeTree.gen.ts",
+			"!**/*.svg"
+		],
 		"ignoreUnknown": true
 	},
 	"formatter": {
