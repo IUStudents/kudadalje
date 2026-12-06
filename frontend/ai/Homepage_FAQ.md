@@ -16,17 +16,17 @@ You are the AI assistant that will implement this homepage. Follow this order **
 
 | File | Why it matters |
 |---|---|
-| `src/routes/index.tsx` | Current page composition (only hero + popular programs today) |
+| `src/routes/index.tsx` | Homepage section composition |
 | `src/layouts/BaseLayout.tsx` | Title/meta wrapper used by the route |
-| `src/components/header/Header.tsx` | Fixed 64px header, border-b-2 + shadow |
-| `src/components/header/Logo.tsx`, `ThemeSwitcher.tsx`, `MenuButton.tsx` | Parts of the header |
-| `src/components/home/MobileHomepageLightHero.tsx` | Existing mobile-only hero; imports `en.json` directly (must be fixed) |
+| `src/components/header/Header.tsx` | Fixed 64px mobile and 72px desktop header with a 1px bottom border |
+| `src/components/header/Logo.tsx`, `MenuButton.tsx`, `src/lib/theme.ts` | Parts of the header |
+| `src/components/home/Hero.tsx` | Responsive hero with localized copy |
 | `src/components/home/PopularPrograms.tsx` | Existing grid → heading row + cards |
 | `src/components/programs/ProgramCard.tsx`, `SeeAllProgramsCard.tsx` | Mirrored-corner cards |
 | `src/components/ui/Button.tsx`, `SearchPill.tsx`, `IconButton.tsx`, `SectionHeading.tsx` | Reusable primitives |
 | `src/data/hero.ts` (`heroKeys`, `heroHrefs`), `src/data/popularPrograms.ts` (`getPopularSection`) | Current data sources |
-| `src/lib/i18n.ts`, `content/i18n/en.json`, `content/i18n/bs.json` | Translation plumbing (`bs.json` is currently `{}`) |
-| `src/styles/global.css` | `@theme` tokens; contains a `Q2` dark-palette TODO placeholder |
+| `src/lib/i18n.ts`, `content/i18n/en.json`, `content/i18n/bs.json` | English and Bosnian dictionaries and locale selection |
+| `src/styles/global.css` | Light and dark palette tokens, including the menu backdrop |
 
 ### Step 2 — Ask clarifying questions before coding
 3. Go through the **Open Questions list** in §9. Every item marked `[BLOCKING]` must be resolved before implementation; items without that mark may be resolved while implementing.
@@ -153,7 +153,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 
 ## 5. T3 — Header
 
-**Current:** `Header.tsx` — `fixed h-16`, `border-b-2 border-text`, shadow, `Logo` left, `ThemeSwitcher` + `MenuButton` right.
+**Original header before redesign:** `Header.tsx` — `fixed h-16`, `border-b-2 border-text`, shadow, `Logo` left, `ThemeSwitcher` + `MenuButton` right.
 
 ### T3.1 Desktop (≥ 768px)
 - **T3.1.1** Height 72px, `bg-bg`, bottom border 1px `#c9cba3`, flat (no shadow) → Q4.
@@ -163,14 +163,14 @@ You are the AI assistant that will implement this homepage. Follow this order **
   - **Actions** (196px): `Search` 44×44 `#ffe1a8`, `Theme switcher` 44×44 `#ffe1a8`, `Log in` text button 84×44, `Sign up` 95×44 filled `#723d46` with `#ffe1a8` label.
 - **T3.1.3** Reuse `IconButton` (`variant="alt"`) for the two 44×44 icon buttons.
 
-### T3.2 Mobile (≤ 767px)
+### T3.2 Mobile header (below 1024px)
 - **T3.2.1** Height 64px; right group: three 44×44 buttons bg `#ffe1a8` — `Icon/user` (Account), `menu` (Menu), `Icon/moon` (Theme) — then the Logo on the left of the row per design order (buttons right, logo left; verify against the mobile board).
-- **T3.2.2** No inline nav links, no Log in / Sign up on mobile — those live in the menu drawer.
+- **T3.2.2** The hamburger opens a dialog containing the navigation links, Login and Register. Its full-screen backdrop applies a 16px blur and a 50% tint in both themes. Light mode uses the sage token and dark mode uses the page background token.
 - **T3.2.3** Account/Menu are real `<button>`s with `aria-label` ("Open account", "Open menu"); their behaviour is Q5.
 
 ### T3.3 Behaviour
-- **T3.3.1** Keep `fixed`; main content offset `pt-16` mobile / `md:pt-18` desktop.
-- **T3.3.2** Keep the existing `.dark` toggle + `localStorage` persistence from `ThemeSwitcher`.
+- **T3.3.1** Keep `fixed`; main content offset `pt-16` mobile / `lg:pt-18` desktop.
+- **T3.3.2** Keep the existing `.dark` toggle + `localStorage` persistence from `src/lib/theme.ts`.
 - **T3.3.3** Do not invent a scrolled/condensed header state — the design shows none.
 
 ---
@@ -231,7 +231,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 - **T8.1 Beta banner** — desktop card 1200 × 124, `bg-alt`, diagonal 8px/24px corners, 1px `border-text`, padding 32; heading "Help shape KudaDalje" Fraunces 24/600 `#472d30`; body "We are in beta. Tell us what works and what does not — it takes about 3 minutes." 16/400 `#723d46`; link "Take the beta survey" 16/700 `#472d30` + arrow, right-aligned on desktop.
 - **T8.2 Beta mobile** — card 350 × 168, padding 20, gap 8, stacked: title → body → link.
 - **T8.3** Survey destination is unknown → Q12.
-- **T8.4 Footer** — bg `#472d30`, desktop padding 56, mobile 32/20. Contents: logo (Fraunces 22/600 `#ffe1a8` + `.info` DM Sans 14/400 `#c9cba3`), tagline "General information about universities and faculties in Sarajevo." (15/400 `#c9cba3`), **Explore** column (Universities, Programs, Compare, Match quiz), **Community** column (Ask a student, For alumni, Beta survey), then the legal row: "© 2026 KudaDalje.info" (13/400 `#c9cba3`); mobile also shows "© 2026 KudaDalje. All Rights Reserved." plus Privacy Policy / Cookie Settings / Terms at 10/400.
+- **T8.4 Footer** — bg `#472d30`, desktop padding 56, mobile 32/20. Contents: logo (Fraunces 22/600 `#ffe1a8` + `.info` DM Sans 14/400 `#c9cba3`), tagline "General information about universities and faculties in Sarajevo." (15/400 `#c9cba3`), **Explore** column (Universities, Programs, Compare, Match quiz, About, Contact Us), **Community** column (Ask a student, For alumni, Beta survey), then the legal row: "© 2026 KudaDalje.info" (13/400 `#c9cba3`); mobile also shows "© 2026 KudaDalje. All Rights Reserved." plus Privacy Policy / Cookie Settings / Terms at 10/400.
 - **T8.5 Footer link style** — desktop 15/400 `#c9cba3`, mobile 15/700 `#ffe1a8` → Q13 (keep the breakpoint split unless told otherwise).
 - **T8.6** Use plain `<a>` unless the route exists and should be a TanStack `Link` → Q14.
 
@@ -240,7 +240,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 ## 7. T9–T11 — Wiring, dark mode, i18n, accessibility
 
 ### T9 Page composition
-- **T9.1** Rework `src/routes/index.tsx` to render inside `BaseLayout`: `Header` → `Hero` → `ComparisonPreview` (tablet and desktop) → `PopularPrograms` → `HowItWorks` → `BetaFeedback` → `Footer`.
+- **T9.1** The root route owns the fixed header, main outlet and footer. The index route renders Hero, ComparisonPreview (tablet and desktop), PopularPrograms, HowItWorks and BetaFeedback inside BaseLayout.
 - **T9.2** Section order must match the design **per breakpoint** (desktop puts comparison + popular before how-it-works; mobile board shows popular → how-it-works) → Q3.
 - **T9.3** Replace `MobileHomepageLightHero` with one responsive `Hero` (or keep it and add a desktop variant) → Q16. Check for other importers before deleting the file.
 - **T9.4** Components receive copy via props or a `locale` parameter; only `src/lib/i18n.ts` and `src/data/*` may import the JSON files (fix the direct `en.json` import in `MobileHomepageLightHero`).
@@ -249,7 +249,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 - **T10.1** Implement the dark column from §2.1 inside the existing `:root.dark { … }` block in `global.css` and delete the `Q2 … placeholder` TODO comment.
 - **T10.2** Prefer token swapping (no `dark:` variants per component). Where a dark-only asset is needed, use `dark:` utilities sparingly.
 - **T10.3** Verify: How it works bg `#723d46`, cards `#5c3539`, footer `#723d46`, headings `#ffe1a8`, body `#c9cba3`, primary button inverted (`#ffe1a8` bg / `#472d30` label), number badge unchanged.
-- **T10.4** No theme flash on load — apply the stored theme before first paint (inline script in `index.html` reading the same `localStorage` key `ThemeSwitcher` uses).
+- **T10.4** No theme flash on load — apply the stored theme before first paint (inline script in `index.html` reading the same `localStorage` key `src/lib/theme.ts` uses).
 - **T10.5** Contrast: body text ≥ 4.5:1, large text ≥ 3:1 in both modes.
 
 ### T11 i18n, accessibility, responsive
@@ -323,7 +323,7 @@ The homepage is complete when, at 390px and 1440px in both light and dark mode, 
 | Q2 | Switch sans to DM Sans? | **No — keep Roboto** | `global.css` (`--font-sans` unchanged) |
 | Q3 | Comparison preview on mobile? | The compact phone preview is superseded. Hide below 768px, use the compact preview at 768–1023px and show the full table from 1024px. | `ComparisonPreview.tsx` |
 | Q4 | Flat header? | Yes — 1px `#c9cba3` bottom border, no shadow | `Header.tsx` |
-| Q5 | Mobile Account/Menu behaviour? | Real buttons, inert (`onMenuClick` placeholder) until a drawer exists | `Header.tsx` |
+| Q5 | Mobile Account/Menu behaviour? | Menu opens the navigation dialog. Account still uses its optional callback. | `Header.tsx` |
 | Q6 | Search placeholder wording? | Design wording: "Search a program or university" | `en.json` `home.hero.searchPlaceholder` |
 | Q7 | Button label weight? | Bold (700) | `Button.tsx` |
 | Q8 | CTA targets? | `/quiz` and `/compare` as plain anchors | `src/data/hero.ts` |
@@ -332,7 +332,7 @@ The homepage is complete when, at 390px and 1440px in both light and dark mode, 
 | Q11 | How it works order? | Heading above, steps 1 → 2 → 3, informational | `HowItWorks.tsx` |
 | Q12 | Beta survey URL? | `/survey` | `en.json` `home.beta.href` |
 | Q13 | Footer link style? | Keep desktop 15/400 / mobile 15/700 split | `Footer.tsx` |
-| Q14 | Link type? | Plain `<a>` — no other routes exist | all components |
+| Q14 | Link type? | Homepage and footer use anchors. The menu uses TanStack links to the implemented routes. | all components |
 | Q15 | Tablet layout? | Mobile single-column stack up to 1024px | all sections (`lg:` breakpoints) |
 | Q16 | Hero component? | Replace `MobileHomepageLightHero` with one responsive `Hero.tsx` | `src/components/home/Hero.tsx` |
 | Q17 | Eyebrow on mobile? | Desktop only (`hidden lg:inline-flex`) | `Hero.tsx` |

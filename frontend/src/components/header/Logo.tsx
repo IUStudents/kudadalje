@@ -20,7 +20,7 @@ export default function Logo({
 	return (
 		<a
 			href={href}
-			className={`inline-flex items-baseline gap-0.5 whitespace-nowrap no-underline hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${focusClass} ${className}`}
+			className={`inline-flex items-baseline gap-0.5 py-1.5 whitespace-nowrap no-underline hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${focusClass} ${className}`}
 		>
 			<span
 				className={`font-display text-[22px] leading-normal font-semibold ${markClass}`}

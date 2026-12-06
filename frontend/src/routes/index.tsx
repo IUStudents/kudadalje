@@ -1,6 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Footer from "../components/footer/Footer";
-import Header from "../components/header/Header";
 import BetaFeedback from "../components/home/BetaFeedback";
 import ComparisonPreview from "../components/home/ComparisonPreview";
 import Hero from "../components/home/Hero";
@@ -18,15 +16,11 @@ function Index() {
 
 	return (
 		<BaseLayout title="KudaDalje.info">
-			<Header locale={locale} />
-			<main className="pt-16 lg:pt-18">
-				<Hero locale={locale} />
-				<ComparisonPreview locale={locale} />
-				<PopularPrograms locale={locale} />
-				<HowItWorks locale={locale} />
-				<BetaFeedback locale={locale} />
-			</main>
-			<Footer locale={locale} />
+			<Hero locale={locale} />
+			<ComparisonPreview locale={locale} />
+			<PopularPrograms locale={locale} />
+			<HowItWorks locale={locale} />
+			<BetaFeedback locale={locale} />
 		</BaseLayout>
 	);
 }

@@ -6,7 +6,7 @@ export type Translations = typeof en;
 
 const translations: Record<Locale, Translations> = {
 	en,
-	bs: bs as Translations,
+	bs,
 };
 
 export function getTranslations(locale: Locale = "en"): Translations {

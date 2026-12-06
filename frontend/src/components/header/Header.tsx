@@ -57,7 +57,7 @@ export default function Header({
 
 	return (
 		<header
-			className={`fixed inset-x-0 top-0 z-50 w-full border-b border-sage bg-bg ${className}`}
+			className={`has-[dialog[open]]:[&>div]:invisible fixed inset-x-0 top-0 z-50 w-full border-b border-sage bg-bg ${className}`}
 		>
 			<Container className="flex h-16 items-center justify-between lg:h-18">
 				<Logo href="/" />
@@ -109,7 +109,7 @@ export default function Header({
 						>
 							<IconAccount className="size-6" />
 						</IconButton>
-						<MenuButton onMenuClick={onMenuClick} />
+						<MenuButton locale={locale} onMenuClick={onMenuClick} />
 					</div>
 				</div>
 			</Container>

@@ -1,4 +1,22 @@
 {
+  "about": {
+    "title": "About KudaDalje",
+    "body": "KudaDalje helps you explore universities and study programs in Sarajevo. If you’re deciding where to study, start here to see what each university offers."
+  },
+  "mobileNavigation": {
+    "destinations": {
+      "about": "About",
+      "universities": "Universities",
+      "programs": "Programs",
+      "contact": "Contact Us",
+      "quiz": "Quiz",
+      "login": "Login",
+      "signup": "Register"
+    },
+    "close": "Close menu",
+    "comingSoon": "This page is coming soon.",
+    "home": "Back to home"
+  },
   "home": {
     "header": {
       "primaryNavLabel": "Primary",
@@ -98,7 +116,9 @@
         { "label": "Universities", "href": "/universities" },
         { "label": "Programs", "href": "/programs" },
         { "label": "Compare", "href": "/compare" },
-        { "label": "Match quiz", "href": "/quiz" }
+        { "label": "Match quiz", "href": "/quiz" },
+        { "label": "About", "href": "/about" },
+        { "label": "Contact Us", "href": "/contact" }
       ],
       "community": [
         { "label": "Ask a student", "href": "/ask-a-student" },

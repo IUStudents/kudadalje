@@ -1,5 +1,7 @@
 # Mobile Homepage Light Header — Build Instructions for Fable
 
+This is the original light-header brief. The current React header, mobile dialog and route behavior are documented in the [frontend implementation notes](Homepage_FAQ_Explained.md#5-shared-layout-and-routes).
+
 Source Figma: https://www.figma.com/design/Of2Tut8uymeB2XtqolU6hH/Homepage?node-id=90-1056&t=yd61QxOalSS4zT3a-4
 Node: Header 90:1056, 390 x 64 px, mobile light
 Screenshot reference: image 1 in the conversation — cream header, dark brown wordmark, moon button, amber menu button
