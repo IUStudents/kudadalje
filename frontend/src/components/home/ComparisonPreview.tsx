@@ -153,9 +153,9 @@ export default function ComparisonPreview({
 	return (
 		<Section
 			aria-labelledby="comparison-heading"
-			padding="md"
+			padding="xxl"
 			bg="bg-bg"
-			className="hidden md:block"
+			className="relative z-10 hidden md:block"
 		>
 			<h2 id="comparison-heading" className="sr-only">
 				{data.heading}

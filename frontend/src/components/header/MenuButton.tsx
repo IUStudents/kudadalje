@@ -1,7 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { getTranslations, type Locale } from "../../lib/i18n";
-import IconMenu from "../icons/IconMenu";
+import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 import Logo from "./Logo";
 
@@ -89,7 +89,7 @@ export default function MenuButton({
 					onMenuClick?.();
 				}}
 			>
-				<IconMenu className="size-6" />
+				<Icon name="mobile-menu" className="size-6" />
 			</IconButton>
 			<dialog
 				id={id}
@@ -151,5 +151,8 @@ export default function MenuButton({
 				</nav>
 			</dialog>
 		</>
+		<IconButton aria-label="Open menu" onClick={onMenuClick} variant="alt">
+			<Icon name="mobile-menu" className="size-6" />
+		</IconButton>
 	);
 }

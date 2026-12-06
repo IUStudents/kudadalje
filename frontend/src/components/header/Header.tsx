@@ -6,11 +6,8 @@ import {
 } from "../../data/navigation";
 import type { Locale } from "../../lib/i18n";
 import { getTheme, toggleTheme } from "../../lib/theme";
-import IconAccount from "../icons/IconAccount";
-import IconMoon from "../icons/IconMoon";
-import IconSearch from "../icons/IconSearch";
-import IconSun from "../icons/IconSun";
 import Container from "../ui/Container";
+import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 import Logo from "./Logo";
 import MenuButton from "./MenuButton";
@@ -31,7 +28,6 @@ type HeaderProps = {
 export default function Header({
 	locale = "en",
 	onMenuClick = () => {},
-	onAccountClick = () => {},
 	onSearchClick = () => {},
 	className = "",
 }: HeaderProps) {
@@ -44,13 +40,19 @@ export default function Header({
 		<IconButton
 			aria-label={t.theme}
 			aria-pressed={isDark}
-			variant="alt"
+			variant="plain"
 			onClick={() => setTheme(toggleTheme())}
 		>
 			{isDark ? (
-				<IconSun className="size-6" />
+				<Icon
+					name="sun"
+					className="size-6 transition-transform lg:hover:scale-105 duration-300 ease-in active:scale-95"
+				/>
 			) : (
-				<IconMoon className="size-6" />
+				<Icon
+					name="moon"
+					className="size-6 transition-transform lg:hover:scale-105 duration-300 ease-in-out active:scale-95"
+				/>
 			)}
 		</IconButton>
 	);
@@ -58,6 +60,7 @@ export default function Header({
 	return (
 		<header
 			className={`has-[dialog[open]]:[&>div]:invisible fixed inset-x-0 top-0 z-50 w-full border-b border-sage bg-bg ${className}`}
+			className={`fixed inset-x-0 top-0 z-50 w-full border-b border-text/50 shadow-section-bottom bg-bg ${className}`}
 		>
 			<Container className="flex h-16 items-center justify-between lg:h-18">
 				<Logo href="/" />
@@ -78,15 +81,21 @@ export default function Header({
 				</nav>
 
 				<div className="flex items-center gap-2">
-					{themeButton}
 					<div className="hidden items-center gap-2 lg:flex">
 						<IconButton
 							aria-label={t.search}
-							variant="alt"
+							variant="plain"
 							onClick={onSearchClick}
 						>
-							<IconSearch className="size-6" />
+							<Icon
+								name="search"
+								className="size-6 lg:transition-transform lg:hover:scale-105 lg:duration-300 ease-in active:scale-95"
+							/>
 						</IconButton>
+					</div>
+
+					{themeButton}
+					<div className="hidden items-center gap-2 lg:flex">
 						<a
 							href={authHrefs.login}
 							className="flex h-11 items-center justify-center rounded-lg px-4 font-sans text-[15px] leading-normal font-bold text-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
@@ -95,7 +104,7 @@ export default function Header({
 						</a>
 						<a
 							href={authHrefs.signup}
-							className="flex h-11 items-center justify-center rounded-lg bg-alt px-4 font-sans text-[15px] leading-normal font-bold text-text no-underline transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+							className="border-2 border-transparent flex h-11 items-center justify-center rounded-lg bg-alt hover:bg-transparent hover:border-text hover:transition duration-300 ease-in-out px-4 font-sans text-[15px] leading-normal font-bold text-text no-underline transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 						>
 							{t.signup}
 						</a>

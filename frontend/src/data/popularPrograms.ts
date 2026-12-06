@@ -8,7 +8,12 @@ import { getTranslations } from "../lib/i18n";
 // returns the same `ProgramSummary[]` shape — do NOT change the components.
 // Until then, names/descriptions come from content/i18n/{en,bs}.json only.
 
-export type ProgramIconId = "code";
+export type ProgramIconId =
+	| "engineering"
+	| "economics"
+	| "medicine"
+	| "law"
+	| "psychology";
 
 export type ProgramSlug =
 	| "engineering"
@@ -25,23 +30,25 @@ export type ProgramSummary = {
 	nameKey: ProgramSlug;
 };
 
-const POPULAR_PROGRAM_ORDER: ProgramSlug[] = [
-	"engineering",
-	"economics",
-	"medicine",
-	"law",
-	"psychology",
+type PopularProgramEntry = { slug: ProgramSlug; iconId: ProgramIconId };
+
+const POPULAR_PROGRAM_ORDER: PopularProgramEntry[] = [
+	{ slug: "engineering", iconId: "engineering" },
+	{ slug: "economics", iconId: "economics" },
+	{ slug: "medicine", iconId: "medicine" },
+	{ slug: "law", iconId: "law" },
+	{ slug: "psychology", iconId: "psychology" },
 ];
 
 export function getPopularPrograms(
 	locale: Locale = "en",
 ): Array<ProgramSummary & { name: string; description: string }> {
 	const t: Translations = getTranslations(locale);
-	return POPULAR_PROGRAM_ORDER.map((slug) => ({
+	return POPULAR_PROGRAM_ORDER.map(({ slug, iconId }) => ({
 		id: slug,
 		slug,
 		href: `/programs/${slug}`,
-		iconId: "code" as const,
+		iconId,
 		nameKey: slug,
 		name: t.home.popular.programs[slug].name,
 		description: t.home.popular.programs[slug].description,

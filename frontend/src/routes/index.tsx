@@ -16,11 +16,15 @@ function Index() {
 
 	return (
 		<BaseLayout title="KudaDalje.info">
-			<Hero locale={locale} />
-			<ComparisonPreview locale={locale} />
-			<PopularPrograms locale={locale} />
-			<HowItWorks locale={locale} />
-			<BetaFeedback locale={locale} />
+			<Header locale={locale} />
+			<main className="pt-16 lg:pt-18">
+				<Hero locale={locale} />
+				<PopularPrograms locale={locale} />
+				<ComparisonPreview locale={locale} />
+				<HowItWorks locale={locale} />
+				<BetaFeedback locale={locale} />
+			</main>
+			<Footer locale={locale} />
 		</BaseLayout>
 	);
 }
