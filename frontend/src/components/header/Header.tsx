@@ -59,8 +59,7 @@ export default function Header({
 
 	return (
 		<header
-			className={`has-[dialog[open]]:[&>div]:invisible fixed inset-x-0 top-0 z-50 w-full border-b border-sage bg-bg ${className}`}
-			className={`fixed inset-x-0 top-0 z-50 w-full border-b border-text/50 shadow-section-bottom bg-bg ${className}`}
+			className={`has-[dialog[open]]:[&>div]:invisible fixed inset-x-0 top-0 z-50 w-full border-text/50 shadow-section-bottom bg-bg ${className}`}
 		>
 			<Container className="flex h-16 items-center justify-between lg:h-18">
 				<Logo href="/" />
@@ -111,13 +110,6 @@ export default function Header({
 					</div>
 
 					<div className="flex items-center gap-2 lg:hidden">
-						<IconButton
-							aria-label={t.account}
-							variant="alt"
-							onClick={onAccountClick}
-						>
-							<IconAccount className="size-6" />
-						</IconButton>
 						<MenuButton locale={locale} onMenuClick={onMenuClick} />
 					</div>
 				</div>

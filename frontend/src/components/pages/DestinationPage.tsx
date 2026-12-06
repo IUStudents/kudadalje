@@ -1,8 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
-import BaseLayout from "../layouts/BaseLayout";
-import { defaultLocale, getTranslations, type Translations } from "../lib/i18n";
-import Container from "./ui/Container";
+import BaseLayout from "../../layouts/BaseLayout.tsx";
+import {
+	defaultLocale,
+	getTranslations,
+	type Translations,
+} from "../../lib/i18n.ts";
+import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus.ts";
+import Container from "../ui/Container.tsx";
 
 type Destination = keyof Translations["mobileNavigation"]["destinations"];
 
@@ -12,11 +16,8 @@ export default function DestinationPage({
 	destination: Destination;
 }) {
 	const t = getTranslations(defaultLocale).mobileNavigation;
-	const heading = useRef<HTMLHeadingElement>(null);
+	const heading = useRouteHeadingFocus();
 	const title = t.destinations[destination];
-	useEffect(() => {
-		heading.current?.focus();
-	}, []);
 	return (
 		<BaseLayout title={`${title} · KudaDalje.info`}>
 			<Container className="py-12">

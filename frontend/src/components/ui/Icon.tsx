@@ -14,18 +14,27 @@ export type IconName =
 	| "pharmacy"
 	| "sun"
 	| "moon"
-	| "arrow-right";
+	| "arrow-right"
+	| "book-dark"
+	| "book-light";
 
 interface IconProps extends SVGProps<SVGSVGElement> {
 	name: IconName;
-	size?: number | string;
+	width?: number | string;
+	height?: number | string;
 }
 
-export function Icon({ name, size = 24, className = "", ...props }: IconProps) {
+export function Icon({
+	name,
+	width = 24,
+	height = 24,
+	className = "",
+	...props
+}: IconProps) {
 	return (
 		<svg
-			width={size}
-			height={size}
+			width={width}
+			height={height}
 			aria-hidden="true"
 			className={`inline-block shrink-0 ${className}`}
 			{...props}

@@ -4,8 +4,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { defaultLocale } from "./lib/i18n";
+import { isInitialPageLoad } from "./lib/navigationHistory";
 import { routeTree } from "./routeTree.gen";
 import "./styles/global.css";
+
+// Captures the initial history index before any code-split route chunk loads.
+isInitialPageLoad();
 
 const queryClient = new QueryClient();
 
