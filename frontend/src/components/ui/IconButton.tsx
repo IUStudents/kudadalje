@@ -21,7 +21,7 @@ export default function IconButton({
 }: IconButtonProps) {
 	const variantClass =
 		variant === "alt"
-			? "bg-icon-btn-bg text-icon-btn-icon hover:brightness-95"
+			? "bg-alt text-icon-btn-icon hover:brightness-95"
 			: "bg-transparent text-icon hover:brightness-95";
 
 	return (

@@ -11,8 +11,16 @@ export default function HowItWorks({ locale = "en" }: HowItWorksProps) {
 	const t = getTranslations(locale).home.howItWorks;
 
 	return (
-		<Section aria-labelledby="how-it-works-heading" padding="xl" bg="bg-sage">
-			<SectionHeading id="how-it-works-heading" className="lg:text-[32px]">
+		<Section
+			aria-labelledby="how-it-works-heading"
+			padding="lg"
+			bg="bg-sage"
+			className="relative z-20 shadow-section"
+		>
+			<SectionHeading
+				id="how-it-works-heading"
+				className="lg:text-[32px] font-semibold"
+			>
 				{t.title}
 			</SectionHeading>
 			<ol className="mt-6 grid gap-4 lg:grid-cols-3">
