@@ -30,18 +30,18 @@ The spec prescribes a four-step protocol, and it was followed literally:
 |---|---|---|
 | Q1 | Bosnian translations approved | `content/i18n/bs.json` fully populated (not just English fallbacks) |
 | Q2 | **Keep Roboto** (deviation D1) | `--font-sans` unchanged; only sizes/weights follow the design |
-| Q3 | Comparison card = **simplified on mobile** (deviation D2) | `CompactTable` (2 columns) + `FullTable` (3 columns, `lg:`) |
+| Q3 | Compact comparison on tablet | `CompactTable` (2 columns) + `FullTable` (3 columns, `lg:`) |
 | Q4 | Flat header | 1px `border-sage` bottom border, shadow removed |
-| Q5 | Account/Menu inert | Real `<button>`s with `aria-label`s and no-op handlers |
+| Q5 | Mobile actions | Menu opens the navigation dialog. Account has an optional callback. |
 | Q6 | Design search wording | "Search a program or university" |
 | Q7 | Bold button labels | `font-bold` in `Button.tsx` |
-| Q8 / Q14 | `/quiz`, `/compare`, plain `<a>` | No TanStack `Link` — other routes don't exist yet |
+| Q8 / Q14 | `/quiz`, `/compare`, plain `<a>` | Homepage CTAs use anchors. The mobile menu uses TanStack links. |
 | Q9 | Static sample comparison data | Typed model in `src/data/comparisonPreview.ts` |
 | Q10 | "Popular programs" everywhere | Single heading, mobile and desktop |
 | Q11 | Steps 1 → 2 → 3, heading above | `<ol>` in numeric order |
 | Q12 | Survey at `/survey` | `home.beta.href` |
 | Q13 | Footer link style split | 15/700 `alt` on mobile, 15/400 footer-text on desktop |
-| Q15 | Tablet = mobile stack | All layout switches at `lg:` (1024px) |
+| Q15 | Tablet = mobile stack | Desktop navigation starts at 1024px |
 | Q16 | One responsive hero | `MobileHomepageLightHero.tsx` deleted |
 | Q17 | Eyebrow desktop-only | `hidden lg:inline-flex` |
 | Q18 | Adjust existing cards | `ProgramCard` / `SeeAllProgramsCard` restyled |
@@ -63,7 +63,7 @@ classes (`bg-bg`, `text-muted`, `border-sage`, …). No component contains a raw
 | `--color-alt` | `#ffe1a8` | Eyebrow pill, chip, search/account buttons, beta banner, column cells |
 | `--color-sage` | `#c9cba3` | How-it-works bg, icon tiles, cell borders, "All programs" tile |
 | `--color-surface` | `#ffffff` | Cards, search field, comparison card |
-| `--color-accent` | `#e26d5c` | **New** — step number badges, beta banner border |
+| `--color-accent` | `#e26d5c` | Step number badges |
 | `--color-icon` | `#1d1b20` | Icon glyphs |
 | `--color-shadow` | `rgb(0 0 0 / 0.2)` | Existing card shadow token |
 
@@ -94,7 +94,7 @@ tokens. Two details matter:
 
 **No flash on first paint.** `index.html` contains a tiny inline script *before* the app bundle
 that reads `localStorage["kudadalje-theme"]` and adds `class="dark"` to `<html>` if needed.
-`ThemeSwitcher` uses the same key (`kudadalje-theme`), so the stored preference is honoured
+The theme helper uses the same key (`kudadalje-theme`), so the stored preference is honoured
 immediately instead of after React hydrates.
 
 ### 2.4 Fonts
@@ -129,8 +129,8 @@ heading IDs.
 ### `Button.tsx`
 52px tall, full width, 12px radius, label at **16px / 700** (Q7), visible focus ring. Two variants
 map to the design:
-- `primary-dark` → `bg-muted text-alt` (dark brown with cream label),
-- `sage` → `bg-sage text-text`.
+- `primary-dark` uses the primary button background, text and border tokens,
+- `sage` uses the secondary button background, text and border tokens.
 
 Both render an `<a>` because the CTAs navigate; both use plain `href` (Q8/Q14).
 
@@ -143,18 +143,17 @@ Both render an `<a>` because the CTAs navigate; both use plain `href` (Q8/Q14).
 - **Fixed**, `z-50`, `bg-bg`, flat 1px `border-b border-sage` (Q4). Height **64px** on mobile,
   **72px** from `lg` (`h-16 lg:h-18`).
 - **Desktop (≥1024px):** logo left → primary nav (Universities, Programs, Compare, Match quiz,
-  each a 44px-tall 15/700 link) → actions (44×44 search `IconButton variant="alt"`, theme
-  switcher, "Log in" text link, "Sign up" filled `bg-muted`/`text-on-muted`).
-- **Mobile:** logo left, then three 44×44 buttons on the right — account (`IconAccount`), menu
-  (`MenuButton`), theme (`ThemeSwitcher`). No inline nav, no auth buttons (they belong in the
-  drawer that does not exist yet; the buttons are real, labelled, and call no-op handlers — Q5).
+  each a 44px-tall 15/700 link) → theme, search, Log in and Sign up. The signup link uses `bg-alt text-text`.
+- **Mobile.** The logo sits on the left, with 44×44 theme, account and menu buttons on the right.
+  `MenuButton` opens a native dialog. Its `::backdrop` covers the viewport with a 16px blur.
+  The `--color-menu-backdrop` token mixes 50% `--color-sage` with transparent in light mode
+  and 50% `--color-bg` with transparent in dark mode.
 - **Why `lg` and not `md`?** Tablet is undesigned (Q15), so the mobile single-column layout is
   kept up to 1024px.
 - Labels come from `home.header.*`; `getPrimaryNav` / `getHeaderActions` live in
   `src/data/navigation.ts`, so the nav is data-driven and translatable.
 
-`ThemeSwitcher` now takes an optional `locale` so its `aria-label` ("Toggle theme" /
-"Promijeni temu") is translated. It toggles `.dark` on `<html>` and persists the choice.
+The header reads its theme label from the dictionary and calls `toggleTheme()` in `src/lib/theme.ts`.
 
 `Logo` gained a `tone` prop (`default` | `inverted`). The footer reuses the same component with
 `tone="inverted"` instead of duplicating markup.
@@ -184,7 +183,7 @@ the page and is referenced by `aria-labelledby="hero-heading"`.
 - **Desktop:** 3-column table (Private / Private / Public), 16px column headers, metric cells
   with a 1.5px `border-sage` stroke, and the row label placed **under** each cell row
   (`text-muted`, 12/700). Highlighted cells use `bg-alt`.
-- **Mobile (Q3 = simplified):** the same card shows the first private column vs the public
+- **Tablet (768–1023px):** the same card shows the first private column vs the public
   column plus the tuition row (the row with `highlightIndex === 1`). `FullTable` is
   `hidden lg:flex`, `CompactTable` is `lg:hidden`.
 - **Accessibility:** the visual card has no visible heading in the design, so an `sr-only` `<h2>`
@@ -224,7 +223,7 @@ underlined label.
 
 ### 4.6 Beta banner — `src/components/home/BetaFeedback.tsx`
 
-- Card `bg-alt`, 20px radius, **2px `border-accent`**, 20px padding on mobile / 32px on desktop.
+- Card `bg-alt`, alternating 8px and 24px corner radii, 1px `border-text`, 20px padding on mobile / 32px on desktop.
 - Mobile: stacked (title → body → link). Desktop: title+body on the left, the survey link
   right-aligned (`lg:flex-row lg:justify-between`).
 - The link points to `home.beta.href` = `/survey` (Q12).
@@ -237,33 +236,35 @@ underlined label.
   `aria-labelledby` its own `h2`.
 - Legal row: desktop shows "© 2026 KudaDalje.info" at 13/400; mobile shows the long copyright and
   10px legal links (Privacy Policy, Cookie Settings, Terms).
-- **Link style split (Q13):** 15/700 `text-alt` on mobile, 15/400 `text-footer-text` on desktop.
+- **Link style split (Q13):** 15/700 `text-on-inverse` on mobile, 15/400 `text-footer-text` on desktop.
 
 ---
 
-## 5. Page composition — `src/routes/index.tsx`
+## 5. Shared layout and routes
 
-```tsx
-<BaseLayout title="KudaDalje.info">
-  <Header locale={locale} />
-  <main className="pt-16 lg:pt-18">
-    <Hero />
-    <ComparisonPreview />
-    <PopularPrograms />
-    <HowItWorks />
-    <BetaFeedback />
-  </main>
-  <Footer />
-</BaseLayout>
-```
+TanStack Router’s root route renders the header, a main landmark with the route outlet, and the footer. Its top padding matches the fixed header (64px below 1024px and 72px from 1024px). The homepage renders Hero, ComparisonPreview, PopularPrograms, HowItWorks and BetaFeedback. About lets its content determine the footer position.
 
-- The `pt-16 lg:pt-18` offset compensates for the fixed header at both heights.
-- Section order follows the desktop board. On mobile the comparison card is the compact variant
-  rather than a separate reorder, so one DOM order serves both (Q3).
-- `locale` defaults to `defaultLocale` from `src/lib/i18n.ts`, so switching the whole page to
-  Bosnian is a one-line change.
+### Mobile navigation and footer
 
----
+Below 1024px the hamburger opens a native modal dialog and moves focus to Close. Tab navigates within the modal, the background page is scroll-locked, and the menu scrolls on short screens. Close, Escape or a tap below the panel dismisses it and returns focus to the trigger. Selecting a destination closes the menu and focuses its heading. Resizing to desktop also closes it. The 390px reference panel is 566px tall, with 50px link rows and two 200 × 52px account actions. The tinted, blurred backdrop covers the full viewport. [Penpot menu board](https://design.penpot.app/?screen=workspace&file-id=7d5e2cb5-c062-80eb-8009-091900919112&page-id=913b07b5-58b7-80a6-8009-0918b6c91086&board-id=0878914f-7b18-5202-8b03-5f5b5031267d)
+
+| Menu item (EN / BS) | URL | Current page |
+|---|---|---|
+| About / O nama | `/about` | About text and illustration |
+| Universities / Univerziteti | `/universities` | Coming soon |
+| Programs / Programi | `/programs` | Coming soon |
+| Contact Us / Kontakt | `/contact` | Coming soon |
+| Quiz / Kviz | `/quiz` | Coming soon |
+| Login / Prijava | `/login` | Coming soon |
+| Register / Registracija | `/signup` | Coming soon |
+
+On desktop and mobile, Explore lists Universities, Programs, Compare, Match quiz, About and Contact Us. The dictionaries define the footer labels and URLs under `home.footer.explore`. Footer links have a minimum 44 × 44px target in both layouts. Each placeholder uses the shared DestinationPage component with a localized title, message and Home link. Menu and placeholder strings live under `mobileNavigation`.
+
+### About page
+
+The approved heading and paragraph live under `about.title` and `about.body` in both dictionaries. The page sets a localized browser title and reuses the site's header and footer. The two decorative open-book SVGs in `src/assets/about/` are local Penpot exports. The active theme selects the matching asset.
+
+At 390px the page has 20px gutters, a 38px Fraunces heading, a 350 × 219px illustration and a 17px Roboto paragraph in that order. From 1024px the heading and paragraph share the left column and the book occupies the right. At 1440px the heading is 64px, the paragraph is 20px and the illustration is 480 × 300px. Copy can wrap in either language. [Mobile light](https://design.penpot.app/?screen=workspace&file-id=7d5e2cb5-c062-80eb-8009-091900919112&page-id=913b07b5-58b7-80a6-8009-0918b6c91086&board-id=60fc1a4b-3ea6-80e9-8009-091d030f8fb0) · [Mobile dark](https://design.penpot.app/?screen=workspace&file-id=7d5e2cb5-c062-80eb-8009-091900919112&page-id=913b07b5-58b7-80a6-8009-0918b6c91086&board-id=60fc1a4b-3ea6-80e9-8009-091d032a6ec2) · [Desktop light](https://design.penpot.app/?screen=workspace&file-id=7d5e2cb5-c062-80eb-8009-091900919112&page-id=913b07b5-58b7-80a6-8009-0918b6c91086&board-id=60fc1a4b-3ea6-80e9-8009-091d02e3617c)
 
 ## 6. Internationalisation
 
@@ -275,6 +276,7 @@ content/i18n/bs.json  ↗
 
 - **Only `src/lib/i18n.ts` imports the JSON files.** Components never do — this was the main
   architectural fix versus the old `MobileHomepageLightHero`, which imported `en.json` directly.
+- The app sets the HTML language from `defaultLocale` at startup so screen readers use the selected build language.
 - `Translations = typeof en`, so `bs.json` is type-checked against the English key shape. A
   missing or misspelled Bosnian key is a compile error.
 - Data helpers (`getPopularSection`, `getComparisonPreview`, `getPrimaryNav`, …) take a
@@ -315,13 +317,12 @@ separator (`.` instead of `,`) and `KM` instead of `BAM`.
 
 | Range | Layout |
 |---|---|
-| ≤ 767px (mobile) | Single column, 20px gutter, centred hero, 2-column card grid, compact comparison |
-| 768–1023px (tablet) | Same as mobile (undesigned — Q15) |
+| ≤ 767px (mobile) | Single column, 20px gutter, centred hero, 2-column card grid, comparison hidden |
+| 768–1023px (tablet) | Mobile header and compact comparison |
 | ≥ 1024px (`lg`) | Two-column hero, inline header nav, 5-column card grid, full comparison table, 1200px container |
 | Design reference width | 1440px desktop / 390px mobile |
 
-All breakpoints are expressed with the single `lg:` prefix, which keeps the component classes
-readable and matches the decision that tablet follows mobile.
+The comparison section appears at `md`. The header and About layout switch at `lg`.
 
 ---
 
@@ -349,7 +350,7 @@ readable and matches the decision that tablet follows mobile.
 | `index.html` | Pre-paint theme script (no dark-mode flash) |
 | `src/components/header/Header.tsx` | 64/72px flat header, inline nav, action group, i18n labels |
 | `src/components/header/Logo.tsx` | `tone` prop for the footer |
-| `src/components/header/ThemeSwitcher.tsx` | Translated `aria-label` via `locale` |
+| `src/lib/theme.ts` | Reads and updates the theme used by the header |
 | `src/components/home/PopularPrograms.tsx` | New heading row + responsive grid + All-programs tile |
 | `src/components/programs/ProgramCard.tsx` | Mirrored corners, sage icon tile, no shadow |
 | `src/components/programs/SeeAllProgramsCard.tsx` | Mobile-only sage tile |
@@ -366,39 +367,21 @@ readable and matches the decision that tablet follows mobile.
 
 ---
 
-## 10. Verification performed
+## 10. Verification
 
-| Check | Command | Result |
-|---|---|---|
-| Type check | `npm run check` | Passes (`tsc --noEmit`) |
-| Production build | `npm run build` | Passes — 193 modules, ~21 kB CSS |
-| Lint (changed files) | `biome check` on the new/changed files | Clean — the four `noArrayIndexKey` warnings in `ComparisonPreview` were fixed with stable keys |
-| No raw hex in components | grep for `#rrggbb` under `src/` | Only `src/lib/i18n.ts` and data files touch `content/i18n/*.json`; no hex in components |
-| No direct JSON imports | grep for `content/i18n` under `src/` | Only `src/lib/i18n.ts` |
-
-> **Note on `npm run lint`:** the repo's `biome.json` sets `vcs.useIgnoreFile: true` but the
-> checkout has no `.gitignore` visible to Biome, so the project-wide `npm run lint` aborts with
-> "couldn't find an ignore file". This is pre-existing configuration and unrelated to the
-> homepage work; changed files were linted directly.
-
----
+Run `npm run lint`, `npm run check` and `npm run build` in `frontend/`. Check the homepage menu at 390px, the 1023/1024px transition, short landscape scrolling and footer keyboard navigation at 360px and 1440px. Check About in EN and BS in both themes, including direct refresh and Back. The branch tracker records the results and browser test conditions. [Verification history](kudadalje-agent-docs/progress/feat/mobile-navigation.md)
 
 ## 11. Known deviations and follow-ups
 
 - **D1 — Font family.** The design uses DM Sans; the team chose to keep **Roboto** (Q2). Sizes,
   weights and line-heights follow the design, so switching later only requires changing
   `--font-sans` in `global.css`.
-- **D2 — Mobile comparison.** The mobile board has no comparison section; a compact two-column
-  version is shown instead (Q3).
+- **Comparison preview.** Phones omit the section. Tablets show two columns and desktops show the full table.
 - **Sample data.** The comparison card renders static illustrative values. Replace
   `getComparisonPreview` with a real fetch when the catalog API exists (the component needs no
   changes — only the data shape must stay the same).
-- **Routes.** `/quiz`, `/compare`, `/programs`, `/universities`, `/survey`, `/login`,
-  `/signup`, `/ask-a-student`, `/for-alumni`, `/privacy`, `/cookies`, `/terms` are plain
-  anchors; only `/` exists today. Swap `<a>` for TanStack `Link` once those routes are added
-  (Q8/Q14).
-- **Mobile menu drawer.** Account and Menu buttons are wired but inert; they should open the
-  drawer/auth flow once it exists (Q5).
+- **Future routes.** Compare, survey, program details and the Community and legal destinations still need pages.
+- **Mobile account button.** The account shortcut still needs an auth action (Q5).
 - **Icons.** All five program cards use `IconCode`; the design implies per-field icons. Add
   icon ids to `ProgramIconId` in `src/data/popularPrograms.ts` and map them in `ProgramCard`
   when the icon set is finalised.

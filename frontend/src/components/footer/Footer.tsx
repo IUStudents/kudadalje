@@ -25,12 +25,12 @@ function FooterColumn({
 			>
 				{title}
 			</h2>
-			<ul className="flex flex-col gap-2">
+			<ul className="flex flex-col">
 				{links.map((link) => (
 					<li key={link.href + link.label}>
 						<a
 							href={link.href}
-							className="font-sans text-[15px] leading-normal font-bold text-on-inverse no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:font-normal lg:text-footer-text"
+							className="inline-flex min-h-11 min-w-11 items-center font-sans text-[15px] leading-normal font-bold text-on-inverse no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:font-normal lg:text-footer-text"
 						>
 							{link.label}
 						</a>
@@ -78,7 +78,7 @@ export default function Footer({ locale = "en" }: FooterProps) {
 							<li key={link.href}>
 								<a
 									href={link.href}
-									className="font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:text-[13px]"
+									className="inline-flex min-h-11 min-w-11 items-center font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:text-[13px]"
 								>
 									{link.label}
 								</a>

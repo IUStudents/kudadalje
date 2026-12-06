@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { defaultLocale } from "./lib/i18n";
 import { routeTree } from "./routeTree.gen";
 import "./styles/global.css";
 
@@ -20,6 +21,8 @@ const root = document.getElementById("root");
 if (root === null) {
 	throw new Error("Missing #root element in index.html");
 }
+
+document.documentElement.lang = defaultLocale;
 
 createRoot(root).render(
 	<StrictMode>

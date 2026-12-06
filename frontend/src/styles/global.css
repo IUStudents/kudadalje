@@ -8,6 +8,7 @@
   --color-alt: #ffe1a8;
   --color-icon: #1d1b20;
   --color-sage: #c9cba3;
+  --color-menu-backdrop: color-mix(in srgb, var(--color-sage) 50%, transparent);
   --color-surface: #ffffff;
   --color-accent: #e26d5c;
   --color-shadow: rgb(0 0 0 / 0.2);
@@ -56,6 +57,7 @@
   --color-alt: #723d46;
   --color-icon: #ffe1a8;
   --color-sage: #723d46;
+  --color-menu-backdrop: color-mix(in srgb, var(--color-bg) 50%, transparent);
   --color-surface: #5c3539;
   --color-accent: #e26d5c;
 

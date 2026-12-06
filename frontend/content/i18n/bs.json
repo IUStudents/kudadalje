@@ -1,4 +1,22 @@
 {
+  "about": {
+    "title": "O projektu KudaDalje",
+    "body": "KudaDalje ti pomaže da istražiš univerzitete i studijske programe u Sarajevu. Ako razmišljaš gdje studirati, ovdje možeš saznati šta nudi svaki univerzitet."
+  },
+  "mobileNavigation": {
+    "destinations": {
+      "about": "O nama",
+      "universities": "Univerziteti",
+      "programs": "Programi",
+      "contact": "Kontakt",
+      "quiz": "Kviz",
+      "login": "Prijava",
+      "signup": "Registracija"
+    },
+    "close": "Zatvori meni",
+    "comingSoon": "Ova stranica će uskoro biti dostupna.",
+    "home": "Povratak na početnu"
+  },
   "home": {
     "header": {
       "primaryNavLabel": "Glavna navigacija",
@@ -98,7 +116,9 @@
         { "label": "Univerziteti", "href": "/universities" },
         { "label": "Programi", "href": "/programs" },
         { "label": "Uporedi", "href": "/compare" },
-        { "label": "Kviz za smjer", "href": "/quiz" }
+        { "label": "Kviz za smjer", "href": "/quiz" },
+        { "label": "O nama", "href": "/about" },
+        { "label": "Kontakt", "href": "/contact" }
       ],
       "community": [
         { "label": "Pitaj studenta", "href": "/ask-a-student" },

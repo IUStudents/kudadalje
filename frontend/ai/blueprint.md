@@ -8,13 +8,21 @@ Use React and TypeScript for the frontend. **TanStack Router** handles URLs, pag
 
 | Location | Responsibility |
 | --- | --- |
-| `src/` | Routes, shared layout, UI components and `styles/tokens.css` |
+| `src/` | Routes, shared layout, UI components and `styles/global.css` |
 | `shared/types.ts` | Typed requests and responses shared by the frontend and API |
 | `content/` | BS/EN dictionaries, university and program content, quiz questions and scoring rules |
 
 Cover four universities: UNSA, IUS, SSST and International Burch University (IBU). Each has one catalog page with its own forum.
 
 ## Part 2 · Frontend skeleton
+
+### Current frontend
+
+The homepage and About page are implemented. Universities (`/universities`), Programs (`/programs`), Contact Us (`/contact`), Quiz (`/quiz`), Login (`/login`) and Register (`/signup`) each have a localized coming-soon page with a Home link. Register currently uses `/signup`. The catalog and account URLs in the MVP table below describe planned work.
+
+The shared header and footer appear on all eight routes. The mobile menu includes all seven destinations. On desktop and mobile, Explore ends with About and Contact Us. The app currently uses English by default and has both EN and BS dictionaries. The saved theme takes precedence over the system preference and dark mode uses the `dark` class on the document element. [Navigation and About implementation](Homepage_FAQ_Explained.md#5-shared-layout-and-routes)
+
+### MVP targets
 
 Use the existing homepage, navigation, account screens and design tokens as the starting point. Keep the shared header and footer, language switcher and default light theme. Apply dark mode through `data-theme="dark"`. Put UI strings, including form errors and accessible names, in `content/i18n/bs.json` and `en.json`. Bosnian is the default.
 
@@ -38,7 +46,7 @@ Use the existing homepage, navigation, account screens and design tokens as the 
 
 ## Part 3 · Database placeholder
 
-PostgreSQL design is maintained separately in backend. Make placeholders for all universities and programs where data will be dynamically loaded from database. See [draft schema](schema.sql) and [draft ERD](erd.svg).
+PostgreSQL design is maintained separately in backend. Make placeholders for all universities and programs where data will be dynamically loaded from database.
 
 ## Part 4 · Users, authentication and access control
 
