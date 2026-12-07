@@ -1,0 +1,245 @@
+{
+	"source": {
+		"name": "IIP RIASEC Markers",
+		"citation": "Liao, H.-Y., Armstrong, P. I., & Rounds, J. (2008). Development and initial validation of public domain Basic Interest Markers. Journal of Vocational Behavior, 73(1), 159–183. https://doi.org/10.1016/j.jvb.2007.12.002",
+		"license": "Public domain",
+		"notes": "Items chosen by corrected item-rest correlation on 135,764 responses (openpsychometrics.org RIASEC_data12Dec2018). Items with adapted=true were reworded or written for the BiH high-school context. See frontend/ai/quiz.md."
+	},
+	"scale": { "min": 1, "max": 5 },
+	"questions": [
+		{
+			"id": "r1",
+			"type": "R",
+			"sourceId": "R6",
+			"adapted": false,
+			"text": {
+				"bs": "Popraviti česmu koja curi",
+				"en": "Fix a broken faucet"
+			}
+		},
+		{
+			"id": "i1",
+			"type": "I",
+			"sourceId": "I5",
+			"adapted": false,
+			"text": {
+				"bs": "Provoditi biološka istraživanja",
+				"en": "Conduct biological research"
+			}
+		},
+		{
+			"id": "a1",
+			"type": "A",
+			"sourceId": "A4",
+			"adapted": false,
+			"text": { "bs": "Napisati pjesmu", "en": "Write a song" }
+		},
+		{
+			"id": "s1",
+			"type": "S",
+			"sourceId": "S5",
+			"adapted": false,
+			"text": {
+				"bs": "Pomagati ljudima s porodičnim problemima",
+				"en": "Help people with family-related problems"
+			}
+		},
+		{
+			"id": "e1",
+			"type": "E",
+			"sourceId": "E6",
+			"adapted": false,
+			"text": {
+				"bs": "Voditi prodavnicu odjeće",
+				"en": "Manage a clothing store"
+			}
+		},
+		{
+			"id": "c1",
+			"type": "C",
+			"sourceId": "C3",
+			"adapted": false,
+			"text": {
+				"bs": "Praviti račune za kupce pomoću kompjuterskog programa",
+				"en": "Use a computer program to generate customer bills"
+			}
+		},
+		{
+			"id": "r2",
+			"type": "R",
+			"sourceId": "R7",
+			"adapted": false,
+			"text": {
+				"bs": "Sklapati proizvode u fabrici",
+				"en": "Assemble products in a factory"
+			}
+		},
+		{
+			"id": "i2",
+			"type": "I",
+			"sourceId": null,
+			"adapted": true,
+			"text": {
+				"bs": "Izvoditi eksperimente iz hemije ili fizike",
+				"en": "Run chemistry or physics experiments"
+			}
+		},
+		{
+			"id": "a2",
+			"type": "A",
+			"sourceId": "A2",
+			"adapted": false,
+			"text": { "bs": "Režirati predstavu", "en": "Direct a play" }
+		},
+		{
+			"id": "s2",
+			"type": "S",
+			"sourceId": "S7",
+			"adapted": false,
+			"text": {
+				"bs": "Učiti djecu da čitaju",
+				"en": "Teach children how to read"
+			}
+		},
+		{
+			"id": "e2",
+			"type": "E",
+			"sourceId": "E3",
+			"adapted": false,
+			"text": {
+				"bs": "Upravljati radom hotela",
+				"en": "Manage the operations of a hotel"
+			}
+		},
+		{
+			"id": "c2",
+			"type": "C",
+			"sourceId": "C8",
+			"adapted": false,
+			"text": {
+				"bs": "Voditi evidenciju o poslanim i primljenim pošiljkama",
+				"en": "Keep shipping and receiving records"
+			}
+		},
+		{
+			"id": "r3",
+			"type": "R",
+			"sourceId": "R8",
+			"adapted": false,
+			"text": {
+				"bs": "Postavljati podove u kućama",
+				"en": "Install flooring in houses"
+			}
+		},
+		{
+			"id": "i3",
+			"type": "I",
+			"sourceId": "I4",
+			"adapted": false,
+			"text": {
+				"bs": "Razviti novi medicinski tretman ili postupak",
+				"en": "Develop a new medical treatment or procedure"
+			}
+		},
+		{
+			"id": "a3",
+			"type": "A",
+			"sourceId": "A5",
+			"adapted": false,
+			"text": {
+				"bs": "Pisati knjige ili drame",
+				"en": "Write books or plays"
+			}
+		},
+		{
+			"id": "s3",
+			"type": "S",
+			"sourceId": "S8",
+			"adapted": false,
+			"text": {
+				"bs": "Pomagati starijim osobama u svakodnevnim obavezama",
+				"en": "Help elderly people with their daily activities"
+			}
+		},
+		{
+			"id": "e3",
+			"type": "E",
+			"sourceId": "E5",
+			"adapted": false,
+			"text": {
+				"bs": "Voditi odjel u velikoj firmi",
+				"en": "Manage a department within a large company"
+			}
+		},
+		{
+			"id": "c3",
+			"type": "C",
+			"sourceId": "C4",
+			"adapted": false,
+			"text": {
+				"bs": "Voditi evidenciju o zaposlenima",
+				"en": "Maintain employee records"
+			}
+		},
+		{
+			"id": "r4",
+			"type": "R",
+			"sourceId": "R4",
+			"adapted": false,
+			"text": {
+				"bs": "Sklapati elektronske dijelove",
+				"en": "Assemble electronic parts"
+			}
+		},
+		{
+			"id": "i4",
+			"type": "I",
+			"sourceId": null,
+			"adapted": true,
+			"text": {
+				"bs": "Analizirati podatke da otkriješ zašto se nešto dešava",
+				"en": "Analyse data to find out why something happens"
+			}
+		},
+		{
+			"id": "a4",
+			"type": "A",
+			"sourceId": "A3",
+			"adapted": true,
+			"text": {
+				"bs": "Dizajnirati ilustracije za časopise ili web",
+				"en": "Design artwork for magazines or websites"
+			}
+		},
+		{
+			"id": "s4",
+			"type": "S",
+			"sourceId": "S1",
+			"adapted": false,
+			"text": {
+				"bs": "Savjetovati ljude o izboru karijere",
+				"en": "Give career guidance to people"
+			}
+		},
+		{
+			"id": "e4",
+			"type": "E",
+			"sourceId": null,
+			"adapted": true,
+			"text": {
+				"bs": "Pokrenuti vlastiti biznis",
+				"en": "Start your own business"
+			}
+		},
+		{
+			"id": "c4",
+			"type": "C",
+			"sourceId": "C5",
+			"adapted": false,
+			"text": {
+				"bs": "Računati i bilježiti statističke i druge brojčane podatke",
+				"en": "Compute and record statistical and other numerical data"
+			}
+		}
+	]
+}

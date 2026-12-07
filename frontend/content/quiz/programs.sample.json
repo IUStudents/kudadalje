@@ -1,0 +1,117 @@
+{
+	"_comment": "PLACEHOLDER DATA ONLY. Replace with the real program catalogue (content-seed / Catalog API) keeping the same shape. RIASEC codes are first-pass estimates based on typical occupations for each field.",
+	"programs": [
+		{
+			"slug": "engineering",
+			"riasec": "RIC",
+			"subjects": ["math", "physics"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "computer-science",
+			"riasec": "IRC",
+			"subjects": ["math", "informatics"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "software-engineering-en",
+			"riasec": "IRC",
+			"subjects": ["math", "informatics"],
+			"type": "private",
+			"language": "en",
+			"tuitionKm": 4000
+		},
+		{
+			"slug": "medicine",
+			"riasec": "ISR",
+			"subjects": ["biology", "chemistry"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "pharmacy",
+			"riasec": "ICR",
+			"subjects": ["chemistry", "biology"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "economics",
+			"riasec": "ECS",
+			"subjects": ["math", "economics"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "business-en",
+			"riasec": "ECS",
+			"subjects": ["economics", "languages"],
+			"type": "private",
+			"language": "en",
+			"tuitionKm": 3500
+		},
+		{
+			"slug": "accounting",
+			"riasec": "CEI",
+			"subjects": ["math", "economics"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "law",
+			"riasec": "ESA",
+			"subjects": ["history", "languages"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "psychology",
+			"riasec": "SIA",
+			"subjects": ["biology", "languages"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "teacher-education",
+			"riasec": "SAE",
+			"subjects": ["languages", "history"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "architecture",
+			"riasec": "AIR",
+			"subjects": ["art", "math"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		},
+		{
+			"slug": "graphic-design",
+			"riasec": "AER",
+			"subjects": ["art", "informatics"],
+			"type": "private",
+			"language": "bs",
+			"tuitionKm": 1800
+		},
+		{
+			"slug": "journalism",
+			"riasec": "AES",
+			"subjects": ["languages", "history"],
+			"type": "public",
+			"language": "bs",
+			"tuitionKm": 0
+		}
+	]
+}
