@@ -7,11 +7,17 @@ import Hero from "../components/home/Hero";
 import HowItWorks from "../components/home/HowItWorks";
 import PopularPrograms from "../components/home/PopularPrograms";
 import BaseLayout from "../layouts/BaseLayout";
-import { defaultLocale } from "../lib/i18n";
+import { defaultLocale, getTranslations } from "../lib/i18n";
 
 export const Route = createFileRoute("/")({
 	component: Index,
-	head: () => ({ meta: [{ title: "KudaDalje.info" }] }),
+	head: () => ({
+		meta: [
+			{
+				title: `${getTranslations(defaultLocale).about.title} · KudaDalje.info`,
+			},
+		],
+	}),
 });
 
 function Index() {

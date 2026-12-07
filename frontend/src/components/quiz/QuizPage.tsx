@@ -207,7 +207,7 @@ export default function QuizPage() {
 	}
 
 	return (
-		<BaseLayout title={`${t.title} · KudaDalje.info`}>
+		<BaseLayout>
 			<Container className="py-12">
 				<div className="mx-auto max-w-2xl">
 					<h1

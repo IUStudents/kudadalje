@@ -6,11 +6,18 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import "../styles/global.css";
+import { defaultLocale, getTranslations } from "../lib/i18n.ts";
 
 export const Route = createRootRoute({
 	component: Root,
 	shellComponent: RootDocument,
-	head: () => ({ meta: [{ title: "KudaDalje.info" }] }),
+	head: () => ({
+		meta: [
+			{
+				title: `${getTranslations(defaultLocale).about.title} · KudaDalje.info`,
+			},
+		],
+	}),
 });
 
 function Root() {
