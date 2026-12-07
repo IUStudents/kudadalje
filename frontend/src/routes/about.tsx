@@ -1,21 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
+import Footer from "../components/footer/Footer.tsx";
+import Header from "../components/header/Header.tsx";
 import Container from "../components/ui/Container";
 import { Icon } from "../components/ui/Icon";
 import BaseLayout from "../layouts/BaseLayout";
 import { defaultLocale, getTranslations } from "../lib/i18n";
 import useRouteHeadingFocus from "../lib/useRouteHeadingFocus";
 
-export const Route = createFileRoute("/about")({ component: About });
+export const Route = createFileRoute("/about")({
+	component: About,
+	head: () => ({
+		meta: [
+			{
+				title: `${getTranslations(defaultLocale).about.title} · KudaDalje.info`,
+			},
+		],
+	}),
+});
 
 function About() {
 	const { title, body } = getTranslations(defaultLocale).about;
+	const locale = defaultLocale;
 	const heading = useRouteHeadingFocus();
 
 	return (
-		<BaseLayout title={`${title} · KudaDalje.info`}>
+		<BaseLayout>
+			<Header locale={locale} />
 			<section aria-labelledby="about-title" className="lg:px-5">
-				<Container className="grid pt-8.5 pb-21.5 lg:grid-cols-[7fr_5fr] lg:items-start lg:px-0 lg:pt-22.25 lg:pb-24.25">
-					<div className="contents lg:block lg:pr-12 lg:pt-12.25">
+				<Container className="flex min-h-dvh flex-col items-center justify-center gap-7.25 pt-16 pb-8.5 text-center lg:grid lg:grid-cols-[7fr_5fr] lg:items-center lg:gap-12 lg:px-0 lg:pt-18 lg:pb-8.5 lg:text-left">
+					<div className="lg:pt-0">
 						<h1
 							id="about-title"
 							ref={heading}
@@ -24,11 +37,11 @@ function About() {
 						>
 							{title}
 						</h1>
-						<p className="row-start-3 mt-5 text-[17px] leading-[1.55] text-muted lg:mt-7.25 lg:text-xl lg:leading-[1.55]">
+						<p className="mt-5 text-[17px] leading-[1.55] text-muted lg:mt-7.25 lg:text-xl lg:leading-[1.55]">
 							{body}
 						</p>
 					</div>
-					<div className="row-start-2 mt-7.25 w-full max-w-120 lg:row-start-auto lg:mt-0">
+					<div className="w-full max-w-120 lg:mx-auto">
 						<div className="in-[.dark]:hidden">
 							<Icon
 								name="book-light"
@@ -48,6 +61,7 @@ function About() {
 					</div>
 				</Container>
 			</section>
+			<Footer locale={locale} />
 		</BaseLayout>
 	);
 }

@@ -1,4 +1,82 @@
 {
+	"auth": {
+		"login": {
+			"eyebrow": "Studentska zajednica",
+			"title": "Dobro došli nazad.",
+			"intro": "Jedno mjesto za vaša pitanja o studiju, poređenje programa i rezultate kviza.",
+			"benefits": [
+				"Pitajte o studijskim programima",
+				"Pogledajte svoje rezultate kviza",
+				"Učite od studenata i alumnija"
+			],
+			"formTitle": "Prijava",
+			"subtitle": "Koristite email s kojim ste se registrovali.",
+			"action": "Prijavi se",
+			"switchPrompt": "Novi ste na KudaDalje?",
+			"switchLink": "Napravite račun"
+		},
+		"signup": {
+			"eyebrow": "Pridružite se zajednici",
+			"title": "Napravite svoj račun.",
+			"intro": "Odaberite svoju studentsku ulogu i započnite u KudaDalje zajednici.",
+			"benefits": [
+				"Postavljajte pitanja o programima",
+				"Podijelite svoje iskustvo studiranja",
+				"Pomozite budućim studentima da odluče"
+			],
+			"formTitle": "Napravite račun",
+			"subtitle": "Odaberite ulogu koja vas danas opisuje.",
+			"action": "Napravi račun",
+			"switchPrompt": "Već imate račun?",
+			"switchLink": "Prijavite se"
+		},
+		"role": "Ja sam…",
+		"highSchool": "Srednjoškolac/ka",
+		"highSchoolHint": "Istražite mogućnosti studija i postavljajte pitanja.",
+		"university": "Student/ica",
+		"universityHint": "Podijelite svoje iskustvo s budućim studentima.",
+		"details": "Vaši podaci",
+		"fullName": "Ime i prezime",
+		"email": "Email",
+		"emailPlaceholder": "vi@primjer.com",
+		"password": "Lozinka",
+		"passwordHint": "Najmanje 8 znakova.",
+		"confirmPassword": "Potvrdite lozinku",
+		"show": "Prikaži lozinku",
+		"hide": "Sakrij lozinku",
+		"showConfirm": "Prikaži potvrdu lozinke",
+		"hideConfirm": "Sakrij potvrdu lozinke",
+		"remember": "Zapamti me",
+		"forgot": "Zaboravljena lozinka?",
+		"recovery": "Oporavak lozinke bit će dostupan kada prijava zaživi.",
+		"terms": "Prihvatam Uslove korištenja i Politiku privatnosti.",
+		"preview": "Pristup računu uskoro dolazi. Ova forma samo provjerava vaše unose na ovom uređaju.",
+		"valid": "Vaši unosi su ispravni. Pristup računu uskoro dolazi.",
+		"roleError": "Odaberite svoju studentsku ulogu.",
+		"nameError": "Unesite svoje ime i prezime.",
+		"emailError": "Unesite ispravnu email adresu.",
+		"passwordError": "Unesite svoju lozinku.",
+		"signupPasswordError": "Unesite lozinku s najmanje 8 znakova.",
+		"confirmPasswordError": "Ponovo unesite lozinku.",
+		"confirmPasswordMismatch": "Lozinke se ne poklapaju.",
+		"termsError": "Molimo potvrdite prihvatanje uslova."
+	},
+	"contact": {
+		"title": "Kontaktirajte nas",
+		"intro": "Imate pitanje? Pošaljite nam poruku.",
+		"desktopIntro": "Imate pitanje o KudaDalje? Pošaljite nam poruku.",
+		"formTitle": "Postavite pitanje",
+		"email": "Vaš email",
+		"emailPlaceholder": "vi@primjer.com",
+		"question": "Vaše pitanje",
+		"questionPlaceholder": "Šta biste željeli da znate?",
+		"openDraft": "Otvori nacrt emaila",
+		"hint": "Otvara se vaša email aplikacija s nacrtom poruke koju možete pregledati i poslati.",
+		"emailError": "Unesite ispravnu email adresu.",
+		"questionError": "Unesite svoje pitanje.",
+		"subject": "Pitanje o KudaDalje",
+		"replyAddress": "Email za odgovor"
+	},
 	"about": {
 		"title": "O projektu KudaDalje",
 		"body": "KudaDalje ti pomaže da istražiš univerzitete i studijske programe u Sarajevu. Ako razmišljaš gdje studirati, ovdje možeš saznati šta nudi svaki univerzitet."

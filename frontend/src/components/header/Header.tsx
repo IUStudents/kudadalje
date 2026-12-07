@@ -1,11 +1,10 @@
-import { useState } from "react";
 import {
 	authHrefs,
 	getHeaderActions,
 	getPrimaryNav,
 } from "../../data/navigation";
 import type { Locale } from "../../lib/i18n";
-import { getTheme, toggleTheme } from "../../lib/theme";
+import { useTheme } from "../../lib/theme";
 import Container from "../ui/Container";
 import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
@@ -33,7 +32,7 @@ export default function Header({
 }: HeaderProps) {
 	const t = getHeaderActions(locale);
 	const nav = getPrimaryNav(locale);
-	const [theme, setTheme] = useState(getTheme);
+	const [theme, toggleTheme] = useTheme();
 
 	const isDark = theme === "dark";
 	const themeButton = (
@@ -41,7 +40,7 @@ export default function Header({
 			aria-label={t.theme}
 			aria-pressed={isDark}
 			variant="plain"
-			onClick={() => setTheme(toggleTheme())}
+			onClick={toggleTheme}
 		>
 			{isDark ? (
 				<Icon
@@ -109,9 +108,7 @@ export default function Header({
 						</a>
 					</div>
 
-					<div className="flex items-center gap-2 lg:hidden">
-						<MenuButton locale={locale} onMenuClick={onMenuClick} />
-					</div>
+					<MenuButton locale={locale} onMenuClick={onMenuClick} />
 				</div>
 			</Container>
 		</header>

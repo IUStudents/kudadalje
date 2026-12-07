@@ -10,6 +10,12 @@ import Container from "../ui/Container.tsx";
 
 type Destination = keyof Translations["mobileNavigation"]["destinations"];
 
+/** Page title for a destination route, shared by the route's `head` and the component. */
+export function destinationTitle(destination: Destination): string {
+	const { destinations } = getTranslations(defaultLocale).mobileNavigation;
+	return `${destinations[destination]} · KudaDalje.info`;
+}
+
 export default function DestinationPage({
 	destination,
 }: {
@@ -19,7 +25,7 @@ export default function DestinationPage({
 	const heading = useRouteHeadingFocus();
 	const title = t.destinations[destination];
 	return (
-		<BaseLayout title={`${title} · KudaDalje.info`}>
+		<BaseLayout>
 			<Container className="py-12">
 				<h1
 					ref={heading}

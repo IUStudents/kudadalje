@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { isInitialPageLoad } from "./navigationHistory";
+import { useIsInitialPageLoad } from "./navigationHistory";
 
 /**
  * Focuses a page heading after a client-side route change so screen readers
@@ -10,11 +10,12 @@ export default function useRouteHeadingFocus<
 	T extends HTMLElement = HTMLHeadingElement,
 >() {
 	const heading = useRef<T>(null);
+	const isInitialPageLoad = useIsInitialPageLoad();
 
 	useEffect(() => {
-		if (isInitialPageLoad()) return;
+		if (isInitialPageLoad) return;
 		heading.current?.focus({ preventScroll: true });
-	}, []);
+	}, [isInitialPageLoad]);
 
 	return heading;
 }
