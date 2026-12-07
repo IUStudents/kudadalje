@@ -4,7 +4,7 @@ KudaDalje helps a high school student answer one question: “Which program at w
 
 ## Part 1 · Architecture and scope
 
-Use React and TypeScript for the frontend. **TanStack Router** handles URLs, page layouts and navigation. **TanStack Query** loads and refreshes data from Fastify. Keep Tailwind CSS v4. Caddy sends `/api/v1/*` to Fastify and other requests to the frontend, with a frontend fallback for direct page links.
+Use React and TypeScript for the frontend. **TanStack Start** handles everything, URLs, page layouts and navigation. **TanStack Query** loads and refreshes data from Fastify. Keep Tailwind CSS v4. Caddy sends `/api/v1/*` to Fastify and other requests to the frontend, with a frontend fallback for direct page links.
 
 | Location | Responsibility |
 | --- | --- |

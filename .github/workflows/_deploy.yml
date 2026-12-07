@@ -1,10 +1,10 @@
 # Shared deploy logic. Not triggered on its own — called by
 # deploy-staging.yml and deploy-production.yml with different inputs/secrets.
 #
-# Builds only the images that changed, pushes them to GHCR, then syncs the
-# compose file + <env>.caddy file to the VPS and restarts only the affected
-# services. Postgres is only started when it is not already running; the
-# system-wide host Caddy is reloaded only when the .caddy content changed.
+# Builds only the images that changed (via _image.yml, pinned by digest), then
+# syncs the compose file + <env>.caddy file to the VPS and restarts only the
+# affected services. Postgres is only started when it is not already running;
+# the system-wide host Caddy is reloaded only when the .caddy content changed.
 name: _deploy
 
 on:
@@ -18,6 +18,11 @@ on:
         description: Image tag to publish alongside sha-<commit> (staging / production)
         required: true
         type: string
+      extra_tags:
+        description: Newline-separated movable tags published on top of sha-<commit>, e.g. "staging" (staging) or "production\nlatest" (production)
+        required: false
+        type: string
+        default: ""
       domain:
         description: Public domain for this environment (used by Caddy)
         required: true
@@ -66,95 +71,46 @@ concurrency:
   group: deploy-${{ inputs.environment }}
   cancel-in-progress: false
 
-# Image basenames only: GHCR paths must be lowercase, but expression functions
-# like lower() are not allowed in workflow-level env. The repo owner
-# (IUStudents) is lowercased in the shell below and wherever the images are
-# built/pushed.
-env:
-  FRONTEND_IMAGE_NAME: kudadalje-frontend
-  BACKEND_IMAGE_NAME: kudadalje-backend
+# Image names are passed to _image.yml and come back from it as fully
+# qualified, lowercased references, so nothing is defined here.
 
 jobs:
+  # Images are built in the reusable _image workflow so a commit that reaches
+  # both staging and production builds each image exactly once (same sha- tag).
+  # Every environment publishes sha-<commit>; the movable tag is passed in.
   build-frontend:
     name: Build & push frontend
     if: ${{ inputs.frontend_changed }}
-    runs-on: ubuntu-latest
+    uses: ./.github/workflows/_image.yml
     permissions:
       contents: read
       packages: write
-    steps:
-      - uses: actions/checkout@v5
-      - id: owner
-        run: echo "name=${OWNER,,}" >> "$GITHUB_OUTPUT"
-        env:
-          OWNER: ${{ github.repository_owner }}
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ steps.owner.outputs.name }}/${{ env.FRONTEND_IMAGE_NAME }}
-          tags: |
-            type=raw,value=${{ inputs.tag }}
-            type=raw,value=latest
-            type=sha,prefix=sha-
-      - uses: docker/build-push-action@v7
-        with:
-          context: ./frontend
-          file: ./frontend/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=frontend
-          cache-to: type=gha,mode=max,scope=frontend
+    with:
+      image_name: kudadalje-frontend
+      context: ./frontend
+      dockerfile: ./frontend/Dockerfile
+      sha_tag: sha-${{ github.sha }}
+      extra_tags: ${{ inputs.extra_tags }}
+      cache_scope: frontend
 
   build-backend:
     name: Build & push backend
     if: ${{ inputs.backend_changed }}
-    runs-on: ubuntu-latest
+    uses: ./.github/workflows/_image.yml
     permissions:
       contents: read
       packages: write
-    steps:
-      - uses: actions/checkout@v5
-      # the backend app may not exist yet — skip cleanly instead of failing
-      - id: has_dockerfile
-        run: echo "exists=$([ -f backend/Dockerfile ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - id: owner
-        run: echo "name=${OWNER,,}" >> "$GITHUB_OUTPUT"
-        env:
-          OWNER: ${{ github.repository_owner }}
-      - uses: docker/setup-buildx-action@v4
-        if: steps.has_dockerfile.outputs.exists == 'true'
-      - uses: docker/login-action@v4
-        if: steps.has_dockerfile.outputs.exists == 'true'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        if: steps.has_dockerfile.outputs.exists == 'true'
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ steps.owner.outputs.name }}/${{ env.BACKEND_IMAGE_NAME }}
-          tags: |
-            type=raw,value=${{ inputs.tag }}
-            type=raw,value=latest
-            type=sha,prefix=sha-
-      - uses: docker/build-push-action@v7
-        if: steps.has_dockerfile.outputs.exists == 'true'
-        with:
-          context: ./backend
-          file: ./backend/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=backend
-          cache-to: type=gha,mode=max,scope=backend
+    with:
+      image_name: kudadalje-backend
+      context: ./backend
+      dockerfile: ./backend/Dockerfile
+      sha_tag: sha-${{ github.sha }}
+      extra_tags: ${{ inputs.extra_tags }}
+      cache_scope: backend
+      # backend/** flips to changed when docker-compose.yml changes, but the
+      # directory has no project yet. _image.yml skips cleanly when this is
+      # false, so a compose-only edit never fails the deploy.
+      require_file: backend/Dockerfile
 
   deploy:
     name: Deploy to ${{ inputs.environment }}
@@ -168,6 +124,29 @@ jobs:
       url: https://${{ inputs.domain }}
     steps:
       - uses: actions/checkout@v6
+
+      # The backend build job skips cleanly while ./backend has no Dockerfile,
+      # so the digest may be empty. Frontend always builds when it changed.
+      - name: Resolve image references
+        id: images
+        env:
+          FRONTEND_IMAGE: ${{ needs.build-frontend.outputs.image }}
+          FRONTEND_DIGEST: ${{ needs.build-frontend.outputs.digest }}
+          BACKEND_IMAGE: ${{ needs.build-backend.outputs.image }}
+          BACKEND_DIGEST: ${{ needs.build-backend.outputs.digest }}
+        run: |
+          if [ -n "$FRONTEND_DIGEST" ]; then
+            echo "frontend=$FRONTEND_IMAGE@$FRONTEND_DIGEST" >> "$GITHUB_OUTPUT"
+            echo ">> frontend pinned to $FRONTEND_DIGEST"
+          else
+            echo ">> frontend was not rebuilt in this run"
+          fi
+          if [ -n "$BACKEND_DIGEST" ]; then
+            echo "backend=$BACKEND_IMAGE@$BACKEND_DIGEST" >> "$GITHUB_OUTPUT"
+            echo ">> backend pinned to $BACKEND_DIGEST"
+          else
+            echo ">> backend was not rebuilt in this run"
+          fi
 
       # Only reload the host Caddy when this environment's .caddy file actually
       # changed in this push. The result is an output (not an inline condition
@@ -199,16 +178,6 @@ jobs:
           # where the host Caddy imports it via `import /opt/kudadalje/*.caddy`
           strip_components: 0
 
-      # Shell-style lowercasing (`${VAR,,}`) must happen in a shell step:
-      # inside a YAML value it is passed through literally, so the VPS
-      # would receive the unexpanded expression.
-      - name: Compute image references
-        id: images
-        run: |
-          owner="${GITHUB_REPOSITORY_OWNER,,}"
-          echo "frontend=ghcr.io/$owner/${{ env.FRONTEND_IMAGE_NAME }}" >> "$GITHUB_OUTPUT"
-          echo "backend=ghcr.io/$owner/${{ env.BACKEND_IMAGE_NAME }}" >> "$GITHUB_OUTPUT"
-
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1
         with:
@@ -216,14 +185,10 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || '22' }}
-          envs: GHCR_USER,GHCR_TOKEN,FRONTEND_IMAGE,BACKEND_IMAGE,SHA_TAG,DOMAIN,CADDYFILE_NAME,DOCKER_CADDY,CADDY_CHANGED_IN_PUSH,FRONTEND_LOCAL_PORT,BACKEND_LOCAL_PORT,FRONTEND_CHANGED,BACKEND_CHANGED,APP_DIR
+          envs: GHCR_USER,GHCR_TOKEN,FRONTEND_REF,BACKEND_REF,SHA_TAG,DOMAIN,CADDYFILE_NAME,DOCKER_CADDY,CADDY_CHANGED_IN_PUSH,FRONTEND_LOCAL_PORT,BACKEND_LOCAL_PORT,FRONTEND_CHANGED,BACKEND_CHANGED,APP_DIR
           script: |
             set -e
             cd "$APP_DIR"
-
-            # GHCR paths are lowercase; the GitHub actor (owner) may not be.
-            FRONTEND_IMAGE="$(echo "$FRONTEND_IMAGE" | tr '[:upper:]' '[:lower:]')"
-            BACKEND_IMAGE="$(echo "$BACKEND_IMAGE" | tr '[:upper:]' '[:lower:]')"
 
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
@@ -252,25 +217,30 @@ jobs:
                 echo "$key=$value" >> .env
               fi
             }
-            # Image refs are pinned to an explicit tag: a bare repo name would
-            # make compose default to :latest. When this run did not rebuild the
-            # image, keep the tag already on the server; if there is none, fall
-            # back to this commit's sha- tag (a bare name never gets written).
-            pin_tag() {
-              local key="$1" current last
+            # Images are pinned by digest (ghcr.io/<owner>/<name>@sha256:...),
+            # which is immutable and cannot be retagged. When this run did not
+            # rebuild the image, keep whatever is already on the server; only a
+            # server that has never deployed falls back to a tag, and the sha-
+            # tag always exists because the image build publishes it.
+            pin_ref() {
+              local key="$1" current
               current="$(get_env "$key")"
-              last="${current##*/}"
-              if [ -z "$current" ] || [ "${last#*:}" = "$last" ]; then
-                echo "$SHA_TAG"
+              if [ -n "$current" ]; then
+                echo "$current"
               else
-                echo "${last##*:}"
+                echo "$2:$SHA_TAG"
               fi
             }
-            [ "$FRONTEND_CHANGED" = "true" ] && FRONTEND_TAG="$SHA_TAG" || FRONTEND_TAG="$(pin_tag FRONTEND_IMAGE)"
-            [ "$BACKEND_CHANGED"  = "true" ] && BACKEND_TAG="$SHA_TAG"  || BACKEND_TAG="$(pin_tag BACKEND_IMAGE)"
-
-            set_env FRONTEND_IMAGE "$FRONTEND_IMAGE:$FRONTEND_TAG"
-            set_env BACKEND_IMAGE  "$BACKEND_IMAGE:$BACKEND_TAG"
+            if [ "$FRONTEND_CHANGED" = "true" ] && [ -n "$FRONTEND_REF" ]; then
+              set_env FRONTEND_IMAGE "$FRONTEND_REF"
+            else
+              set_env FRONTEND_IMAGE "$(pin_ref FRONTEND_IMAGE "$FRONTEND_IMAGE")"
+            fi
+            if [ "$BACKEND_CHANGED" = "true" ] && [ -n "$BACKEND_REF" ]; then
+              set_env BACKEND_IMAGE "$BACKEND_REF"
+            else
+              set_env BACKEND_IMAGE "$(pin_ref BACKEND_IMAGE "$BACKEND_IMAGE")"
+            fi
             set_env FRONTEND_LOCAL_PORT "$FRONTEND_LOCAL_PORT"
             set_env BACKEND_LOCAL_PORT  "$BACKEND_LOCAL_PORT"
             grep -q '^DOMAIN=' .env || set_env DOMAIN "$DOMAIN"
@@ -368,8 +338,11 @@ jobs:
         env:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend }}
-          BACKEND_IMAGE: ${{ steps.images.outputs.backend }}
+          FRONTEND_REF: ${{ steps.images.outputs.frontend }}
+          BACKEND_REF: ${{ steps.images.outputs.backend }}
+          # Bare, lowercase repo names for the "never deployed before" fallback.
+          FRONTEND_IMAGE: ${{ needs.build-frontend.outputs.image }}
+          BACKEND_IMAGE: ${{ needs.build-backend.outputs.image }}
           SHA_TAG: sha-${{ github.sha }}
           DOMAIN: ${{ inputs.domain }}
           CADDYFILE_NAME: ${{ inputs.caddyfile }}

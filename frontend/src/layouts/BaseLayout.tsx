@@ -1,18 +1,13 @@
 import type { ReactNode } from "react";
-import { useEffect } from "react";
 
 type BaseLayoutProps = {
-	title?: string;
 	children: ReactNode;
 };
 
-export default function BaseLayout({
-	title = "KudaDalje.info",
-	children,
-}: BaseLayoutProps) {
-	useEffect(() => {
-		document.title = title;
-	}, [title]);
-
+/**
+ * Page wrapper. Document titles are set declaratively per route via
+ * `Route.head` so they are rendered during SSR.
+ */
+export default function BaseLayout({ children }: BaseLayoutProps) {
 	return <>{children}</>;
 }

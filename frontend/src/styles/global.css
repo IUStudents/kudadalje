@@ -11,6 +11,8 @@
   --color-menu-backdrop: color-mix(in srgb, var(--color-sage) 50%, transparent);
   --color-surface: #ffffff;
   --color-accent: #e26d5c;
+  /* Form errors: 6.3:1 on `bg` and 6.5:1 on `surface`, so it passes AA for text */
+  --color-danger: #b3261e;
   --color-shadow: rgb(0 0 0 / 0.2);
 
   /* Colour pairs that invert between themes */
@@ -60,6 +62,8 @@
   --color-menu-backdrop: color-mix(in srgb, var(--color-bg) 50%, transparent);
   --color-surface: #5c3539;
   --color-accent: #e26d5c;
+  /* 5.6:1 on the dark `surface`, 6.7:1 on the dark `bg` */
+  --color-danger: #ffa89a;
 
   --color-on-muted: #fffaf0;
   --color-footer-bg: #723d46;
@@ -87,5 +91,96 @@
     color: var(--color-text);
     font-family: var(--font-sans), system-ui;
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+/*
+ * Invalid form fields shake once when an error appears. The animation is
+ * skipped entirely for users who ask for reduced motion.
+ */
+@keyframes field-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@layer utilities {
+  .animate-field-shake {
+    animation: field-shake 300ms ease-in-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-field-shake {
+      animation: none;
+    }
+  }
+}
+
+/*
+ * Login ⇄ signup card entrance.
+ *
+ * `/login` and `/signup` are separate routes, so each renders fresh. The card
+ * plays one short enter animation — a small fade plus a 12px rise — on the
+ * initial load and again after switching between the two forms. There is no
+ * longer any "slide to the centre" step before navigating: the switch just
+ * changes the route and the new card eases in.
+ */
+@layer components {
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+    /* The entry offset must not widen the page on narrow screens. */
+    overflow-x: clip;
+  }
+
+  .auth-panel {
+    animation: auth-panel-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .auth-column {
+    animation: auth-column-enter 320ms ease-out both;
+  }
+
+  @media (min-width: 64rem) {
+    .auth-layout[data-layout='login'] {
+      grid-template-columns: 1fr minmax(0, 40%);
+    }
+
+    .auth-layout[data-layout='signup'] {
+      grid-template-columns: 1fr minmax(0, 56.667%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .auth-panel,
+    .auth-column {
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes auth-panel-enter {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes auth-column-enter {
+  from {
+    opacity: 0;
+    translate: -12px 0;
   }
 }
