@@ -81,6 +81,7 @@ export default function MenuButton({
 				aria-expanded={open}
 				aria-haspopup="dialog"
 				variant="alt"
+				className="lg:hidden"
 				onClick={() => {
 					trigger.current?.focus();
 					dialog.current?.showModal();
@@ -100,24 +101,11 @@ export default function MenuButton({
 			>
 				<div className="flex h-16 items-center justify-between px-5">
 					<Logo href="/" />
-					<IconButton
-						ref={closeButton}
-						aria-label={t.close}
-						variant="plain"
-						className="bg-alt!"
+					<Icon
+						name="close"
+						className="size-7 cursor-pointer"
 						onClick={() => dialog.current?.close()}
-					>
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 24 24"
-							className="size-6"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2.5"
-						>
-							<path d="m5 5 14 14M19 5 5 19" />
-						</svg>
-					</IconButton>
+					/>
 				</div>
 				<nav aria-label={home.header.primaryNavLabel} className="pt-4.5 pb-11">
 					<ul className="grid gap-1.75">
@@ -147,9 +135,6 @@ export default function MenuButton({
 					</div>
 				</nav>
 			</dialog>
-			<IconButton aria-label="Open menu" onClick={onMenuClick} variant="alt">
-				<Icon name="mobile-menu" className="size-6" />
-			</IconButton>
 		</>
 	);
 }

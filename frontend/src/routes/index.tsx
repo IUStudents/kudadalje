@@ -11,13 +11,14 @@ import { defaultLocale } from "../lib/i18n";
 
 export const Route = createFileRoute("/")({
 	component: Index,
+	head: () => ({ meta: [{ title: "KudaDalje.info" }] }),
 });
 
 function Index() {
 	const locale = defaultLocale;
 
 	return (
-		<BaseLayout title="KudaDalje.info">
+		<BaseLayout>
 			<Header locale={locale} />
 			<main className="pt-16 lg:pt-18">
 				<Hero locale={locale} />

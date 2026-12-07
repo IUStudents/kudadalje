@@ -1,13 +1,13 @@
 # Reusable CI gate. Called by deploy-staging.yml and deploy-production.yml
 # *before* any image is built or the VPS is touched.
 #
-# Runs lint (biome), typecheck (tsc --noEmit) and build (npm run build) for the
-# frontend. A failure here fails the caller's `deploy` job, so nothing reaches
-# the server. Backend checks are added once ./backend has a project file.
+# Runs lint (biome) and typecheck (tsc --noEmit) for the frontend. A failure
+# here fails the caller's `deploy` job, so nothing reaches the server.
+# Backend checks are added once ./backend has a project file.
 #
-# Note: `npm run build` only bundles — image publishing stays in _deploy.yml, so
-# a broken build still fails the gate before an image is pushed to GHCR. It runs
-# the same command the Dockerfile uses, so the gate matches the real image build.
+# `npm run build` is deliberately NOT duplicated here: the Dockerfile runs it
+# inside the image (see _image.yml), which is the one build that actually ships.
+# Keeping a second build in CI only made deploys slower.
 name: _ci
 
 on:
@@ -22,7 +22,7 @@ on:
 
 jobs:
   frontend:
-    name: Frontend (lint, typecheck, build)
+    name: Frontend (lint, typecheck)
     if: ${{ inputs.frontend_changed }}
     runs-on: ubuntu-latest
     defaults:
@@ -43,11 +43,10 @@ jobs:
       - name: Lint (biome)
         run: npx @biomejs/biome ci .
 
+      # `npm run check` is `tsr generate && tsc --noEmit`: it generates the
+      # route tree first, so it does not depend on a prior build.
       - name: Typecheck (tsc --noEmit)
         run: npm run check
-
-      - name: Build (npm run build)
-        run: npm run build
 
   backend:
     name: Backend (lint, typecheck, build)

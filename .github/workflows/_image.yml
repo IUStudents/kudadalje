@@ -1,0 +1,127 @@
+# Builds the frontend image exactly once per commit and publishes it to GHCR.
+#
+# Called by _deploy.yml, which is itself called by deploy-staging.yml and
+# deploy-production.yml. Every environment passes the same tag (`sha-<commit>`),
+# so a commit that reaches both staging and production builds the image once
+# and the second environment only downloads it.
+#
+# The image build IS the build gate now: _ci.yml keeps lint + typecheck (fast
+# feedback) but no longer runs `npm run build`, because the Dockerfile runs it
+# inside the image and a failure there fails this job before anything is pushed.
+name: _image
+
+on:
+  workflow_call:
+    inputs:
+      image_name:
+        description: Image basename, e.g. kudadalje-frontend
+        required: true
+        type: string
+      context:
+        description: Docker build context, relative to the repo root
+        required: true
+        type: string
+      dockerfile:
+        description: Path to the Dockerfile, relative to the repo root
+        required: true
+        type: string
+      sha_tag:
+        description: Immutable per-commit tag (sha-<commit>). Always published.
+        required: true
+        type: string
+      extra_tags:
+        description: Newline-separated extra movable tags (e.g. "staging" or "production\nlatest")
+        required: false
+        type: string
+        default: ""
+      cache_scope:
+        description: GHA cache scope, keeps builds of different images apart
+        required: false
+        type: string
+        default: default
+      require_file:
+        description: Repo-relative path that must exist before building. The job skips cleanly when it is missing (used for the not-yet-existing backend).
+        required: false
+        type: string
+        default: ""
+    outputs:
+      image:
+        description: Fully qualified image reference without a tag (ghcr.io/<owner>/<name>)
+        value: ${{ jobs.build.outputs.image }}
+      digest:
+        description: Digest of the pushed manifest (sha256:...)
+        value: ${{ jobs.build.outputs.digest }}
+      tags:
+        description: Full reference pinned by digest (ghcr.io/<owner>/<name>@sha256:...)
+        value: ${{ jobs.build.outputs.tags }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.owner.outputs.image }}
+      digest: ${{ steps.build.outputs.digest }}
+      tags: ${{ steps.owner.outputs.image }}@${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v6
+
+      # Lets the caller point at a project that does not exist yet (the
+      # backend). Skipping the build keeps the deploy green; the caller sees an
+      # empty digest and keeps whatever image is already on the server.
+      - id: ready
+        if: ${{ inputs.require_file != '' }}
+        run: |
+          if [ -f "$REQUIRE_FILE" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo ">> $REQUIRE_FILE does not exist, skipping image build"
+          fi
+        env:
+          REQUIRE_FILE: ${{ inputs.require_file }}
+
+      # GHCR paths must be lowercase; expression functions like lower() are not
+      # allowed in workflow-level env, so lowercase in the shell.
+      - id: owner
+        if: ${{ steps.ready.outputs.skip != 'true' }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "image=ghcr.io/$owner/${{ inputs.image_name }}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+        if: ${{ steps.ready.outputs.skip != 'true' }}
+
+      - uses: docker/login-action@v4
+        if: ${{ steps.ready.outputs.skip != 'true' }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The immutable sha- tag always, plus whatever movable tags the caller
+      # asked for. metadata-action also emits org.opencontainers.image.* labels.
+      - id: meta
+        if: ${{ steps.ready.outputs.skip != 'true' }}
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.owner.outputs.image }}
+          tags: |
+            type=raw,value=${{ inputs.sha_tag }}
+            ${{ inputs.extra_tags }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - id: build
+        if: ${{ steps.ready.outputs.skip != 'true' }}
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ inputs.cache_scope }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.cache_scope }}
