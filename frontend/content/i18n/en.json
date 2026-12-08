@@ -101,7 +101,7 @@
 			"universities": "Universities",
 			"programs": "Programs",
 			"compare": "Compare",
-			"quiz": "Match quiz",
+			"quiz": "Quiz",
 			"login": "Log in",
 			"signup": "Sign up",
 			"search": "Search",
@@ -206,7 +206,7 @@
 				{ "label": "Universities", "href": "/universities" },
 				{ "label": "Programs", "href": "/programs" },
 				{ "label": "Compare", "href": "/compare" },
-				{ "label": "Match quiz", "href": "/quiz" },
+				{ "label": "Quiz", "href": "/quiz" },
 				{ "label": "About", "href": "/about" },
 				{ "label": "Contact Us", "href": "/contact" }
 			],
@@ -225,7 +225,7 @@
 		}
 	},
 	"quiz": {
-		"title": "Match quiz",
+		"title": "Find Your Path",
 		"intro": {
 			"lead": "Find out which study programs fit your interests.",
 			"steps": [
@@ -240,19 +240,19 @@
 		"progress": "Question {current} of {total}",
 		"likert": {
 			"prompt": "How much would you enjoy this activity?",
-			"hint": "Don't think about training or salary. Only whether you would like doing it.",
 			"options": {
-				"1": "Would hate it",
-				"2": "Would not like it",
-				"3": "Not sure",
-				"4": "Would like it",
-				"5": "Would love it"
+				"1": "Hate it",
+				"2": "Dislike it",
+				"3": "Neutral",
+				"4": "Like it",
+				"5": "Love it"
 			}
 		},
 		"nav": {
+			"exit": "Exit Quiz",
 			"back": "Back",
 			"next": "Next",
-			"results": "See my results"
+			"results": "See results"
 		},
 		"preferences": {
 			"title": "A few practical questions",

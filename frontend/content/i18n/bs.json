@@ -101,7 +101,7 @@
 			"universities": "Univerziteti",
 			"programs": "Programi",
 			"compare": "Uporedi",
-			"quiz": "Kviz za smjer",
+			"quiz": "Kviz",
 			"login": "Prijava",
 			"signup": "Registracija",
 			"search": "Pretraga",
@@ -114,7 +114,7 @@
 			"title": "Gdje studirati u Sarajevu, jasno upoređeno.",
 			"body": "Školarina, prednosti i mane za isti program na javnom i privatnim univerzitetima — uz odgovore provjerenih studenata.",
 			"searchPlaceholder": "Pretraži program ili univerzitet",
-			"primaryCta": "Pronađi svoj program (kviz od 2 min)",
+			"primaryCta": "Pronađi svoj program (kviz od 5 min)",
 			"secondaryCta": "Uporedi programe"
 		},
 		"comparison": {
@@ -209,7 +209,7 @@
 				{ "label": "Univerziteti", "href": "/universities" },
 				{ "label": "Programi", "href": "/programs" },
 				{ "label": "Uporedi", "href": "/compare" },
-				{ "label": "Kviz za smjer", "href": "/quiz" },
+				{ "label": "Kviz", "href": "/quiz" },
 				{ "label": "O nama", "href": "/about" },
 				{ "label": "Kontakt", "href": "/contact" }
 			],
@@ -228,7 +228,7 @@
 		}
 	},
 	"quiz": {
-		"title": "Kviz za smjer",
+		"title": "Pronađi svoj put",
 		"intro": {
 			"lead": "Saznaj koji studijski programi odgovaraju tvojim interesima.",
 			"steps": [
@@ -242,17 +242,17 @@
 		},
 		"progress": "Pitanje {current} od {total}",
 		"likert": {
-			"prompt": "Koliko bi volio/la raditi ovu aktivnost?",
-			"hint": "Ne razmišljaj o školovanju ni plati, samo da li bi ti se to sviđalo.",
+			"prompt": "Koliko bi volio/voljela raditi ovu aktivnost?",
 			"options": {
 				"1": "Nikako",
-				"2": "Ne bih volio/la",
+				"2": "Ne bih volio/voljela",
 				"3": "Nisam siguran/na",
-				"4": "Volio/la bih",
-				"5": "Jako bih volio/la"
+				"4": "Volio/voljela bih",
+				"5": "Jako bih volio/voljela"
 			}
 		},
 		"nav": {
+			"exit": "Izađi iz kviza",
 			"back": "Nazad",
 			"next": "Dalje",
 			"results": "Pogledaj rezultate"

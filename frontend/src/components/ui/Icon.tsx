@@ -15,6 +15,7 @@ export type IconName =
 	| "sun"
 	| "moon"
 	| "arrow-right"
+	| "arrow-left"
 	| "book-dark"
 	| "book-light"
 	| "user-v1"
@@ -28,7 +29,8 @@ export type IconName =
 	| "eif-v1"
 	| "eif-v2"
 	| "eye"
-	| "eye-off";
+	| "eye-off"
+	| "results";
 
 interface IconProps extends SVGProps<SVGSVGElement> {
 	name: IconName;

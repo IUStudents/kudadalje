@@ -45,14 +45,17 @@ function RadioGroup<T extends string>({
 			<legend className="mb-2 font-sans font-bold text-text">{legend}</legend>
 			<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 				{options.map((option) => (
-					<label key={option} className={choiceClass}>
+					<label
+						key={option}
+						className={`${choiceClass} justify-center text-center shadow-sm py-2 shadow-black/10`}
+					>
 						<input
 							type="radio"
 							name={name}
 							value={option}
 							checked={value === option}
 							onChange={() => onChange(option)}
-							className="size-5 accent-muted"
+							className="size-5 accent-muted sr-only"
 						/>
 						{labels[option]}
 					</label>
@@ -89,14 +92,17 @@ export default function PreferenceStep({
 				</p>
 				<div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:grid-cols-3">
 					{subjects.map((subject) => (
-						<label key={subject} className={choiceClass}>
+						<label
+							key={subject}
+							className={`${choiceClass} justify-center text-center shadow-sm py-2 shadow-black/10`}
+						>
 							<input
 								type="checkbox"
 								name="subjects"
 								value={subject}
 								checked={value.subjects.includes(subject)}
 								onChange={() => toggleSubject(subject)}
-								className="size-5 accent-muted"
+								className="size-5 accent-muted sr-only"
 							/>
 							{t.subjects.options[subject]}
 						</label>
