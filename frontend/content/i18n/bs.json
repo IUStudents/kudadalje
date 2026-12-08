@@ -206,24 +206,60 @@
 			"exploreTitle": "Istraži",
 			"communityTitle": "Zajednica",
 			"explore": [
-				{ "label": "Univerziteti", "href": "/universities" },
-				{ "label": "Programi", "href": "/programs" },
-				{ "label": "Uporedi", "href": "/compare" },
-				{ "label": "Kviz", "href": "/quiz" },
-				{ "label": "O nama", "href": "/about" },
-				{ "label": "Kontakt", "href": "/contact" }
+				{
+					"label": "Univerziteti",
+					"href": "/universities"
+				},
+				{
+					"label": "Programi",
+					"href": "/programs"
+				},
+				{
+					"label": "Uporedi",
+					"href": "/compare"
+				},
+				{
+					"label": "Kviz",
+					"href": "/quiz"
+				},
+				{
+					"label": "O nama",
+					"href": "/about"
+				},
+				{
+					"label": "Kontakt",
+					"href": "/contact"
+				}
 			],
 			"community": [
-				{ "label": "Pitaj studenta", "href": "/ask-a-student" },
-				{ "label": "Za alumnije", "href": "/for-alumni" },
-				{ "label": "Anketa o beti", "href": "/survey" }
+				{
+					"label": "Pitaj studenta",
+					"href": "/ask-a-student"
+				},
+				{
+					"label": "Za alumnije",
+					"href": "/for-alumni"
+				},
+				{
+					"label": "Anketa o beti",
+					"href": "/survey"
+				}
 			],
 			"copyright": "© 2026 KudaDalje.info",
 			"copyrightLong": "© 2026 KudaDalje. Sva prava zadržana.",
 			"legal": [
-				{ "label": "Politika privatnosti", "href": "/privacy" },
-				{ "label": "Postavke kolačića", "href": "/cookies" },
-				{ "label": "Uslovi korištenja", "href": "/terms" }
+				{
+					"label": "Politika privatnosti",
+					"href": "/privacy"
+				},
+				{
+					"label": "Postavke kolačića",
+					"href": "/cookies"
+				},
+				{
+					"label": "Uslovi korištenja",
+					"href": "/terms"
+				}
 			]
 		}
 	},
@@ -293,9 +329,10 @@
 			"budget": {
 				"legend": "Koliku godišnju školarinu možeš platiti?",
 				"options": {
-					"free": "Samo besplatno",
-					"upTo2000": "Do 2.000 KM",
-					"any": "Nije bitno"
+					"min": 1000,
+					"max": 13000,
+					"step": 1000,
+					"default": 7000
 				}
 			}
 		},

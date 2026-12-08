@@ -25,7 +25,8 @@ import QuizProgress from "./QuizProgress.tsx";
 import QuizResults from "./QuizResults.tsx";
 import {
 	primaryButtonClass,
-	secondaryButtonClass,
+	primaryButtonClassInverse,
+	secondaryButtonClassInverse,
 	stepHeadingClass,
 } from "./quizStyles.ts";
 
@@ -121,7 +122,7 @@ export default function QuizPage() {
 					<div className="flex gap-3">
 						<button
 							type="button"
-							className={`${secondaryButtonClass} group flex-1 shadow-sm shadow-black/10 sm:flex-none hover:scale-[1.05]`}
+							className={`${secondaryButtonClassInverse} group flex-1 shadow-sm shadow-black/10 sm:flex-none hover:scale-[1.05]`}
 							onClick={() =>
 								step.index === 0
 									? goTo({ kind: "intro" })
@@ -136,7 +137,7 @@ export default function QuizPage() {
 						</button>
 						<button
 							type="button"
-							className={`${primaryButtonClass} ${value === undefined ? "" : "group hover:scale-[1.05]"} shadow-sm shadow-black/25 flex-1 sm:flex-none`}
+							className={`${primaryButtonClassInverse} ${value === undefined ? "" : "group hover:scale-[1.05]"} shadow-sm shadow-black/25 flex-1 sm:flex-none`}
 							disabled={value === undefined}
 							onClick={next}
 						>

@@ -1,12 +1,11 @@
 import type { Translations } from "../../lib/i18n.ts";
 import type {
-	BudgetPreference,
 	InstitutionPreference,
 	LanguagePreference,
 	Preferences,
 	Subject,
 } from "../../lib/quiz/types.ts";
-import { choiceClass } from "./quizStyles.ts";
+import { budgetSliderClass, choiceClass } from "./quizStyles.ts";
 
 const INSTITUTION: readonly InstitutionPreference[] = [
 	"public",
@@ -14,7 +13,6 @@ const INSTITUTION: readonly InstitutionPreference[] = [
 	"any",
 ];
 const LANGUAGE: readonly LanguagePreference[] = ["bs", "en", "any"];
-const BUDGET: readonly BudgetPreference[] = ["free", "upTo2000", "any"];
 
 type PreferenceStepProps = {
 	t: Translations["quiz"]["preferences"];
@@ -47,7 +45,7 @@ function RadioGroup<T extends string>({
 				{options.map((option) => (
 					<label
 						key={option}
-						className={`${choiceClass} justify-center text-center shadow-sm py-2 shadow-black/10`}
+						className={`${choiceClass} justify-center text-center shadow-sm py-3 shadow-black/10`}
 					>
 						<input
 							type="radio"
@@ -78,23 +76,32 @@ export default function PreferenceStep({
 		onChange({ ...value, subjects: selected });
 	}
 
+	const { min, max } = t.budget.options;
+	const range = max - min;
+	const percent =
+		range > 0
+			? Math.min(100, Math.max(0, ((value.budget - min) / range) * 100))
+			: 0;
+	// The thumb is 20px wide, so its centre moves from 10px to width - 10px.
+	const thumbOffset = 10 - percent * 0.2;
+	// Half of the `w-24` value bubble; clamping keeps its text inside the slider.
+	const bubbleHalf = 48;
+
 	return (
-		<div className="flex flex-col gap-8">
+		<div className="flex flex-col gap-6">
 			<fieldset
 				aria-describedby="quiz-subjects-hint"
 				className="flex flex-col gap-2"
 			>
-				<legend className="mb-1 font-sans font-bold text-text">
-					{t.subjects.legend}
+				<legend className="mb-2 font-sans font-bold text-text">
+					{t.subjects.legend}{" "}
+					<span className="text-xs text-text">({t.subjects.hint})</span>
 				</legend>
-				<p id="quiz-subjects-hint" className="font-sans text-sm text-muted">
-					{t.subjects.hint}
-				</p>
 				<div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:grid-cols-3">
 					{subjects.map((subject) => (
 						<label
 							key={subject}
-							className={`${choiceClass} justify-center text-center shadow-sm py-2 shadow-black/10`}
+							className={`${choiceClass} justify-center text-center shadow-sm py-3 shadow-black/10`}
 						>
 							<input
 								type="checkbox"
@@ -125,14 +132,37 @@ export default function PreferenceStep({
 				value={value.language}
 				onChange={(language) => onChange({ ...value, language })}
 			/>
-			<RadioGroup
-				name="budget"
-				legend={t.budget.legend}
-				options={BUDGET}
-				labels={t.budget.options}
-				value={value.budget}
-				onChange={(budget) => onChange({ ...value, budget })}
-			/>
+			<fieldset className="flex flex-col">
+				<legend className="mb-4 font-sans font-bold text-text">
+					{t.budget.legend}
+				</legend>
+				<div className="relative mt-7">
+					<output
+						htmlFor="budget"
+						className="pointer-events-none absolute -top-7 w-24 -translate-x-1/2 whitespace-nowrap py-1 text-center font-sans text-base font-bold text-text tabular-nums"
+						style={{
+							left: `clamp(${bubbleHalf}px, calc(${percent}% + ${thumbOffset}px), calc(100% - ${bubbleHalf}px))`,
+						}}
+					>
+						{value.budget.toLocaleString()} KM
+					</output>
+					<input
+						id="budget"
+						type="range"
+						name="budget"
+						min={t.budget.options.min}
+						max={t.budget.options.max}
+						step={t.budget.options.step}
+						value={value.budget}
+						onChange={(event) =>
+							onChange({ ...value, budget: Number(event.target.value) })
+						}
+						className={budgetSliderClass}
+						aria-label={t.budget.legend}
+						aria-valuetext={`${value.budget.toLocaleString()} KM`}
+					/>
+				</div>
+			</fieldset>
 		</div>
 	);
 }

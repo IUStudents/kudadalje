@@ -165,7 +165,10 @@
 					"name": "Medicine",
 					"description": "Medicine, dentistry, nursing"
 				},
-				"law": { "name": "Law", "description": "Law, politics, psychology" },
+				"law": {
+					"name": "Law",
+					"description": "Law, politics, psychology"
+				},
 				"psychology": {
 					"name": "Psychology",
 					"description": "Counselling, research, education"
@@ -203,24 +206,60 @@
 			"exploreTitle": "Explore",
 			"communityTitle": "Community",
 			"explore": [
-				{ "label": "Universities", "href": "/universities" },
-				{ "label": "Programs", "href": "/programs" },
-				{ "label": "Compare", "href": "/compare" },
-				{ "label": "Quiz", "href": "/quiz" },
-				{ "label": "About", "href": "/about" },
-				{ "label": "Contact Us", "href": "/contact" }
+				{
+					"label": "Universities",
+					"href": "/universities"
+				},
+				{
+					"label": "Programs",
+					"href": "/programs"
+				},
+				{
+					"label": "Compare",
+					"href": "/compare"
+				},
+				{
+					"label": "Quiz",
+					"href": "/quiz"
+				},
+				{
+					"label": "About",
+					"href": "/about"
+				},
+				{
+					"label": "Contact Us",
+					"href": "/contact"
+				}
 			],
 			"community": [
-				{ "label": "Ask a student", "href": "/ask-a-student" },
-				{ "label": "For alumni", "href": "/for-alumni" },
-				{ "label": "Beta survey", "href": "/survey" }
+				{
+					"label": "Ask a student",
+					"href": "/ask-a-student"
+				},
+				{
+					"label": "For alumni",
+					"href": "/for-alumni"
+				},
+				{
+					"label": "Beta survey",
+					"href": "/survey"
+				}
 			],
 			"copyright": "© 2026 KudaDalje.info",
 			"copyrightLong": "© 2026 KudaDalje. All Rights Reserved.",
 			"legal": [
-				{ "label": "Privacy Policy", "href": "/privacy" },
-				{ "label": "Cookie Settings", "href": "/cookies" },
-				{ "label": "Terms", "href": "/terms" }
+				{
+					"label": "Privacy Policy",
+					"href": "/privacy"
+				},
+				{
+					"label": "Cookie Settings",
+					"href": "/cookies"
+				},
+				{
+					"label": "Terms",
+					"href": "/terms"
+				}
 			]
 		}
 	},
@@ -272,7 +311,7 @@
 				}
 			},
 			"institutionType": {
-				"legend": "Public or private university?",
+				"legend": "University preference?",
 				"options": {
 					"public": "Public",
 					"private": "Private",
@@ -280,7 +319,7 @@
 				}
 			},
 			"language": {
-				"legend": "Language of study",
+				"legend": "Language preference?",
 				"options": {
 					"bs": "Bosnian / Croatian / Serbian",
 					"en": "English",
@@ -290,9 +329,10 @@
 			"budget": {
 				"legend": "Yearly tuition you can afford",
 				"options": {
-					"free": "Free only",
-					"upTo2000": "Up to 2,000 KM",
-					"any": "Doesn't matter"
+					"min": 1000,
+					"max": 13000,
+					"step": 1000,
+					"default": 7000
 				}
 			}
 		},

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import en from "../../../content/i18n/en.json";
 import type { Likert, Preferences } from "./types.ts";
 
 export type QuizStep =
@@ -19,7 +20,8 @@ export const initialPreferences: Preferences = {
 	subjects: [],
 	institutionType: "any",
 	language: "any",
-	budget: "any",
+	// Starting position configured alongside the slider bounds in the content.
+	budget: en.quiz.preferences.budget.options.default,
 };
 
 const initialState: QuizState = {
@@ -38,7 +40,10 @@ function isQuizState(value: unknown): value is QuizState {
 		candidate.answers !== null &&
 		typeof candidate.preferences === "object" &&
 		candidate.preferences !== null &&
-		Array.isArray(candidate.preferences.subjects)
+		Array.isArray(candidate.preferences.subjects) &&
+		// Older saved states used string budget options ("free", "any").
+		typeof candidate.preferences.budget === "number" &&
+		Number.isFinite(candidate.preferences.budget)
 	);
 }
 
