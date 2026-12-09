@@ -148,6 +148,34 @@
  * changes the route and the new card eases in.
  */
 @layer components {
+  .forum-reply {
+    /* The branch meets the midpoint of the author's first 1.25rem line. */
+    --branch-height: calc(1rem + 0.625rem);
+    position: relative;
+    padding: 1rem 0 0 2rem;
+  }
+
+  .forum-reply::before,
+  .forum-reply:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 0.5rem;
+    border-left: 1px solid var(--color-sage);
+    pointer-events: none;
+  }
+
+  .forum-reply::before {
+    top: 0;
+    width: 1rem;
+    height: var(--branch-height);
+    border-bottom: 1px solid var(--color-sage);
+  }
+
+  .forum-reply:not(:last-child)::after {
+    top: var(--branch-height);
+    bottom: 0;
+  }
+
   .auth-layout {
     grid-template-columns: minmax(0, 1fr);
     /* The entry offset must not widen the page on narrow screens. */

@@ -29,3 +29,13 @@
 2026-12-08 17:18 CET | Claude | Verified frontend code checks | Biome check, typecheck and production build passed.
 2026-12-08 17:35 CET | Claude | Fixed TanStack Router notFoundComponent warning | Added `NotFound.tsx` component, wired it into `__root.tsx`, added `notFound` i18n keys to both dictionaries. Warning resolved for all unmatched URLs.
 2026-12-08 17:35 CET | Claude | Verified frontend code checks | Biome CI (fixed 1 file), typecheck and production build passed.
+2026-12-09 17:11 CET | Codex | Reviewed university guidance, branch state and forum components | Confirmed separate connector markup for the question and nested reply levels.
+2026-12-09 17:12 CET | Codex | Added decorative branches to recursive forum reply lists | Each sibling group draws a continuous line and stops at the final author.
+2026-12-09 17:12 CET | Codex | Ran frontend static checks and production build | Installed Biome CI passed on 74 files, typecheck and build passed, and git diff --check passed.
+2026-12-09 17:14 CET | Codex | Checked the UNSA production page in Chrome and stopped the preview | At 360px and 1440px in both themes, branches aligned with author lines, sibling rails stayed continuous through repeated expansion and collapse, and singleton and empty lists had correct endings.
+2026-12-09 17:19 CET | Codex | Reviewed the forum toggle and shared icon set | Found an existing right arrow suitable for both reply states.
+2026-12-09 17:19 CET | Codex | Replaced the grid beside the nested reply toggle with the existing 12px arrow | The arrow points down when collapsed and up when expanded.
+2026-12-09 17:19 CET | Codex | Verified the reply toggle icon change | Biome CI passed on 74 files, typecheck passed and production build passed.
+2026-12-09 17:23 CET | Codex | Inspected university detail and footer spacing | Found 64px of mobile and 96px of desktop bottom padding on the main element beneath the forum.
+2026-12-09 17:23 CET | Codex | Removed the outer bottom padding and let the forum fill spare main height | The forum background now reaches the footer on short and tall viewports.
+2026-12-09 17:23 CET | Codex | Checked the forum layout change | Biome CI, typecheck, production build and git diff --check passed.

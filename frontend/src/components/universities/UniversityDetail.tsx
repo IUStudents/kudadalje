@@ -94,7 +94,7 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 	return (
 		<BaseLayout>
 			<Header locale={defaultLocale} />
-			<main className="min-h-dvh pt-[80px] pb-16 lg:pt-[96px] lg:pb-24">
+			<main className="flex min-h-dvh flex-col pt-[80px] lg:pt-[96px]">
 				<Container>
 					{/* Back link */}
 					<div className="pt-6">
@@ -286,7 +286,7 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 				</Container>
 
 				{/* University forum section */}
-				<div className="mt-16 bg-forum-bg py-12 lg:py-16">
+				<div className="mt-16 grow bg-forum-bg py-12 lg:py-16">
 					<Container>
 						<div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 							<div>
@@ -335,19 +335,11 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 										</span>
 
 										{thread.replies.length > 0 && (
-											<div className="mt-4 border-t border-sage pt-4">
+											<ul className="mt-4 border-t border-sage">
 												{thread.replies.map((reply) => (
-													<div
-														key={reply.id}
-														className="relative mt-4 first:mt-0"
-													>
-														<div className="absolute left-3 top-6 bottom-0 w-px bg-sage" />
-														<div className="pl-6">
-															<ForumThreadReply reply={reply} />
-														</div>
-													</div>
+													<ForumThreadReply key={reply.id} reply={reply} />
 												))}
-											</div>
+											</ul>
 										)}
 									</article>
 								))
