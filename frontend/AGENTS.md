@@ -1,18 +1,17 @@
-# KudaDalje.info
+# KudaDalje.info frontend
 
-Paths below are relative to the Git repository root. Follow `blueprint.md` for MVP scope, page behaviour and permissions.
+Follow the [repository rules](../AGENTS.md) and the [frontend blueprint](ai/blueprint.md). Paths in backticks below start at the repository root.
 
-## Stack and conventions
+Before each task, read `frontend/ai/kudadalje-agent-docs/progress/<branch-name>.md`. Keep slashes in branch names and create the tracker on first use. Read another branch’s tracker when its work affects the task. Append each action using the timestamp and format in the repository rules. Only developers commit and push.
 
-- Frontend: React, TanStack Router for routing, TanStack Query for API data, Tailwind CSS v4.
-- Use strict TypeScript across the app. Keep shared API contracts in `shared/types.ts` and avoid `any`.
-- Put UI strings in both `content/i18n/bs.json` and `content/i18n/en.json`. Design for 360px, 44×44px touch targets, keyboard and screen readers. Use theme tokens for light, dark and colorblind palettes.
+Use React, strict TypeScript, TanStack Start for SSR, TanStack Router for file routes and Tailwind CSS v4. TanStack Query is installed for API data. Shared frontend/API contracts are planned. Avoid `any`.
 
-## Working rules
+Keep UI strings in `frontend/content/i18n/bs.json` and `frontend/content/i18n/en.json`. Design for 360px screens, 44 × 44px touch targets, keyboard navigation and screen readers. Use the theme tokens in `frontend/src/styles/global.css`. The blueprint describes the planned color vision palettes.
 
-1. Before every task, read this file and the current branch’s tracker at `ai/kudadalje-agent-docs/progress/<branch-name>.md`. Keep slashes in branch names. For `feat/ui-skeleton`, read `kudadalje-agent-docs/progress/feat/ui-skeleton.md`. Create the tracker on first use. Read another branch’s tracker when its work affects the task.
-2. Follow explicit instructions from the project developers. Agents must never commit or push, directly or through another tool. Only the developers commit and push.
-3. After each action, append the actual date and time in Europe/Sarajevo, who did it, what they did and the result to the current branch’s tracker. Keep previous entries.
-4. For code changes, run the affected typecheck and build and record the results.
+For frontend code changes, run these checks from `frontend/` and record the results.
 
-Entry format: `YYYY-MM-DD HH:mm CET/CEST | Actor | Action | Result`.
+```sh
+npx @biomejs/biome ci .
+npm run check
+npm run build
+```

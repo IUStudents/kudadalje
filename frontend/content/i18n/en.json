@@ -1,4 +1,24 @@
 {
+	"notFound": {
+		"heading": "Page not found",
+		"body": "The page you are looking for doesn't exist or has been moved.",
+		"backLink": "Back to home"
+	},
+	"universityDirectory": {
+		"intro": "Explore campuses, accreditation and study options.",
+		"filter": "University type",
+		"all": "All universities",
+		"public": "Public",
+		"private": "Private",
+		"photo": "Campus photo",
+		"location": "Campus location",
+		"locationValue": "[City, campus]",
+		"accreditation": "Accreditation",
+		"accreditationValue": "[Accreditation status]",
+		"more": "View more",
+		"less": "View less",
+		"open": "Visit {name}"
+	},
 	"auth": {
 		"login": {
 			"eyebrow": "Student community",
@@ -79,7 +99,7 @@
 	},
 	"about": {
 		"title": "About KudaDalje",
-		"body": "KudaDalje helps you explore universities and study programs in Sarajevo. If you’re deciding where to study, start here to see what each university offers."
+		"body": "KudaDalje helps you explore universities and study programs in Sarajevo. If you're deciding where to study, start here to see what each university offers."
 	},
 	"mobileNavigation": {
 		"destinations": {
@@ -356,6 +376,35 @@
 			"architecture": "Architecture",
 			"graphic-design": "Graphic Design",
 			"journalism": "Journalism"
+		}
+	},
+	"universityDetail": {
+		"backToUniversities": "All universities",
+		"campusPhoto": "Campus photo",
+		"institutionType": {
+			"public": "Public university",
+			"private": "Private university"
+		},
+		"location": "Campus location",
+		"accreditation": "Accreditation",
+		"programsHeading": "Faculties and programs",
+		"programCountOne": "{count} program",
+		"programCountMany": "{count} programs",
+		"forum": {
+			"heading": "{university} Forum",
+			"intro": "Questions from future students and answers from the university community.",
+			"signIn": "Sign in to ask a question",
+			"empty": {
+				"heading": "No questions yet",
+				"body": "Be the first to ask about this university."
+			},
+			"replies": "{count} replies",
+			"noReplies": "No replies yet"
+		},
+		"notFound": {
+			"heading": "University not found",
+			"body": "The university you're looking for doesn't exist or hasn't been added yet.",
+			"backLink": "Back to universities"
 		}
 	}
 }

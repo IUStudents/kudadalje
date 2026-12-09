@@ -1,5 +1,7 @@
 # Mobile Homepage Light — Popular Programs — Build Instructions for Fable
 
+> Historical homepage reference. These notes describe an earlier design or implementation. For current routes, stack, typography and checks, use the [frontend blueprint](blueprint.md) and [frontend agent guide](../AGENTS.md).
+
 Source design: figma/Popular_fields.png in the repo root, also attached as image 1 / image 2 in the requesting conversation (they are identical).
 Source SVG: user-pasted SVG in the requesting conversation, frame 390 x 620, viewBox 0 0 390 620. No Figma file URL or node-id was provided for this section — see Q1.
 Scope: ONLY the Popular programs section on the mobile light homepage. Do not build the rest of the homepage, a Programs listing page, a program detail page, comparison, quiz, or a dark-mode version in this task.

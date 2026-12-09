@@ -5,12 +5,14 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import NotFound from "../components/NotFound";
 import "../styles/global.css";
 import { defaultLocale, getTranslations } from "../lib/i18n.ts";
 
 export const Route = createRootRoute({
 	component: Root,
 	shellComponent: RootDocument,
+	notFoundComponent: NotFound,
 	head: () => ({
 		meta: [
 			{

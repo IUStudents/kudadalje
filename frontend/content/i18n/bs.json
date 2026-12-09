@@ -1,4 +1,24 @@
 {
+	"notFound": {
+		"heading": "Stranica nije pronađena",
+		"body": "Stranica koju tražite ne postoji ili je premještena.",
+		"backLink": "Nazad na početnu"
+	},
+	"universityDirectory": {
+		"intro": "Istražite kampuse, akreditaciju i mogućnosti studiranja.",
+		"filter": "Vrsta univerziteta",
+		"all": "Svi univerziteti",
+		"public": "Javni",
+		"private": "Privatni",
+		"photo": "Fotografija kampusa",
+		"location": "Lokacija kampusa",
+		"locationValue": "[Grad, kampus]",
+		"accreditation": "Akreditacija",
+		"accreditationValue": "[Status akreditacije]",
+		"more": "Prikaži više",
+		"less": "Prikaži manje",
+		"open": "Otvori stranicu za {name}"
+	},
 	"auth": {
 		"login": {
 			"eyebrow": "Studentska zajednica",
@@ -359,6 +379,35 @@
 			"architecture": "Arhitektura",
 			"graphic-design": "Grafički dizajn",
 			"journalism": "Žurnalistika"
+		}
+	},
+	"universityDetail": {
+		"backToUniversities": "Svi univerziteti",
+		"campusPhoto": "Fotografija kampusa",
+		"institutionType": {
+			"public": "Javni univerzitet",
+			"private": "Privatni univerzitet"
+		},
+		"location": "Lokacija kampusa",
+		"accreditation": "Akreditacija",
+		"programsHeading": "Fakulteti i programi",
+		"programCountOne": "{count} program",
+		"programCountMany": "{count} programa",
+		"forum": {
+			"heading": "Forum · {university}",
+			"intro": "Pitanja budućih studenata i odgovori univerzitetske zajednice.",
+			"signIn": "Prijavi se i postavi pitanje",
+			"empty": {
+				"heading": "Još nema pitanja",
+				"body": "Budi prvi/la koji će postaviti pitanje o ovom univerzitetu."
+			},
+			"replies": "{count} odgovora",
+			"noReplies": "Još nema odgovora"
+		},
+		"notFound": {
+			"heading": "Univerzitet nije pronađen",
+			"body": "Univerzitet koji tražite ne postoji ili još nije dodan.",
+			"backLink": "Nazad na univerzitete"
 		}
 	}
 }

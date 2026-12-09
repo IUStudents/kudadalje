@@ -1,5 +1,7 @@
 # Homepage — Implementation Spec (Penpot → Fable)
 
+> Historical homepage reference. These notes describe an earlier design or implementation. For current routes, stack, typography and checks, use the [frontend blueprint](blueprint.md) and [frontend agent guide](../AGENTS.md).
+
 **Design source:** Penpot file `7d5e2cb5-c062-80eb-8009-091900919112`, page `913b07b5-58b7-80a6-8009-0918b6c91086`, board `a9ede85f-ba58-5d29-9824-2726cf1d682e`
 **Target project:** `frontend/` (React 19 + TanStack Router + Tailwind v4 + TypeScript)
 **Boards covered:** `Home · Desktop 1440 · Light` (`0c81681a-41a4-5e61-98e8-8738ec660eaf`) and `Home · Mobile 390 · Light` (`68416e35-80fc-5a62-9c22-5e9d288dc4b3`), plus their `Dark` counterparts.
