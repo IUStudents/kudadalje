@@ -1,8 +1,12 @@
 import type { NavLink } from "../../data/navigation";
 import type { Locale } from "../../lib/i18n";
 import { getTranslations } from "../../lib/i18n";
+import { useOpenCookiePreferences } from "../cookies/CookiePreferences";
 import Logo from "../header/Logo";
 import Container from "../ui/Container";
+
+const legalStyle =
+	"inline-flex min-h-11 min-w-11 items-center font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:text-[13px] cursor-pointer";
 
 type FooterProps = {
 	locale?: Locale;
@@ -43,6 +47,7 @@ function FooterColumn({
 
 export default function Footer({ locale = "en" }: FooterProps) {
 	const t = getTranslations(locale).home.footer;
+	const openPreferences = useOpenCookiePreferences();
 
 	return (
 		<footer className="relative bg-footer-bg py-8 z-20 shadow-section-top">
@@ -76,12 +81,20 @@ export default function Footer({ locale = "en" }: FooterProps) {
 					<ul className="flex flex-wrap gap-4">
 						{t.legal.map((link) => (
 							<li key={link.href}>
-								<a
-									href={link.href}
-									className="inline-flex min-h-11 min-w-11 items-center font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:text-[13px]"
-								>
-									{link.label}
-								</a>
+								{link.href === "/cookies" ? (
+									<button
+										type="button"
+										aria-haspopup="dialog"
+										onClick={openPreferences}
+										className={legalStyle}
+									>
+										{link.label}
+									</button>
+								) : (
+									<a href={link.href} className={legalStyle}>
+										{link.label}
+									</a>
+								)}
 							</li>
 						))}
 					</ul>

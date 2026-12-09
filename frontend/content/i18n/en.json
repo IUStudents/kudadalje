@@ -19,6 +19,22 @@
 		"less": "View less",
 		"open": "Visit {name}"
 	},
+	"cookies": {
+		"title": "Cookies, kept simple",
+		"notice": "We remember your theme and quiz progress. You can also allow optional analytics and marketing cookies if they become available.",
+		"acceptAll": "Accept all",
+		"accept": "Accept essential",
+		"preferences": "Preferences",
+		"settings": "Cookie settings",
+		"description": "Choose which optional cookies to allow if they become available. Your choices are saved on this device.",
+		"essential": "Essential",
+		"alwaysOn": "Always on",
+		"analytics": "Analytics",
+		"marketing": "Marketing",
+		"future": "Other categories",
+		"unavailable": "None available yet",
+		"save": "Save choices"
+	},
 	"auth": {
 		"login": {
 			"eyebrow": "Student community",
@@ -99,7 +115,7 @@
 	},
 	"about": {
 		"title": "About KudaDalje",
-		"body": "KudaDalje helps you explore universities and study programs in Sarajevo. If you're deciding where to study, start here to see what each university offers."
+		"body": "KudaDalje helps you explore universities and study programs in Sarajevo. If you’re deciding where to study, start here to see what each university offers."
 	},
 	"mobileNavigation": {
 		"destinations": {
@@ -185,7 +201,10 @@
 					"name": "Medicine",
 					"description": "Medicine, dentistry, nursing"
 				},
-				"law": { "name": "Law", "description": "Law, politics, psychology" },
+				"law": {
+					"name": "Law",
+					"description": "Law, politics, psychology"
+				},
 				"psychology": {
 					"name": "Psychology",
 					"description": "Counselling, research, education"
@@ -223,24 +242,60 @@
 			"exploreTitle": "Explore",
 			"communityTitle": "Community",
 			"explore": [
-				{ "label": "Universities", "href": "/universities" },
-				{ "label": "Programs", "href": "/programs" },
-				{ "label": "Compare", "href": "/compare" },
-				{ "label": "Match quiz", "href": "/quiz" },
-				{ "label": "About", "href": "/about" },
-				{ "label": "Contact Us", "href": "/contact" }
+				{
+					"label": "Universities",
+					"href": "/universities"
+				},
+				{
+					"label": "Programs",
+					"href": "/programs"
+				},
+				{
+					"label": "Compare",
+					"href": "/compare"
+				},
+				{
+					"label": "Match quiz",
+					"href": "/quiz"
+				},
+				{
+					"label": "About",
+					"href": "/about"
+				},
+				{
+					"label": "Contact Us",
+					"href": "/contact"
+				}
 			],
 			"community": [
-				{ "label": "Ask a student", "href": "/ask-a-student" },
-				{ "label": "For alumni", "href": "/for-alumni" },
-				{ "label": "Beta survey", "href": "/survey" }
+				{
+					"label": "Ask a student",
+					"href": "/ask-a-student"
+				},
+				{
+					"label": "For alumni",
+					"href": "/for-alumni"
+				},
+				{
+					"label": "Beta survey",
+					"href": "/survey"
+				}
 			],
 			"copyright": "© 2026 KudaDalje.info",
 			"copyrightLong": "© 2026 KudaDalje. All Rights Reserved.",
 			"legal": [
-				{ "label": "Privacy Policy", "href": "/privacy" },
-				{ "label": "Cookie Settings", "href": "/cookies" },
-				{ "label": "Terms", "href": "/terms" }
+				{
+					"label": "Privacy Policy",
+					"href": "/privacy"
+				},
+				{
+					"label": "Cookie Settings",
+					"href": "/cookies"
+				},
+				{
+					"label": "Terms",
+					"href": "/terms"
+				}
 			]
 		}
 	},
@@ -402,9 +457,9 @@
 			"noReplies": "No replies yet"
 		},
 		"notFound": {
-			"heading": "University not found",
-			"body": "The university you're looking for doesn't exist or hasn't been added yet.",
-			"backLink": "Back to universities"
+			"heading": "Page not found",
+			"body": "The page you are looking for doesn't exist or has been moved.",
+			"backLink": "Back to home"
 		}
 	}
 }

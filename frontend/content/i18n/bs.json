@@ -1,23 +1,19 @@
 {
-	"notFound": {
-		"heading": "Stranica nije pronađena",
-		"body": "Stranica koju tražite ne postoji ili je premještena.",
-		"backLink": "Nazad na početnu"
-	},
-	"universityDirectory": {
-		"intro": "Istražite kampuse, akreditaciju i mogućnosti studiranja.",
-		"filter": "Vrsta univerziteta",
-		"all": "Svi univerziteti",
-		"public": "Javni",
-		"private": "Privatni",
-		"photo": "Fotografija kampusa",
-		"location": "Lokacija kampusa",
-		"locationValue": "[Grad, kampus]",
-		"accreditation": "Akreditacija",
-		"accreditationValue": "[Status akreditacije]",
-		"more": "Prikaži više",
-		"less": "Prikaži manje",
-		"open": "Otvori stranicu za {name}"
+	"cookies": {
+		"title": "Ukratko o kolačićima",
+		"notice": "Pamtimo vašu temu i napredak u kvizu. Možete dozvoliti i analitičke i marketinške kolačiće ako postanu dostupni.",
+		"acceptAll": "Prihvati sve",
+		"accept": "Prihvati nužne",
+		"preferences": "Postavke",
+		"settings": "Postavke kolačića",
+		"description": "Odaberite koje ćete dodatne kolačiće dozvoliti ako postanu dostupni. Vaš izbor se čuva na ovom uređaju.",
+		"essential": "Nužni",
+		"alwaysOn": "Uvijek uključeni",
+		"analytics": "Analitički",
+		"marketing": "Marketinški",
+		"future": "Ostale kategorije",
+		"unavailable": "Još nisu dostupne",
+		"save": "Sačuvaj izbor"
 	},
 	"auth": {
 		"login": {
