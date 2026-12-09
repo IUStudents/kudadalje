@@ -221,3 +221,15 @@
     translate: -12px 0;
   }
 }
+
+/* Cookie panels rise gently into view while respecting reduced-motion settings. */
+@media (prefers-reduced-motion: no-preference) {
+  .cookie-popup {
+    animation: cookie-popup-enter 220ms ease-out both;
+  }
+}
+
+@keyframes cookie-popup-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}

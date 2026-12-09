@@ -7,6 +7,7 @@ import {
 import type { ReactNode } from "react";
 import NotFound from "../components/NotFound";
 import "../styles/global.css";
+import { CookiePreferences } from "../components/cookies/CookiePreferences";
 import { defaultLocale, getTranslations } from "../lib/i18n.ts";
 
 export const Route = createRootRoute({
@@ -23,7 +24,11 @@ export const Route = createRootRoute({
 });
 
 function Root() {
-	return <Outlet />;
+	return (
+		<CookiePreferences>
+			<Outlet />
+		</CookiePreferences>
+	);
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
