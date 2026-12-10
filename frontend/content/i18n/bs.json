@@ -309,9 +309,10 @@
 			"budget": {
 				"legend": "Koliku godišnju školarinu možeš platiti?",
 				"options": {
-					"free": "Samo besplatno",
-					"upTo2000": "Do 2.000 KM",
-					"any": "Nije bitno"
+					"min": 1000,
+					"max": 13000,
+					"step": 1000,
+					"default": 7000
 				}
 			}
 		},
