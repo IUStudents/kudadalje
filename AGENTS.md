@@ -1,6 +1,6 @@
 # KudaDalje.info
 
-This file is an index. It holds no rules of its own — every instruction lives in the area files below. Pick them based on where the session was opened and what you are working on.
+Apply the universal rules below and the guide for each area you work on. Paths in this index start at the repository root.
 
 ## Universal rules (apply everywhere)
 
@@ -17,7 +17,7 @@ Entry format: `YYYY-MM-DD HH:mm CET/CEST | Actor | Action | Result`
 Start from where the session is opened, then narrow to what you touch:
 
 - Opened in the repo root, working on one area → read that area's `AGENTS.md` first. Do not read the other area.
-- Opened inside an area directory (e.g. `frontend/`) → that area's `AGENTS.md` and this file load automatically. The other area is never read.
+- Opened inside an area directory → use this index and the area guide listed below.
 - Work spans both areas (e.g. an API contract change) → read both area `AGENTS.md` files, but still only the docs each one points to.
 - Unsure which area a file belongs to → check the path prefix (`frontend/` vs `backend/`) before reading anything else.
 

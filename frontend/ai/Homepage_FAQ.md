@@ -1,5 +1,7 @@
 # Homepage — Implementation Spec (Penpot → Fable)
 
+> Historical homepage reference. These notes describe an earlier design or implementation. For current routes, stack, typography and checks, use the [frontend blueprint](blueprint.md) and [frontend agent guide](../AGENTS.md).
+
 **Design source:** Penpot file `7d5e2cb5-c062-80eb-8009-091900919112`, page `913b07b5-58b7-80a6-8009-0918b6c91086`, board `a9ede85f-ba58-5d29-9824-2726cf1d682e`
 **Target project:** `frontend/` (React 19 + TanStack Router + Tailwind v4 + TypeScript)
 **Boards covered:** `Home · Desktop 1440 · Light` (`0c81681a-41a4-5e61-98e8-8738ec660eaf`) and `Home · Mobile 390 · Light` (`68416e35-80fc-5a62-9c22-5e9d288dc4b3`), plus their `Dark` counterparts.
@@ -16,17 +18,17 @@ You are the AI assistant that will implement this homepage. Follow this order **
 
 | File | Why it matters |
 |---|---|
-| `src/routes/index.tsx` | Current page composition (only hero + popular programs today) |
+| `src/routes/index.tsx` | Homepage section composition |
 | `src/layouts/BaseLayout.tsx` | Title/meta wrapper used by the route |
-| `src/components/header/Header.tsx` | Fixed 64px header, border-b-2 + shadow |
-| `src/components/header/Logo.tsx`, `ThemeSwitcher.tsx`, `MenuButton.tsx` | Parts of the header |
-| `src/components/home/MobileHomepageLightHero.tsx` | Existing mobile-only hero; imports `en.json` directly (must be fixed) |
+| `src/components/header/Header.tsx` | Fixed 64px mobile and 72px desktop header with a 1px bottom border |
+| `src/components/header/Logo.tsx`, `MenuButton.tsx`, `src/lib/theme.ts` | Parts of the header |
+| `src/components/home/Hero.tsx` | Responsive hero with localized copy |
 | `src/components/home/PopularPrograms.tsx` | Existing grid → heading row + cards |
 | `src/components/programs/ProgramCard.tsx`, `SeeAllProgramsCard.tsx` | Mirrored-corner cards |
 | `src/components/ui/Button.tsx`, `SearchPill.tsx`, `IconButton.tsx`, `SectionHeading.tsx` | Reusable primitives |
 | `src/data/hero.ts` (`heroKeys`, `heroHrefs`), `src/data/popularPrograms.ts` (`getPopularSection`) | Current data sources |
-| `src/lib/i18n.ts`, `content/i18n/en.json`, `content/i18n/bs.json` | Translation plumbing (`bs.json` is currently `{}`) |
-| `src/styles/global.css` | `@theme` tokens; contains a `Q2` dark-palette TODO placeholder |
+| `src/lib/i18n.ts`, `content/i18n/en.json`, `content/i18n/bs.json` | English and Bosnian dictionaries and locale selection |
+| `src/styles/global.css` | Light and dark palette tokens, including the menu backdrop |
 
 ### Step 2 — Ask clarifying questions before coding
 3. Go through the **Open Questions list** in §9. Every item marked `[BLOCKING]` must be resolved before implementation; items without that mark may be resolved while implementing.
@@ -80,11 +82,11 @@ You are the AI assistant that will implement this homepage. Follow this order **
 | `--color-bg` | `#fffaf0` | `#472d30` | Page background, header, hero, popular fields |
 | `--color-text` | `#472d30` | `#ffe1a8` | Headings, primary text, light-mode borders |
 | `--color-muted` | `#723d46` | `#c9cba3` | Body copy, secondary text, primary button bg |
-| `--color-alt` | `#ffe1a8` | `#ffe1a8` | Primary button label, beta banner bg, header icon buttons |
+| `--color-alt` | `#ffe1a8` | `#723d46` | Alternate surface, including the beta banner and comparison chip. |
 | `--color-icon` | `#1d1b20` | `#ffe1a8` | Icon colour (existing token) |
 | `--color-sage` | `#c9cba3` | `#723d46` | "How it works" bg, icon tiles, comparison cell borders |
 | `--color-surface` | `#ffffff` | `#5c3539` | Cards, search field |
-| `--color-accent` | `#e26d5c` | `#e26d5c` | Step number badges, beta banner border (**new token**) |
+| `--color-accent` | `#e26d5c` | `#e26d5c` | Step number badges |
 | `--color-shadow` | `rgb(0 0 0 / 0.2)` | unchanged | Card shadows |
 
 > `--color-accent` (`#e26d5c`) is **missing** from `global.css` and must be added (T1.1). The dark column is the target for T10.
@@ -118,7 +120,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 | Comparison | 641 | 60 | `Comparison preview` 600 × 521 centred, br 20, 1.5px `#c9cba3` stroke |
 | Popular fields | 340 | 64 | heading row (44) + cards row (144), 24px gap |
 | How it works | 315 | 72 | heading (40) + steps row (107), 24px gap, bg `#c9cba3` |
-| Beta feedback | 236 | 56 | card 1200 × 124, bg `#ffe1a8`, br 20, 2px `#e26d5c` border, padding 32 |
+| Beta feedback | 236 | 56 | card 1200 × 124, `bg-alt`, diagonal 8px/24px corners, 1px `border-text`, padding 32 |
 | Footer | 340 | 56 | container 1200 × 228, bg `#472d30` |
 
 **Mobile 390** — gutter 20, content width 350. Section order and heights: Header 64 → Hero 502 → **Popular programs 618** → How it works 384 → Beta 232 → Footer 480. Vertical padding 32, gaps 16. *Note: the mobile board has no comparison preview; the order also differs from desktop (popular before how-it-works) → see Q3.*
@@ -153,7 +155,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 
 ## 5. T3 — Header
 
-**Current:** `Header.tsx` — `fixed h-16`, `border-b-2 border-text`, shadow, `Logo` left, `ThemeSwitcher` + `MenuButton` right.
+**Original header before redesign:** `Header.tsx` — `fixed h-16`, `border-b-2 border-text`, shadow, `Logo` left, `ThemeSwitcher` + `MenuButton` right.
 
 ### T3.1 Desktop (≥ 768px)
 - **T3.1.1** Height 72px, `bg-bg`, bottom border 1px `#c9cba3`, flat (no shadow) → Q4.
@@ -163,14 +165,14 @@ You are the AI assistant that will implement this homepage. Follow this order **
   - **Actions** (196px): `Search` 44×44 `#ffe1a8`, `Theme switcher` 44×44 `#ffe1a8`, `Log in` text button 84×44, `Sign up` 95×44 filled `#723d46` with `#ffe1a8` label.
 - **T3.1.3** Reuse `IconButton` (`variant="alt"`) for the two 44×44 icon buttons.
 
-### T3.2 Mobile (≤ 767px)
+### T3.2 Mobile header (below 1024px)
 - **T3.2.1** Height 64px; right group: three 44×44 buttons bg `#ffe1a8` — `Icon/user` (Account), `menu` (Menu), `Icon/moon` (Theme) — then the Logo on the left of the row per design order (buttons right, logo left; verify against the mobile board).
-- **T3.2.2** No inline nav links, no Log in / Sign up on mobile — those live in the menu drawer.
+- **T3.2.2** The hamburger opens a dialog containing the navigation links, Login and Register. Its full-screen backdrop applies a 16px blur and a 50% tint in both themes. Light mode uses the sage token and dark mode uses the page background token.
 - **T3.2.3** Account/Menu are real `<button>`s with `aria-label` ("Open account", "Open menu"); their behaviour is Q5.
 
 ### T3.3 Behaviour
-- **T3.3.1** Keep `fixed`; main content offset `pt-16` mobile / `md:pt-18` desktop.
-- **T3.3.2** Keep the existing `.dark` toggle + `localStorage` persistence from `ThemeSwitcher`.
+- **T3.3.1** Keep `fixed`; main content offset `pt-16` mobile / `lg:pt-18` desktop.
+- **T3.3.2** Keep the existing `.dark` toggle + `localStorage` persistence from `src/lib/theme.ts`.
 - **T3.3.3** Do not invent a scrolled/condensed header state — the design shows none.
 
 ---
@@ -190,7 +192,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 - **T4.7 Mobile divider** — full-bleed 2px `#472d30` rule below the hero (already implemented) — keep.
 - **T4.8 Data** — build the hero from `getTranslations(locale)` passed in as props instead of importing `en.json` inside the component (fix `MobileHomepageLightHero`).
 
-### T5 Comparison preview card (desktop board only)
+### T5 Comparison preview card (tablet and desktop)
 - **T5.1 Wrapper** — section 641px tall, 60px block padding, centred card **600 × 521**, `bg-surface`, br 20, 1.5px `#c9cba3` stroke, internal padding 24, column gap 16.
 - **T5.2 Chip** — 138 × 22, bg `#ffe1a8`, padding 4/10, "Sample comparison", DM Sans 12/700 `#472d30`.
 - **T5.3 Title block** — "Software Engineering" Fraunces 24/600 `#472d30`; subtitle "Same major · three universities" DM Sans 14/400 `#723d46`.
@@ -206,7 +208,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 
 - **T5.6 Footnote** — "Illustrative values for layout only", DM Sans 12/400 `#723d46`.
 - **T5.7 Component** — build `src/components/home/ComparisonPreview.tsx` driven by a typed model (`{ chip, title, subtitle, columns: [{label, tone}], rows: [{label, values, highlightIndex?, highlightTone?}] }`) so real data can replace the sample. Data lives in `src/data/comparisonPreview.ts`, copy stays in the component's data file, not inline JSX.
-- **T5.8 Visibility** — hidden on mobile per the mobile board → Q3.
+- **T5.8 Visibility** — Hide the entire section below 768px. Show the compact two-column preview from 768px to 1023px and the full three-column table from 1024px.
 
 ### T6 Popular fields
 - **T6.1 Heading row** — left "Popular fields" Fraunces 32/600 `#472d30`; right "View all programs" link DM Sans 15/700, underlined, 18×18 arrow icon → `/programs`.
@@ -218,7 +220,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 
 ### T7 How it works
 - **T7.1 Section** — bg `#c9cba3`, 72px desktop / 32px mobile block padding, heading "How it works" (Fraunces 32/600 `#472d30`). In the frame the heading is below the cards (`column-reverse`); the final DOM should be heading → cards unless Q11 says otherwise.
-- **T7.2 Step card** — 389 × 107 desktop, 350 × 80 mobile, `bg-surface`, padding 16, horizontal layout: 40 × 40 badge (bg `#e26d5c`, br 12, number DM Sans 20/700 `#fffaf0`), then text block (title 17/700 `#472d30`, body 15/400 `#723d46`).
+- **T7.2 Step card** — 389 × 107 desktop, 350 × 80 mobile, `bg-surface`, 1px `border-text` outline, 8px top-left/bottom-right and 24px top-right/bottom-left corners, padding 16, horizontal layout: 40 × 40 badge (bg `#e26d5c`, br 12, number DM Sans 20/700 `#fffaf0`), then text block (title 17/700 `#472d30`, body 15/400 `#723d46`).
 - **T7.3 Copy**
   1. `1` — "Take the quiz" — "Answer 5 quick questions and get your top 3 program matches."
   2. `2` — "Compare tuition & pros/cons" — "See the same major side by side across public and private universities."
@@ -228,10 +230,10 @@ You are the AI assistant that will implement this homepage. Follow this order **
 - **T7.5** Cards are informational (no arrow/chevron in the design) → Q11 if links are wanted.
 
 ### T8 Beta feedback + Footer
-- **T8.1 Beta banner** — desktop card 1200 × 124, bg `#ffe1a8`, br 20, 2px `#e26d5c` border, padding 32; heading "Help shape KudaDalje" Fraunces 24/600 `#472d30`; body "We are in beta. Tell us what works and what does not — it takes about 3 minutes." 16/400 `#723d46`; link "Take the beta survey" 16/700 `#472d30` + arrow, right-aligned on desktop.
+- **T8.1 Beta banner** — desktop card 1200 × 124, `bg-alt`, diagonal 8px/24px corners, 1px `border-text`, padding 32; heading "Help shape KudaDalje" Fraunces 24/600 `#472d30`; body "We are in beta. Tell us what works and what does not — it takes about 3 minutes." 16/400 `#723d46`; link "Take the beta survey" 16/700 `#472d30` + arrow, right-aligned on desktop.
 - **T8.2 Beta mobile** — card 350 × 168, padding 20, gap 8, stacked: title → body → link.
 - **T8.3** Survey destination is unknown → Q12.
-- **T8.4 Footer** — bg `#472d30`, desktop padding 56, mobile 32/20. Contents: logo (Fraunces 22/600 `#ffe1a8` + `.info` DM Sans 14/400 `#c9cba3`), tagline "General information about universities and faculties in Sarajevo." (15/400 `#c9cba3`), **Explore** column (Universities, Programs, Compare, Match quiz), **Community** column (Ask a student, For alumni, Beta survey), then the legal row: "© 2026 KudaDalje.info" (13/400 `#c9cba3`); mobile also shows "© 2026 KudaDalje. All Rights Reserved." plus Privacy Policy / Cookie Settings / Terms at 10/400.
+- **T8.4 Footer** — bg `#472d30`, desktop padding 56, mobile 32/20. Contents: logo (Fraunces 22/600 `#ffe1a8` + `.info` DM Sans 14/400 `#c9cba3`), tagline "General information about universities and faculties in Sarajevo." (15/400 `#c9cba3`), **Explore** column (Universities, Programs, Compare, Match quiz, About, Contact Us), **Community** column (Ask a student, For alumni, Beta survey), then the legal row: "© 2026 KudaDalje.info" (13/400 `#c9cba3`); mobile also shows "© 2026 KudaDalje. All Rights Reserved." plus Privacy Policy / Cookie Settings / Terms at 10/400.
 - **T8.5 Footer link style** — desktop 15/400 `#c9cba3`, mobile 15/700 `#ffe1a8` → Q13 (keep the breakpoint split unless told otherwise).
 - **T8.6** Use plain `<a>` unless the route exists and should be a TanStack `Link` → Q14.
 
@@ -240,7 +242,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 ## 7. T9–T11 — Wiring, dark mode, i18n, accessibility
 
 ### T9 Page composition
-- **T9.1** Rework `src/routes/index.tsx` to render inside `BaseLayout`: `Header` → `Hero` → `ComparisonPreview` (desktop) → `PopularPrograms` → `HowItWorks` → `BetaFeedback` → `Footer`.
+- **T9.1** The root route owns the fixed header, main outlet and footer. The index route renders Hero, ComparisonPreview (tablet and desktop), PopularPrograms, HowItWorks and BetaFeedback inside BaseLayout.
 - **T9.2** Section order must match the design **per breakpoint** (desktop puts comparison + popular before how-it-works; mobile board shows popular → how-it-works) → Q3.
 - **T9.3** Replace `MobileHomepageLightHero` with one responsive `Hero` (or keep it and add a desktop variant) → Q16. Check for other importers before deleting the file.
 - **T9.4** Components receive copy via props or a `locale` parameter; only `src/lib/i18n.ts` and `src/data/*` may import the JSON files (fix the direct `en.json` import in `MobileHomepageLightHero`).
@@ -249,7 +251,7 @@ You are the AI assistant that will implement this homepage. Follow this order **
 - **T10.1** Implement the dark column from §2.1 inside the existing `:root.dark { … }` block in `global.css` and delete the `Q2 … placeholder` TODO comment.
 - **T10.2** Prefer token swapping (no `dark:` variants per component). Where a dark-only asset is needed, use `dark:` utilities sparingly.
 - **T10.3** Verify: How it works bg `#723d46`, cards `#5c3539`, footer `#723d46`, headings `#ffe1a8`, body `#c9cba3`, primary button inverted (`#ffe1a8` bg / `#472d30` label), number badge unchanged.
-- **T10.4** No theme flash on load — apply the stored theme before first paint (inline script in `index.html` reading the same `localStorage` key `ThemeSwitcher` uses).
+- **T10.4** No theme flash on load — apply the stored theme before first paint (inline script in `index.html` reading the same `localStorage` key `src/lib/theme.ts` uses).
 - **T10.5** Contrast: body text ≥ 4.5:1, large text ≥ 3:1 in both modes.
 
 ### T11 i18n, accessibility, responsive
@@ -266,6 +268,8 @@ You are the AI assistant that will implement this homepage. Follow this order **
 - [ ] `npm run check` and `npm run build` pass.
 - [ ] 1440px: section heights within ±8px of §2.3; content container 1200.
 - [ ] 390px: section order and heights within ±12px of the mobile board.
+- [ ] At 767px, Popular Programs follows the hero with no comparison gap. At 768px and 1023px, check for two columns. At 1024px, check for three.
+- [ ] In both themes, each How it works step and the beta banner has a 1px text-colored outline and diagonal 8px/24px corners matching Popular Programs.
 - [ ] Copy matches the design character-for-character (`·`, `—`, `©`, `5,200 BAM`).
 - [ ] Dark mode: no light backgrounds remain; all text legible.
 - [ ] Theme persists across reload; no flash.
@@ -319,9 +323,9 @@ The homepage is complete when, at 390px and 1440px in both light and dark mode, 
 |---|---|---|---|
 | Q1 | Bosnian strings? | Yes — translations written by the AI, approved by the user | `content/i18n/bs.json` |
 | Q2 | Switch sans to DM Sans? | **No — keep Roboto** | `global.css` (`--font-sans` unchanged) |
-| Q3 | Comparison preview on mobile? | Simplified version on mobile | `ComparisonPreview.tsx` (`lg:` full table / compact mobile variant) |
+| Q3 | Comparison preview on mobile? | The compact phone preview is superseded. Hide below 768px, use the compact preview at 768–1023px and show the full table from 1024px. | `ComparisonPreview.tsx` |
 | Q4 | Flat header? | Yes — 1px `#c9cba3` bottom border, no shadow | `Header.tsx` |
-| Q5 | Mobile Account/Menu behaviour? | Real buttons, inert (`onMenuClick` placeholder) until a drawer exists | `Header.tsx` |
+| Q5 | Mobile Account/Menu behaviour? | Menu opens the navigation dialog. Account still uses its optional callback. | `Header.tsx` |
 | Q6 | Search placeholder wording? | Design wording: "Search a program or university" | `en.json` `home.hero.searchPlaceholder` |
 | Q7 | Button label weight? | Bold (700) | `Button.tsx` |
 | Q8 | CTA targets? | `/quiz` and `/compare` as plain anchors | `src/data/hero.ts` |
@@ -330,7 +334,7 @@ The homepage is complete when, at 390px and 1440px in both light and dark mode, 
 | Q11 | How it works order? | Heading above, steps 1 → 2 → 3, informational | `HowItWorks.tsx` |
 | Q12 | Beta survey URL? | `/survey` | `en.json` `home.beta.href` |
 | Q13 | Footer link style? | Keep desktop 15/400 / mobile 15/700 split | `Footer.tsx` |
-| Q14 | Link type? | Plain `<a>` — no other routes exist | all components |
+| Q14 | Link type? | Homepage and footer use anchors. The menu uses TanStack links to the implemented routes. | all components |
 | Q15 | Tablet layout? | Mobile single-column stack up to 1024px | all sections (`lg:` breakpoints) |
 | Q16 | Hero component? | Replace `MobileHomepageLightHero` with one responsive `Hero.tsx` | `src/components/home/Hero.tsx` |
 | Q17 | Eyebrow on mobile? | Desktop only (`hidden lg:inline-flex`) | `Hero.tsx` |
@@ -338,4 +342,4 @@ The homepage is complete when, at 390px and 1440px in both light and dark mode, 
 
 ### Deviations
 - **D1 — Fonts (Q2).** The design specifies DM Sans, but the user chose to keep Roboto. Typography sizes/weights follow the design; the family does not.
-- **D2 — Comparison on mobile (Q3).** The mobile board has no comparison section at all; the user asked for a simplified version, so a compact card (chip, title, two columns, highlight row) renders below the mobile hero.
+- **D2 — Comparison on mobile (Q3).** The original compact phone layout was superseded on 2026-12-05. On phones, Popular Programs follows the hero directly. Tablets retain the compact comparison and desktops show the full table (T5.8).

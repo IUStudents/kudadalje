@@ -6,7 +6,7 @@ type SectionProps = {
 	"aria-labelledby"?: string;
 	"aria-label"?: string;
 	/** Block padding: sm = 32, md = 56, lg = 64, xl = 72 (design spec §2.3) */
-	padding?: "sm" | "md" | "lg" | "xl" | "none";
+	padding?: "sm" | "md" | "lg" | "xl" | "xxl" | "none";
 	bg?: string;
 	children: ReactNode;
 	className?: string;
@@ -19,6 +19,7 @@ const paddingClass = {
 	md: "py-14",
 	lg: "py-16",
 	xl: "py-18",
+	xxl: "py-20",
 } as const;
 
 export default function Section({

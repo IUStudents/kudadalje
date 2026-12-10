@@ -26,6 +26,10 @@ jobs:
     with:
       environment: production
       tag: production
+      # `latest` moves only with production, never with a staging push.
+      extra_tags: |
+        production
+        latest
       domain: kudadalje.info
       caddyfile: production.caddy
       docker_caddy: false

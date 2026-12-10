@@ -1,8 +1,12 @@
 import type { NavLink } from "../../data/navigation";
 import type { Locale } from "../../lib/i18n";
 import { getTranslations } from "../../lib/i18n";
+import { useOpenCookiePreferences } from "../cookies/CookiePreferences";
 import Logo from "../header/Logo";
 import Container from "../ui/Container";
+
+const legalStyle =
+	"inline-flex min-h-11 min-w-11 items-center font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:text-[13px] cursor-pointer";
 
 type FooterProps = {
 	locale?: Locale;
@@ -25,12 +29,12 @@ function FooterColumn({
 			>
 				{title}
 			</h2>
-			<ul className="flex flex-col gap-2">
+			<ul className="flex flex-col">
 				{links.map((link) => (
 					<li key={link.href + link.label}>
 						<a
 							href={link.href}
-							className="font-sans text-[15px] leading-normal font-bold text-alt no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt lg:font-normal lg:text-footer-text"
+							className="inline-flex min-h-11 min-w-11 items-center font-sans text-[15px] leading-normal font-bold text-on-inverse no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:font-normal lg:text-footer-text"
 						>
 							{link.label}
 						</a>
@@ -43,14 +47,15 @@ function FooterColumn({
 
 export default function Footer({ locale = "en" }: FooterProps) {
 	const t = getTranslations(locale).home.footer;
+	const openPreferences = useOpenCookiePreferences();
 
 	return (
-		<footer className="bg-footer-bg py-8">
+		<footer className="relative bg-footer-bg py-8 z-20 shadow-section-top">
 			<Container className="flex flex-col gap-8 lg:pt-6 lg:pb-0">
 				<div className="flex flex-col gap-8 lg:flex-row lg:justify-between">
 					<div className="flex max-w-90 flex-col gap-3">
 						<Logo href="/" tone="inverted" />
-						<p className="font-sans text-[15px] leading-normal text-footer-text">
+						<p className="font-sans text-[15px] leading-normal text-on-inverse-muted">
 							{t.tagline}
 						</p>
 					</div>
@@ -76,12 +81,20 @@ export default function Footer({ locale = "en" }: FooterProps) {
 					<ul className="flex flex-wrap gap-4">
 						{t.legal.map((link) => (
 							<li key={link.href}>
-								<a
-									href={link.href}
-									className="font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt lg:text-[13px]"
-								>
-									{link.label}
-								</a>
+								{link.href === "/cookies" ? (
+									<button
+										type="button"
+										aria-haspopup="dialog"
+										onClick={openPreferences}
+										className={legalStyle}
+									>
+										{link.label}
+									</button>
+								) : (
+									<a href={link.href} className={legalStyle}>
+										{link.label}
+									</a>
+								)}
 							</li>
 						))}
 					</ul>

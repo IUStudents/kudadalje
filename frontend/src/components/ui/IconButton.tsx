@@ -1,6 +1,9 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 
-type IconButtonProps = {
+type IconButtonProps = Pick<
+	ComponentPropsWithRef<"button">,
+	"aria-haspopup" | "aria-controls" | "aria-expanded" | "ref"
+> & {
 	"aria-label": string;
 	"aria-pressed"?: boolean;
 	onClick?: () => void;
@@ -18,14 +21,16 @@ export default function IconButton({
 	type = "button",
 	children,
 	className = "",
+	...buttonProps
 }: IconButtonProps) {
 	const variantClass =
 		variant === "alt"
-			? "bg-icon-btn-bg text-icon-btn-icon hover:brightness-95"
+			? "bg-alt text-icon-btn-icon hover:brightness-95"
 			: "bg-transparent text-icon hover:brightness-95";
 
 	return (
 		<button
+			{...buttonProps}
 			type={type}
 			aria-label={ariaLabel}
 			aria-pressed={ariaPressed}

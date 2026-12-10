@@ -1,4 +1,4 @@
-import IconGrid from "../icons/IconGrid";
+import { Icon } from "../ui/Icon.tsx";
 
 type SeeAllProgramsCardProps = {
 	label: string;
@@ -18,10 +18,10 @@ export default function SeeAllProgramsCard({
 	return (
 		<a
 			href={href}
-			className={`flex min-h-39.5 flex-col items-center justify-center gap-3 rounded-tl-[24px] rounded-tr-[8px] rounded-bl-[8px] rounded-br-[24px] border border-text bg-sage p-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text lg:hidden ${className}`}
+			className={`flex min-h-39.5 flex-col items-center justify-center gap-3 rounded-tl-3xl rounded-tr-lg rounded-bl-lg rounded-br-3xl bg-none p-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text lg:hidden ${className}`}
 		>
-			<IconGrid className="size-6 text-text" />
-			<span className="font-sans text-[14px] font-bold text-text underline decoration-1 underline-offset-4">
+			<Icon name="grid" className="size-6" />
+			<span className="font-sans text-4 font-bold text-text hover:underline decoration-1 underline-offset-2">
 				{label}
 			</span>
 		</a>

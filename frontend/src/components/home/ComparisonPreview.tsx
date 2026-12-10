@@ -151,7 +151,12 @@ export default function ComparisonPreview({
 	const data = getComparisonPreview(locale);
 
 	return (
-		<Section aria-labelledby="comparison-heading" padding="md" bg="bg-bg">
+		<Section
+			aria-labelledby="comparison-heading"
+			padding="xxl"
+			bg="bg-bg"
+			className="relative z-10 hidden md:block"
+		>
 			<h2 id="comparison-heading" className="sr-only">
 				{data.heading}
 			</h2>

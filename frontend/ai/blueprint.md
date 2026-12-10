@@ -1,31 +1,47 @@
 # KudaDalje.info — MVP blueprint
 
-KudaDalje helps a high school student answer one question: “Which program at which Sarajevo university fits me?” The team has an idea and has started designing the UI. This document describes the first build. The database and ERD are drafts for review.
+KudaDalje helps high school students choose a program at a Sarajevo university. The catalog covers UNSA, IUS, SSST and International Burch University (IBU).
 
-## Part 1 · Architecture and scope
+## Architecture
 
-Use React and TypeScript for the frontend. **TanStack Router** handles URLs, page layouts and navigation. **TanStack Query** loads and refreshes data from Fastify. Keep Tailwind CSS v4. Caddy sends `/api/v1/*` to Fastify and other requests to the frontend, with a frontend fallback for direct page links.
+TanStack Start renders the React frontend with SSR. TanStack Router maps files to URLs and Tailwind CSS v4 provides the theme. The router supplies a TanStack Query client for future API integration. The backend area contains plans for Fastify and PostgreSQL. Shared API contracts and live catalog endpoints are future work.
 
-| Location | Responsibility |
+| Location (repository root) | Contents |
 | --- | --- |
-| `src/` | Routes, shared layout, UI components and `styles/tokens.css` |
-| `shared/types.ts` | Typed requests and responses shared by the frontend and API |
-| `content/` | BS/EN dictionaries, university and program content, quiz questions and scoring rules |
+| `frontend/src/routes/` | File routes and the root HTML document |
+| `frontend/src/components/`, `frontend/src/layouts/` | Page components, shared UI and layouts |
+| `frontend/src/styles/global.css` | Theme tokens including display and body fonts |
+| `frontend/src/data/` | Navigation, homepage content and comparison samples |
+| `frontend/content/i18n/` | English and Bosnian dictionaries |
+| `frontend/content/quiz/`, `frontend/src/lib/quiz/` | Quiz questions, sample programs and scoring logic |
 
-Cover four universities: UNSA, IUS, SSST and International Burch University (IBU). Each has one catalog page with its own forum.
+## Current frontend
 
-## Part 2 · Frontend skeleton
+| Public route | Behavior in this checkout |
+| --- | --- |
+| `/`, `/about` | Homepage and About page |
+| `/universities`, `/universities/$uni` | Filterable four-university directory and a detail stub that displays the university slug |
+| `/programs`, `/programs/$program` | Filterable four-university directory and a detail stub that displays the program parameter |
+| `/quiz` | Browser-based interest questionnaire with ranked sample programs and session progress |
+| `/contact` | Validates the fields and opens an email draft |
+| `/login`, `/signup` | Account forms with local validation. Session creation requires the planned auth API. |
 
-Use the existing homepage, navigation, account screens and design tokens as the starting point. Keep the shared header and footer, language switcher and default light theme. Apply dark mode through `data-theme="dark"`. Put UI strings, including form errors and accessible names, in `content/i18n/bs.json` and `en.json`. Bosnian is the default.
+Page components compose the header and footer explicitly. Use the [homepage](../src/routes/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
+
+The current default locale is English. Keep both dictionaries in sync. The root document applies the saved theme before first paint, falling back to the system preference. Dark colors are defined under `:root.dark`.
+
+### MVP targets
+
+A language switcher and Bosnian default remain product targets. The following table includes planned pages and extensions to existing screens.
 
 | Page | First version |
 | --- | --- |
 | `/` | Campus hero, university/program search, popular fields, how it works and a quiz entry point. |
-| `/university`, `/university/$uni_slug` | Public/private filter, location, accreditation, faculties/programs and the university’s forum threads. |
-| `/university/$uni_slug/$program_slug` | Program directory and detail with tuition, duration, teaching language, entrance exam, pros/cons and “What nobody tells you!” where the team has sourced content. |
+| `/universities`, `/universities/$uni` | Public/private filter, location, accreditation, faculties/programs and the university’s forum threads. |
+| `/programs`, `/programs/$program` | Program directory and detail with tuition, duration, teaching language, entrance exam, pros/cons and “What nobody tells you!” where the team has sourced content. |
 | `/compare` | Compare programs side by side on desktop. On mobile, keep the two-program selector and category tabs and stack values vertically. |
 | `/quiz` | A single questionnaire about interests, subjects, budget and goals. Rank programs using simple answer weights. Show the university and a short reason beside each match. Guests can see results immediately. |
-| `/login`, `/register` | Sign in, choose a public role. |
+| `/login`, `/signup` | Sign in, choose a public role. |
 | `/dashboard` | Signed-in landing page with bookmarked programs, saved quiz results and a link to the profile. |
 | `/settings` | User changeable settings page. |
 | `/survey` | Short anonymous survey for high school students. Ask how easy it was to find a program and how useful the site was (1–5 each). Add optional “What did you like?” and “What didn’t you like?” fields. |
@@ -38,11 +54,11 @@ Use the existing homepage, navigation, account screens and design tokens as the 
 
 ## Part 3 · Database placeholder
 
-PostgreSQL design is maintained separately in backend. Make placeholders for all universities and programs where data will be dynamically loaded from database. See [draft schema](schema.sql) and [draft ERD](erd.svg).
+The catalog will use PostgreSQL via the backend API. The overview uses four local Penpot records. Shared API types are planned. The quiz program sample belongs to the quiz.
 
 ## Part 4 · Users, authentication and access control
 
-Fastify hashes passwords with Argon2 or bcrypt. Use `@fastify/session` for user login session tracking. Enable `Secure` over HTTPS. Under `/api/v1/auth`:
+The planned Fastify API hashes passwords with Argon2 or bcrypt. Use `@fastify/session` for user login session tracking. Enable `Secure` over HTTPS. Under `/api/v1/auth`:
 
 | Endpoint | Behaviour |
 | --- | --- |
@@ -67,4 +83,4 @@ Enforce permissions on the server for every forum write and restrict private das
 
 1. Finish and test the shared layout and core pages against the UI design using sample content.
 2. Review the external database draft, then connect the catalog, comparison, accounts and dashboard.
-3. Deliver the quiz, university forums, feedback survey and basic chatbot. Check the complete student journey at 360px, in both languages and with accessibility preferences enabled.
+3. Connect the quiz to catalog data and deliver university forums, feedback survey and basic chatbot. Check the complete student journey at 360px, in both languages and with accessibility preferences enabled.

@@ -11,15 +11,23 @@ export default function HowItWorks({ locale = "en" }: HowItWorksProps) {
 	const t = getTranslations(locale).home.howItWorks;
 
 	return (
-		<Section aria-labelledby="how-it-works-heading" padding="xl" bg="bg-sage">
-			<SectionHeading id="how-it-works-heading" className="lg:text-[32px]">
+		<Section
+			aria-labelledby="how-it-works-heading"
+			padding="lg"
+			bg="bg-sage"
+			className="relative z-20 shadow-section"
+		>
+			<SectionHeading
+				id="how-it-works-heading"
+				className="lg:text-[32px] font-semibold"
+			>
 				{t.title}
 			</SectionHeading>
 			<ol className="mt-6 grid gap-4 lg:grid-cols-3">
 				{t.steps.map((step) => (
 					<li
 						key={step.number}
-						className="flex items-start gap-4 rounded-xl bg-surface p-4"
+						className="flex items-start gap-4 rounded-[8px_24px] border border-text bg-surface p-4"
 					>
 						<span
 							aria-hidden="true"

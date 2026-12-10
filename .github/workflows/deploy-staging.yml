@@ -26,6 +26,9 @@ jobs:
     with:
       environment: staging
       tag: staging
+      # staging is a testbed: no `latest`, so production stays the only
+      # image a `docker pull ...:latest` can resolve.
+      extra_tags: staging
       domain: staging.kudadalje.info
       caddyfile: staging.caddy
       docker_caddy: false
