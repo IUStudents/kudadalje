@@ -24,7 +24,7 @@ export type Subject =
 
 export type InstitutionPreference = "public" | "private" | "any";
 export type LanguagePreference = "bs" | "en" | "any";
-export type BudgetPreference = "free" | "upTo2000" | "any";
+export type BudgetPreference = number;
 
 export type Preferences = {
 	subjects: Subject[];

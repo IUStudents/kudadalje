@@ -43,6 +43,7 @@
   --color-campus-public: #ffe1a8;
   --radius-campus: 8px 24px;
   --radius-leaf: 0.375rem 1.125rem;
+  --radius-leaf-inverse: 1.125rem 0.375rem;
 
   /* Fonts */
   --font-display: "Crimson Text", Georgia, serif;

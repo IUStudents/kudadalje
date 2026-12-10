@@ -1,5 +1,9 @@
 import type { Translations } from "../../lib/i18n.ts";
-import { primaryButtonClass, secondaryButtonClass } from "./quizStyles.ts";
+import {
+	primaryButtonClass,
+	primaryButtonClassInverse,
+	secondaryButtonClassInverse,
+} from "./quizStyles.ts";
 
 type QuizIntroProps = {
 	t: Translations["quiz"];
@@ -27,7 +31,7 @@ export default function QuizIntro({
 				{hasProgress ? (
 					<button
 						type="button"
-						className={primaryButtonClass}
+						className={`${secondaryButtonClassInverse} hover:scale-[1.05] flex-1 sm:flex-none`}
 						onClick={onResume}
 					>
 						{t.intro.resume}
@@ -35,7 +39,7 @@ export default function QuizIntro({
 				) : null}
 				<button
 					type="button"
-					className={hasProgress ? secondaryButtonClass : primaryButtonClass}
+					className={`${hasProgress ? primaryButtonClassInverse : primaryButtonClass} hover:scale-[1.05] flex-1 sm:flex-none`}
 					onClick={onStart}
 				>
 					{t.intro.start}

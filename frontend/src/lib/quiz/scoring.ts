@@ -23,12 +23,6 @@ const MAX_PERCENT = 99;
 const CLEAR_SCORE = 40;
 const FLAT_SPREAD = 10;
 
-export const BUDGET_LIMITS_KM: Record<Preferences["budget"], number> = {
-	free: 0,
-	upTo2000: 2000,
-	any: Number.POSITIVE_INFINITY,
-};
-
 function isRiasecType(value: string): value is RiasecType {
 	return (RIASEC_TYPES as readonly string[]).includes(value);
 }
@@ -97,7 +91,7 @@ function filterMisses(
 	) {
 		misses.push("language");
 	}
-	if (program.tuitionKm > BUDGET_LIMITS_KM[preferences.budget]) {
+	if (program.tuitionKm > preferences.budget) {
 		misses.push("budget");
 	}
 	return misses;

@@ -2,7 +2,10 @@ import type { Translations } from "../../lib/i18n.ts";
 import { formatMessage } from "../../lib/quiz/format.ts";
 import { rankTypes } from "../../lib/quiz/scoring.ts";
 import type { Profile, ProgramMatch, Scores } from "../../lib/quiz/types.ts";
-import { secondaryButtonClass } from "./quizStyles.ts";
+import {
+	primaryButtonClassInverse,
+	secondaryButtonClassInverse,
+} from "./quizStyles.ts";
 
 type QuizResultsProps = {
 	t: Translations["quiz"];
@@ -58,11 +61,11 @@ export default function QuizResults({
 			>
 				<h2
 					id="quiz-profile-heading"
-					className="font-sans text-sm font-bold uppercase tracking-wide text-muted"
+					className="font-sans text-xs font-bold uppercase tracking-wide text-muted/80"
 				>
 					{t.results.profile}
 				</h2>
-				<p className="font-display text-3xl font-semibold text-text">
+				<p className="font-display text-3xl font-bold italic uppercase text-text">
 					{profile.top.map((type) => t.types[type].name).join(" + ")}
 				</p>
 				{profile.top.map((type) => (
@@ -101,7 +104,7 @@ export default function QuizResults({
 								aria-hidden="true"
 							>
 								<div
-									className="h-full rounded-full bg-muted"
+									className="h-full rounded-full bg-btn-primary-bg"
 									style={{ width: `${scores[type]}%` }}
 								/>
 							</dd>
@@ -127,7 +130,7 @@ export default function QuizResults({
 					{matches.map((match) => (
 						<li
 							key={match.program.slug}
-							className="flex flex-col gap-2 rounded-tl-[8px] rounded-tr-[24px] rounded-br-[8px] rounded-bl-[24px] border border-text bg-surface p-4 shadow-lg"
+							className="flex flex-col gap-2 rounded-leaf border border-text bg-surface p-4 shadow-lg"
 						>
 							<div className="flex flex-wrap items-baseline justify-between gap-2">
 								<h3 className="font-sans text-lg font-bold text-text">
@@ -152,17 +155,25 @@ export default function QuizResults({
 						</li>
 					))}
 				</ol>
-				<p className="font-sans text-xs text-muted">{t.results.placeholder}</p>
 			</section>
 
 			<div className="flex flex-col gap-4">
-				<button
-					type="button"
-					className={secondaryButtonClass}
-					onClick={onRetake}
-				>
-					{t.results.retake}
-				</button>
+				<div className="flex w-full flex-row gap-4">
+					<button
+						type="button"
+						className={`${secondaryButtonClassInverse} flex-1 py-3`}
+						onClick={onRetake}
+					>
+						{t.results.retake}
+					</button>
+					<button
+						type="button"
+						className={`${primaryButtonClassInverse} flex-1 py-3`}
+						onClick={onRetake}
+					>
+						{t.results.share}
+					</button>
+				</div>
 				<p className="font-sans text-xs text-muted">{t.results.attribution}</p>
 			</div>
 		</div>

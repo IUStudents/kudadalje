@@ -14,7 +14,10 @@ import {
 } from "../../lib/quiz/scoring.ts";
 import { type QuizStep, useQuizState } from "../../lib/quiz/useQuizState.ts";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus.ts";
+import Footer from "../footer/Footer.tsx";
+import Header from "../header/Header.tsx";
 import Container from "../ui/Container.tsx";
+import { Icon } from "../ui/Icon.tsx";
 import LikertQuestion from "./LikertQuestion.tsx";
 import PreferenceStep from "./PreferenceStep.tsx";
 import QuizIntro from "./QuizIntro.tsx";
@@ -22,11 +25,10 @@ import QuizProgress from "./QuizProgress.tsx";
 import QuizResults from "./QuizResults.tsx";
 import {
 	primaryButtonClass,
-	secondaryButtonClass,
+	primaryButtonClassInverse,
+	secondaryButtonClassInverse,
 	stepHeadingClass,
 } from "./quizStyles.ts";
-
-const POINTER_ADVANCE_MS = 250;
 
 function stepKey(step: QuizStep): string {
 	return step.kind === "question" ? `question-${step.index}` : step.kind;
@@ -47,9 +49,7 @@ export default function QuizPage() {
 	// The first render is skipped; the page heading handles route focus.
 	const currentKey = stepKey(step);
 	const previousKey = useRef(currentKey);
-	const advanceTimer = useRef<number | undefined>(undefined);
 	useEffect(() => {
-		window.clearTimeout(advanceTimer.current);
 		if (previousKey.current === currentKey) return;
 		previousKey.current = currentKey;
 		stepHeading.current?.focus({ preventScroll: false });
@@ -118,33 +118,34 @@ export default function QuizPage() {
 						text={question.text[locale]}
 						value={value}
 						onAnswer={(choice) => answer(question.id, choice)}
-						onPointerAnswer={() => {
-							window.clearTimeout(advanceTimer.current);
-							advanceTimer.current = window.setTimeout(
-								next,
-								POINTER_ADVANCE_MS,
-							);
-						}}
 					/>
 					<div className="flex gap-3">
 						<button
 							type="button"
-							className={secondaryButtonClass}
+							className={`${secondaryButtonClassInverse} group flex-1 shadow-sm shadow-black/10 sm:flex-none hover:scale-[1.05]`}
 							onClick={() =>
 								step.index === 0
 									? goTo({ kind: "intro" })
 									: goTo({ kind: "question", index: step.index - 1 })
 							}
 						>
-							{t.nav.back}
+							<Icon
+								name="arrow-left"
+								className={`pe-2 size-6 transition-transform duration-200 ease-in-out ${value === undefined ? "" : "group-hover:-translate-x-1"}`}
+							/>
+							{step.index === 0 ? t.nav.exit : t.nav.back}
 						</button>
 						<button
 							type="button"
-							className={`${primaryButtonClass} flex-1 sm:flex-none`}
+							className={`${primaryButtonClassInverse} ${value === undefined ? "" : "group hover:scale-[1.05]"} shadow-sm shadow-black/25 flex-1 sm:flex-none`}
 							disabled={value === undefined}
 							onClick={next}
 						>
 							{t.nav.next}
+							<Icon
+								name="arrow-right"
+								className={`ps-2 size-6 transition-transform duration-200 ease-in-out ${value === undefined ? "" : "group-hover:translate-x-1"}`}
+							/>
 						</button>
 					</div>
 				</div>
@@ -153,14 +154,6 @@ export default function QuizPage() {
 	} else if (step.kind === "preferences") {
 		body = (
 			<div className="flex flex-col gap-8">
-				<QuizProgress
-					label={formatMessage(t.progress, {
-						current: totalSteps,
-						total: totalSteps,
-					})}
-					current={totalSteps}
-					total={totalSteps}
-				/>
 				<h2 ref={stepHeading} tabIndex={-1} className={stepHeadingClass}>
 					{t.preferences.title}
 				</h2>
@@ -173,28 +166,22 @@ export default function QuizPage() {
 				<div className="flex gap-3">
 					<button
 						type="button"
-						className={secondaryButtonClass}
-						onClick={() => goTo({ kind: "question", index: total - 1 })}
-					>
-						{t.nav.back}
-					</button>
-					<button
-						type="button"
-						className={`${primaryButtonClass} flex-1 sm:flex-none`}
+						className={`${primaryButtonClass} group hover:scale-[1.05] flex-1 sm:flex-none`}
 						disabled={firstUnanswered !== -1}
 						onClick={() => goTo({ kind: "results" })}
 					>
 						{t.nav.results}
+						<Icon
+							name="results"
+							className={`ps-2 size-6 transition-transform duration-200 ease-in-out group-hover:scale-[1.05]`}
+						/>
 					</button>
 				</div>
 			</div>
 		);
 	} else if (results) {
 		body = (
-			<div className="flex flex-col gap-6">
-				<h2 ref={stepHeading} tabIndex={-1} className={stepHeadingClass}>
-					{t.results.title}
-				</h2>
+			<div className="flex flex-col gap-8">
 				<QuizResults
 					t={t}
 					scores={results.scores}
@@ -208,18 +195,21 @@ export default function QuizPage() {
 
 	return (
 		<BaseLayout>
-			<Container className="py-12">
-				<div className="mx-auto max-w-2xl">
+			<Header />
+			<Container className="flex min-h-dvh flex-col pt-16 lg:pt-18">
+				<div className="m-auto w-full max-w-2xl py-12">
 					<h1
 						ref={pageHeading}
 						tabIndex={-1}
-						className="mb-8 font-display text-4xl font-semibold text-text"
+						className="mb-4 font-display text-4xl font-semibold text-text"
 					>
 						{t.title}
 					</h1>
+					<hr className="w-full mb-4 text-text/25" />
 					{body}
 				</div>
 			</Container>
+			<Footer />
 		</BaseLayout>
 	);
 }
