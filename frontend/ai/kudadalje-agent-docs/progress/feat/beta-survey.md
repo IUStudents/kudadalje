@@ -11,3 +11,5 @@
 2026-12-10 16:39 CET | Codex | Tightened the survey layout | Centered the survey within a full-height section, reduced vertical gaps and adjusted short-screen field layout.
 2026-12-10 16:39 CET | Codex | Ran layout change checks | Biome CI, frontend typecheck, and production build passed. Prepared browser measurements for phone, tablet and desktop viewports.
 2026-12-10 16:40 CET | Codex | Measured the viewport layout and refined mobile spacing | Desktop, tablet and 390px-wide phone passed. The 375×667 form extended 31px below the viewport, so reduced mobile padding and field heights while retaining 44px touch targets.
+2026-12-10 21:41 CET | Codex | Rebuilt and repeated mobile checks | Biome, typecheck and build passed. Initial browser navigation timed out, so isolated the local layout test from external font loading.
+2026-12-10 21:42 CET | Codex | Verified final layout at eight Chrome viewport sizes with fallback fonts | Entire initial form fit from 360×640 to 1440×900. Footer began at the viewport edge and appeared on scroll at every size. Interaction checks and diff check passed.

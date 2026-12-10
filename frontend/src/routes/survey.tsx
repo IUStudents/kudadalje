@@ -26,7 +26,7 @@ export const Route = createFileRoute("/survey")({
 	}),
 });
 
-type FieldName = "rating" | "comment" | "email";
+type FieldName = "rating" | "comment";
 const stars = [1, 2, 3, 4, 5] as const;
 
 function Survey() {
@@ -35,7 +35,6 @@ function Survey() {
 	const hydrated = useHydrated();
 	const firstStar = useRef<HTMLInputElement>(null);
 	const comment = useRef<HTMLTextAreaElement>(null);
-	const email = useRef<HTMLInputElement>(null);
 	const [rating, setRating] = useState(0);
 	const [ready, setReady] = useState(false);
 
@@ -43,7 +42,6 @@ function Survey() {
 		const issues: Partial<Record<FieldName, string>> = {};
 		if (firstStar.current?.validity.valueMissing) issues.rating = t.ratingError;
 		if (!comment.current?.value.trim()) issues.comment = t.commentError;
-		if (email.current?.validity.typeMismatch) issues.email = t.emailError;
 		return issues;
 	}
 	const v = useFieldValidation(validate);
@@ -55,7 +53,6 @@ function Survey() {
 		setReady(Object.keys(issues).length === 0);
 		if (issues.rating) firstStar.current?.focus();
 		else if (issues.comment) comment.current?.focus();
-		else if (issues.email) email.current?.focus();
 	}
 
 	return (
@@ -66,7 +63,7 @@ function Survey() {
 				className="flex min-h-dvh items-center pt-16 text-text lg:pt-18"
 			>
 				<Container className="py-2 sm:py-5">
-					<div className="mx-auto max-w-2xl">
+					<div className="mx-auto max-w-xl">
 						<h1
 							id="survey-title"
 							ref={heading}
@@ -161,41 +158,16 @@ function Survey() {
 								/>
 								<ErrorSlot id="comment-error">{v.errors.comment}</ErrorSlot>
 							</div>
-							<div className="grid gap-3 sm:grid-cols-2 [@media(max-height:740px)_and_(min-width:360px)]:grid-cols-2">
-								<div>
-									<label htmlFor="survey-name" className="text-sm font-bold">
-										{t.name}
-									</label>
-									<input
-										id="survey-name"
-										name="displayName"
-										autoComplete="nickname"
-										className={`${fieldBase} ${fieldIdle} mt-1 h-11 px-3 sm:h-12`}
-									/>
-								</div>
-								<div>
-									<label htmlFor="survey-email" className="text-sm font-bold">
-										{t.email}
-									</label>
-									<input
-										id="survey-email"
-										ref={email}
-										type="email"
-										name="email"
-										autoComplete="email"
-										aria-invalid={!!v.errors.email || undefined}
-										aria-describedby={
-											v.errors.email ? "email-error" : undefined
-										}
-										onBlur={(event) =>
-											v.validateOnBlur("email", event.currentTarget.value)
-										}
-										onChange={() => v.validateOnChange("email")}
-										onAnimationEnd={() => v.stopShake("email")}
-										className={v.fieldClass("email", "mt-1 h-11 px-3 sm:h-12")}
-									/>
-									<ErrorSlot id="email-error">{v.errors.email}</ErrorSlot>
-								</div>
+							<div>
+								<label htmlFor="survey-name" className="text-sm font-bold">
+									{t.name}
+								</label>
+								<input
+									id="survey-name"
+									name="displayName"
+									autoComplete="nickname"
+									className={`${fieldBase} ${fieldIdle} mt-1 h-11 px-3 sm:h-12`}
+								/>
 							</div>
 							<button
 								type="submit"
