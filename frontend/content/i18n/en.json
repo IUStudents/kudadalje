@@ -365,9 +365,10 @@
 			"budget": {
 				"legend": "Yearly tuition you can afford",
 				"options": {
-					"free": "Free only",
-					"upTo2000": "Up to 2,000 KM",
-					"any": "Doesn't matter"
+					"min": 1000,
+					"max": 13000,
+					"step": 1000,
+					"default": 7000
 				}
 			}
 		},
