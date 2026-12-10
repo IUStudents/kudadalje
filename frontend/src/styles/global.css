@@ -223,6 +223,10 @@
   }
 }
 
+:root:has(.cookie-popup[open]) {
+  overflow: hidden;
+}
+
 /* Cookie panels rise gently into view while respecting reduced-motion settings. */
 @media (prefers-reduced-motion: no-preference) {
   .cookie-popup {
