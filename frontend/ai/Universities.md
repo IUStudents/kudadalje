@@ -1,6 +1,13 @@
 # Universities frontend handoff
 
-**Branch `feat/static-pages`.** The university directory and detail screens are designed in Penpot. The frontend currently renders a localized coming-soon page at `/universities`. Start with the existing route and shared header and footer. Read the [frontend instructions](../AGENTS.md), [branch tracker](kudadalje-agent-docs/progress/feat/static-pages.md) and [MVP blueprint](blueprint.md) before editing code.
+**Branch `feat/universities`.** Read the [frontend instructions](../AGENTS.md), [branch tracker](kudadalje-agent-docs/progress/feat/universities.md) and [MVP blueprint](blueprint.md).
+
+| Public route | Existing route file | Current behavior |
+| --- | --- | --- |
+| `/universities` | [University index](../src/routes/universities/index.tsx) | Lists the four Penpot universities with type filters and mobile card expansion. |
+| `/universities/$uni` | [University detail](../src/routes/universities/$uni.tsx) | Reads the `uni` parameter and renders `Hello {uni}!`. |
+
+Build the directory and detail in these two routes. Follow the [homepage](../src/routes/index.tsx) for composing the shared header, main content and footer. [BaseLayout](../src/layouts/BaseLayout.tsx) renders its children. The Fastify catalog API, PostgreSQL university records and university forums are planned dependencies.
 
 ## Penpot references
 
@@ -14,8 +21,8 @@ The detail masters are linked to UNSA, IUS, SSST and IBU instances. For future P
 
 ## Overview and shared detail route
 
-1. At `/universities`, load the university list from the database through the Fastify API. Render a card for each returned university with its campus image, institution type, location and accreditation. Keep the public/private filter and mobile card expansion from the overview design. [Current route](../src/routes/universities.tsx) · [Penpot overview](#penpot-references)
-2. Implement **one shared university detail page** at `/university/$uni_slug`. Every overview card links to this route with the exact slug returned for its university record. Read `uni_slug` from the URL and include it in the TanStack Query key. The API resolves that slug to the university in the database. Use the returned university for the heading, campus facts, faculty and program lists, and forum context. A direct visit or refresh must load the same university as a click from the overview. Show the university-not-found state for an unknown slug. [MVP routes](blueprint.md#part-2--frontend-skeleton)
+1. At `/universities`, render a card for each university with its campus image, institution type, location and accreditation. Keep the public/private filter and mobile card expansion from the [overview design](#penpot-references).
+2. Link each card to `/universities/$uni` with `params={{ uni: university.slug }}`. Read `uni` from the URL so a click, direct visit and refresh resolve the same university. Use its record for the heading, campus facts, faculties, programs and forum context. Show the university-not-found state for an unknown slug. When the catalog API is available, load the directory from it and include `uni` in the detail query key.
 3. On detail, keep the order shown in Penpot. Start with the back link and university name, then campus photo and facts, faculty tabs and programs, and finally that university’s forum. The guest forum action leads to sign-in. Use the designed placeholders where photos, addresses, accreditation sources or forum data are pending.
 
 ## Faculty tabs and program grid
@@ -38,7 +45,7 @@ The table records the Penpot examples. On the website, build the tabs from the s
 | Program grid | Three equal columns, 12 px column gap, 8 px row gap | Two equal columns, 8 px gaps |
 | Program cards | 50 px reference height, 16 px horizontal inset | 66 px reference height, 12 px horizontal inset |
 
-Use Fraunces for headings and DM Sans for tabs, counts and program names. Let longer program names wrap and let rows grow with translated text. Keep the forum and footer in document flow as the number of program rows changes. The mobile design leaves 48 px between the grid and the forum.
+Use the site’s `font-display` (Crimson Text) for headings and `font-sans` (Roboto) for tabs, counts and program names. Let longer program names wrap and let rows grow with translated text. Keep the forum and footer in document flow as the number of program rows changes. The mobile design leaves 48 px between the grid and the forum.
 
 ## Border and stroke tokens
 
@@ -68,8 +75,8 @@ Use the existing `:root.dark` overrides. Switching themes should preserve the ac
 ## Acceptance checks
 
 - Open all four universities from the directory, check the public/private filter and mobile expansion, and return through the detail page’s back link.
-- Open two different university cards in succession. Verify that each URL contains its database slug and the same detail component renders the matching name, faculties, programs and forum. Reload the second URL, then try an unknown slug and verify the not-found state.
+- Open two different university cards in succession. Verify that each URL contains its university slug and the same detail component renders the matching name, faculties, programs and forum. Reload the second URL, then try an unknown slug and verify the not-found state.
 - At 1440 px, select the private-university filter and toggle dark mode. Verify the filtered results and selected control. Open IUS, select FASS and check the VACD card in the three-column grid. Toggle themes again and verify that FASS stays selected, keyboard focus is visible and the forum clears the final row.
 - Switch faculties using touch and keyboard. Expose the selected tab and its associated panel to screen readers. On IUS, switch from FENS to LAW and back. Check each count against the returned programs and verify card contents, focus and scroll position.
 - Check BS and EN at 360, 390 and 1440 px in light and dark themes. Check long labels, minimum touch targets and spacing before the forum. Put localized labels, counts and accessible names in the [BS](../content/i18n/bs.json) and [EN](../content/i18n/en.json) dictionaries.
-- After code changes, run `npm run lint`, `npm run check` and `npm run build` from `frontend/`. Record results in the branch tracker. Developers handle commits and pushes.
+- After code changes, run `npx @biomejs/biome ci .`, `npm run check` and `npm run build` from `frontend/`. Record results in the branch tracker. Developers handle commits and pushes.

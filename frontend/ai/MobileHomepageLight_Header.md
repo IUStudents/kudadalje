@@ -1,5 +1,7 @@
 # Mobile Homepage Light Header — Build Instructions for Fable
 
+> Historical homepage reference. These notes describe an earlier design or implementation. For current routes, stack, typography and checks, use the [frontend blueprint](blueprint.md) and [frontend agent guide](../AGENTS.md).
+
 This is the original light-header brief. The current React header, mobile dialog and route behavior are documented in the [frontend implementation notes](Homepage_FAQ_Explained.md#5-shared-layout-and-routes).
 
 Source Figma: https://www.figma.com/design/Of2Tut8uymeB2XtqolU6hH/Homepage?node-id=90-1056&t=yd61QxOalSS4zT3a-4
