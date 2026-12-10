@@ -1,4 +1,24 @@
 {
+	"notFound": {
+		"heading": "Stranica nije pronađena",
+		"body": "Stranica koju tražite ne postoji ili je premještena.",
+		"backLink": "Nazad na početnu"
+	},
+	"universityDirectory": {
+		"intro": "Istražite kampuse, akreditaciju i mogućnosti studiranja.",
+		"filter": "Vrsta univerziteta",
+		"all": "Svi univerziteti",
+		"public": "Javni",
+		"private": "Privatni",
+		"photo": "Fotografija kampusa",
+		"location": "Lokacija kampusa",
+		"locationValue": "[Grad, kampus]",
+		"accreditation": "Akreditacija",
+		"accreditationValue": "[Status akreditacije]",
+		"more": "Prikaži više",
+		"less": "Prikaži manje",
+		"open": "Posjetite {name}"
+	},
 	"cookies": {
 		"title": "Ukratko o kolačićima",
 		"notice": "Pamtimo vašu temu i napredak u kvizu. Možete dozvoliti i analitičke i marketinške kolačiće ako postanu dostupni.",
@@ -407,6 +427,16 @@
 			"body": "Univerzitet koji tražite ne postoji ili još nije dodan.",
 			"backLink": "Nazad na univerzitete"
 		}
+	},
+	"namePrefix": {
+		"mr": "Gospodin",
+		"mrs": "Gospođa",
+		"ms": "Gospođica",
+		"prof": "Profesor",
+		"assoc_prof": "Vanredni profesor",
+		"asst_prof": "Docent",
+		"sr_ta": "Viši asistent",
+		"ta": "Asistent"
 	},
 	"namePrefixAbbr": {
 		"mr": "g.",
