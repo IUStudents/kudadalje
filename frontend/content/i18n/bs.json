@@ -291,7 +291,8 @@
 		"nav": {
 			"back": "Nazad",
 			"next": "Dalje",
-			"results": "Pogledaj rezultate"
+			"results": "Pogledaj rezultate",
+			"exit": "Izađi"
 		},
 		"preferences": {
 			"title": "Još nekoliko praktičnih pitanja",
