@@ -317,17 +317,18 @@
 			"prompt": "How much would you enjoy this activity?",
 			"hint": "Don't think about training or salary. Only whether you would like doing it.",
 			"options": {
-				"1": "Would hate it",
-				"2": "Would not like it",
+				"1": "Hate it",
+				"2": "Dislike it",
 				"3": "Not sure",
-				"4": "Would like it",
-				"5": "Would love it"
+				"4": "Like it",
+				"5": "Love it"
 			}
 		},
 		"nav": {
 			"back": "Back",
 			"next": "Next",
-			"results": "See my results"
+			"results": "See my results",
+			"exit": "Exit quiz"
 		},
 		"preferences": {
 			"title": "A few practical questions",
