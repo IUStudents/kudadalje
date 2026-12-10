@@ -379,6 +379,7 @@
 			},
 			"placeholder": "Program list is sample data until the full catalogue is added.",
 			"retake": "Retake the quiz",
+			"share": "Share quiz results",
 			"attribution": "Activities adapted from the IIP RIASEC Markers (Liao, Armstrong & Rounds, 2008), public domain."
 		},
 		"programs": {
@@ -397,5 +398,37 @@
 			"graphic-design": "Graphic Design",
 			"journalism": "Journalism"
 		}
+	},
+	"namePrefix": {
+		"mr": "Mister",
+		"mrs": "Missus",
+		"ms": "Miss / Ms.",
+		"prof": "Professor",
+		"assoc_prof": "Associate Professor",
+		"asst_prof": "Assistant Professor",
+		"sr_ta": "Senior Teaching Assistant",
+		"ta": "Teaching Assistant"
+	},
+	"namePrefixAbbr": {
+		"mr": "Mr.",
+		"mrs": "Mrs.",
+		"ms": "Ms.",
+		"prof": "Prof.",
+		"assoc_prof": "Assoc. Prof.",
+		"asst_prof": "Asst. Prof.",
+		"sr_ta": "Sr. T.A.",
+		"ta": "T.A."
+	},
+	"academicDegreeAbbr": {
+		"master_of_science": "MSc",
+		"doctor_of_medicine": "MD",
+		"doctor_of_dental_medicine": "DMD",
+		"doctorate": "PhD"
+	},
+	"professionalTitle": {
+		"primarius": "Primarius"
+	},
+	"professionalTitleAbbr": {
+		"primarius": "Prim."
 	}
 }

@@ -182,9 +182,6 @@ export default function QuizPage() {
 	} else if (results) {
 		body = (
 			<div className="flex flex-col gap-8">
-				<h2 ref={stepHeading} tabIndex={-1} className={stepHeadingClass}>
-					{t.results.title}
-				</h2>
 				<QuizResults
 					t={t}
 					scores={results.scores}

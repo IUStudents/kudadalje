@@ -379,6 +379,7 @@
 			},
 			"placeholder": "Lista programa je primjer dok se ne doda kompletan katalog.",
 			"retake": "Ponovi kviz",
+			"share": "Podijeli rezultat kviza",
 			"attribution": "Aktivnosti prilagođene prema IIP RIASEC Markers (Liao, Armstrong i Rounds, 2008), javni domen."
 		},
 		"programs": {
@@ -397,5 +398,49 @@
 			"graphic-design": "Grafički dizajn",
 			"journalism": "Žurnalistika"
 		}
+	},
+	"namePrefix": {
+		"mr": "Gospodin",
+		"mrs": "Gospođa",
+		"ms": "Gospođica",
+		"prof": "Profesor",
+		"assoc_prof": "Vanredni profesor",
+		"asst_prof": "Docent",
+		"sr_ta": "Viši asistent",
+		"ta": "Asistent"
+	},
+	"namePrefixAbbr": {
+		"mr": "g.",
+		"mrs": "gđa",
+		"ms": "gđica",
+		"prof": "Prof. dr.",
+		"assoc_prof": "Van. prof. dr.",
+		"asst_prof": "Doc. dr.",
+		"sr_ta": "Viši asist.",
+		"ta": "Asist."
+	},
+	"academicDegree": {
+		"bachelor": "Bakalaureat",
+		"master": "Magistar",
+		"master_of_science": "Magistar nauka",
+		"specialist": "Specijalista",
+		"doctor_of_medicine": "Doktor medicine",
+		"doctor_of_dental_medicine": "Doktor stomatologije",
+		"doctorate": "Doktor nauka"
+	},
+	"academicDegreeAbbr": {
+		"bachelor": "bacc.",
+		"master": "mr.",
+		"master_of_science": "mr. sc.",
+		"specialist": "spec.",
+		"doctor_of_medicine": "dr. med.",
+		"doctor_of_dental_medicine": "dr. stom.",
+		"doctorate": "dr. sc."
+	},
+	"professionalTitle": {
+		"primarius": "Primarijus"
+	},
+	"professionalTitleAbbr": {
+		"primarius": "prim."
 	}
 }
