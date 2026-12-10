@@ -1,5 +1,7 @@
 # MobileHomepageLight_Hero.md — Build Instructions for Fable
 
+> Historical homepage reference. These notes describe an earlier design or implementation. For current routes, stack, typography and checks, use the [frontend blueprint](blueprint.md) and [frontend agent guide](../AGENTS.md).
+
 > **For Fable:** Read this whole file first, plus `.ai/AGENTS.md`. The Q&A phase is COMPLETE — all Q1–Q10 answers from the user are recorded in §6. Do NOT ask them again. If §2–§8 conflicts with `.ai/AGENTS.md`, `.ai/MobileHomepageLight_Header.md`, `Install.md`, or existing code, stop and ask the user; do not silently diverge.
 > **Stack:** Astro + React islands (`.tsx`) + TailwindCSS v4 (Vite plugin, `@theme` in CSS, NO `tailwind.config.js`) + TypeScript strict, all under the existing `frontend/` workspace.
 > **Source of truth:** Figma SVG export from the user (`90:1067`, `390 × 534`) and light-mode PNG at `figma/Hero.png`.

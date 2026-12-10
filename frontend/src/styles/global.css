@@ -11,6 +11,7 @@
   --color-menu-backdrop: color-mix(in srgb, var(--color-sage) 50%, transparent);
   --color-surface: #ffffff;
   --color-accent: #e26d5c;
+  --color-forum-bg: #f5eedf;
   /* Form errors: 6.3:1 on `bg` and 6.5:1 on `surface`, so it passes AA for text */
   --color-danger: #b3261e;
   --color-shadow: rgb(0 0 0 / 0.2);
@@ -35,6 +36,12 @@
   --color-icon-btn-bg: #ffe1a8;
   --color-icon-btn-icon: #1d1b20;
 
+  --color-campus-photo: #f0eedf;
+  --color-campus-ink: #472d30;
+  --color-campus-caption: #723d46;
+  --color-campus-private: #c9cba3;
+  --color-campus-public: #ffe1a8;
+  --radius-campus: 8px 24px;
   --radius-leaf: 0.375rem 1.125rem;
   --radius-leaf-inverse: 1.125rem 0.375rem;
 
@@ -54,6 +61,7 @@
  * `:root.dark` to out-rank it. Components stay free of `dark:` variants.
  */
 :root.dark {
+  --color-campus-photo: #c9cba3;
   --color-bg: #472d30;
   --color-text: #ffe1a8;
   --color-muted: #c9cba3;
@@ -63,6 +71,7 @@
   --color-menu-backdrop: color-mix(in srgb, var(--color-bg) 50%, transparent);
   --color-surface: #5c3539;
   --color-accent: #e26d5c;
+  --color-forum-bg: #392529;
   /* 5.6:1 on the dark `surface`, 6.7:1 on the dark `bg` */
   --color-danger: #ffa89a;
 
@@ -140,6 +149,34 @@
  * changes the route and the new card eases in.
  */
 @layer components {
+  .forum-reply {
+    /* The branch meets the midpoint of the author's first 1.25rem line. */
+    --branch-height: calc(1rem + 0.625rem);
+    position: relative;
+    padding: 1rem 0 0 2rem;
+  }
+
+  .forum-reply::before,
+  .forum-reply:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 0.5rem;
+    border-left: 1px solid var(--color-sage);
+    pointer-events: none;
+  }
+
+  .forum-reply::before {
+    top: 0;
+    width: 1rem;
+    height: var(--branch-height);
+    border-bottom: 1px solid var(--color-sage);
+  }
+
+  .forum-reply:not(:last-child)::after {
+    top: var(--branch-height);
+    bottom: 0;
+  }
+
   .auth-layout {
     grid-template-columns: minmax(0, 1fr);
     /* The entry offset must not widen the page on narrow screens. */
@@ -184,4 +221,16 @@
     opacity: 0;
     translate: -12px 0;
   }
+}
+
+/* Cookie panels rise gently into view while respecting reduced-motion settings. */
+@media (prefers-reduced-motion: no-preference) {
+  .cookie-popup {
+    animation: cookie-popup-enter 220ms ease-out both;
+  }
+}
+
+@keyframes cookie-popup-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }

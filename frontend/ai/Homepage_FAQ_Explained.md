@@ -1,5 +1,7 @@
 # Homepage FAQ — Implementation Explained
 
+> Historical homepage reference. These notes describe an earlier design or implementation. For current routes, stack, typography and checks, use the [frontend blueprint](blueprint.md) and [frontend agent guide](../AGENTS.md).
+
 This document explains **how the Penpot homepage design was turned into code** in `frontend/`.
 It is a companion to the implementation spec `ai/Homepage_FAQ.md`: the spec says *what* to build,
 this file explains *what was actually built, how, and why*.
