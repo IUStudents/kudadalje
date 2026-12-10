@@ -1,4 +1,20 @@
 {
+	"cookies": {
+		"title": "Ukratko o kolačićima",
+		"notice": "Pamtimo vašu temu i napredak u kvizu. Možete dozvoliti i analitičke i marketinške kolačiće ako postanu dostupni.",
+		"acceptAll": "Prihvati sve",
+		"accept": "Prihvati nužne",
+		"preferences": "Postavke",
+		"settings": "Postavke kolačića",
+		"description": "Odaberite koje ćete dodatne kolačiće dozvoliti ako postanu dostupni. Vaš izbor se čuva na ovom uređaju.",
+		"essential": "Nužni",
+		"alwaysOn": "Uvijek uključeni",
+		"analytics": "Analitički",
+		"marketing": "Marketinški",
+		"future": "Ostale kategorije",
+		"unavailable": "Još nisu dostupne",
+		"save": "Sačuvaj izbor"
+	},
 	"auth": {
 		"login": {
 			"eyebrow": "Studentska zajednica",
@@ -101,7 +117,7 @@
 			"universities": "Univerziteti",
 			"programs": "Programi",
 			"compare": "Uporedi",
-			"quiz": "Kviz",
+			"quiz": "Kviz za smjer",
 			"login": "Prijava",
 			"signup": "Registracija",
 			"search": "Pretraga",
@@ -114,7 +130,7 @@
 			"title": "Gdje studirati u Sarajevu, jasno upoređeno.",
 			"body": "Školarina, prednosti i mane za isti program na javnom i privatnim univerzitetima — uz odgovore provjerenih studenata.",
 			"searchPlaceholder": "Pretraži program ili univerzitet",
-			"primaryCta": "Pronađi svoj program (kviz od 5 min)",
+			"primaryCta": "Pronađi svoj program (kviz od 2 min)",
 			"secondaryCta": "Uporedi programe"
 		},
 		"comparison": {
@@ -206,65 +222,29 @@
 			"exploreTitle": "Istraži",
 			"communityTitle": "Zajednica",
 			"explore": [
-				{
-					"label": "Univerziteti",
-					"href": "/universities"
-				},
-				{
-					"label": "Programi",
-					"href": "/programs"
-				},
-				{
-					"label": "Uporedi",
-					"href": "/compare"
-				},
-				{
-					"label": "Kviz",
-					"href": "/quiz"
-				},
-				{
-					"label": "O nama",
-					"href": "/about"
-				},
-				{
-					"label": "Kontakt",
-					"href": "/contact"
-				}
+				{ "label": "Univerziteti", "href": "/universities" },
+				{ "label": "Programi", "href": "/programs" },
+				{ "label": "Uporedi", "href": "/compare" },
+				{ "label": "Kviz za smjer", "href": "/quiz" },
+				{ "label": "O nama", "href": "/about" },
+				{ "label": "Kontakt", "href": "/contact" }
 			],
 			"community": [
-				{
-					"label": "Pitaj studenta",
-					"href": "/ask-a-student"
-				},
-				{
-					"label": "Za alumnije",
-					"href": "/for-alumni"
-				},
-				{
-					"label": "Anketa o beti",
-					"href": "/survey"
-				}
+				{ "label": "Pitaj studenta", "href": "/ask-a-student" },
+				{ "label": "Za alumnije", "href": "/for-alumni" },
+				{ "label": "Anketa o beti", "href": "/survey" }
 			],
 			"copyright": "© 2026 KudaDalje.info",
 			"copyrightLong": "© 2026 KudaDalje. Sva prava zadržana.",
 			"legal": [
-				{
-					"label": "Politika privatnosti",
-					"href": "/privacy"
-				},
-				{
-					"label": "Postavke kolačića",
-					"href": "/cookies"
-				},
-				{
-					"label": "Uslovi korištenja",
-					"href": "/terms"
-				}
+				{ "label": "Politika privatnosti", "href": "/privacy" },
+				{ "label": "Postavke kolačića", "href": "/cookies" },
+				{ "label": "Uslovi korištenja", "href": "/terms" }
 			]
 		}
 	},
 	"quiz": {
-		"title": "Pronađi svoj put",
+		"title": "Kviz za smjer",
 		"intro": {
 			"lead": "Saznaj koji studijski programi odgovaraju tvojim interesima.",
 			"steps": [
@@ -278,17 +258,17 @@
 		},
 		"progress": "Pitanje {current} od {total}",
 		"likert": {
-			"prompt": "Koliko bi volio/voljela raditi ovu aktivnost?",
+			"prompt": "Koliko bi volio/la raditi ovu aktivnost?",
+			"hint": "Ne razmišljaj o školovanju ni plati, samo da li bi ti se to sviđalo.",
 			"options": {
 				"1": "Nikako",
-				"2": "Ne bih volio/voljela",
+				"2": "Ne bih volio/la",
 				"3": "Nisam siguran/na",
-				"4": "Volio/voljela bih",
-				"5": "Jako bih volio/voljela"
+				"4": "Volio/la bih",
+				"5": "Jako bih volio/la"
 			}
 		},
 		"nav": {
-			"exit": "Izađi iz kviza",
 			"back": "Nazad",
 			"next": "Dalje",
 			"results": "Pogledaj rezultate"
@@ -329,10 +309,9 @@
 			"budget": {
 				"legend": "Koliku godišnju školarinu možeš platiti?",
 				"options": {
-					"min": 1000,
-					"max": 13000,
-					"step": 1000,
-					"default": 7000
+					"free": "Samo besplatno",
+					"upTo2000": "Do 2.000 KM",
+					"any": "Nije bitno"
 				}
 			}
 		},
@@ -399,15 +378,34 @@
 			"journalism": "Žurnalistika"
 		}
 	},
-	"namePrefix": {
-		"mr": "Gospodin",
-		"mrs": "Gospođa",
-		"ms": "Gospođica",
-		"prof": "Profesor",
-		"assoc_prof": "Vanredni profesor",
-		"asst_prof": "Docent",
-		"sr_ta": "Viši asistent",
-		"ta": "Asistent"
+	"universityDetail": {
+		"backToUniversities": "Svi univerziteti",
+		"campusPhoto": "Fotografija kampusa",
+		"institutionType": {
+			"public": "Javni univerzitet",
+			"private": "Privatni univerzitet"
+		},
+		"location": "Lokacija kampusa",
+		"accreditation": "Akreditacija",
+		"programsHeading": "Fakulteti i programi",
+		"programCountOne": "{count} program",
+		"programCountMany": "{count} programa",
+		"forum": {
+			"heading": "Forum · {university}",
+			"intro": "Pitanja budućih studenata i odgovori univerzitetske zajednice.",
+			"signIn": "Prijavi se i postavi pitanje",
+			"empty": {
+				"heading": "Još nema pitanja",
+				"body": "Budi prvi/la koji će postaviti pitanje o ovom univerzitetu."
+			},
+			"replies": "{count} odgovora",
+			"noReplies": "Još nema odgovora"
+		},
+		"notFound": {
+			"heading": "Univerzitet nije pronađen",
+			"body": "Univerzitet koji tražite ne postoji ili još nije dodan.",
+			"backLink": "Nazad na univerzitete"
+		}
 	},
 	"namePrefixAbbr": {
 		"mr": "g.",
