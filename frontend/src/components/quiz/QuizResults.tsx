@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type { Translations } from "../../lib/i18n.ts";
 import { formatMessage } from "../../lib/quiz/format.ts";
 import { rankTypes } from "../../lib/quiz/scoring.ts";
@@ -8,6 +9,7 @@ import {
 } from "./quizStyles.ts";
 
 type QuizResultsProps = {
+	profileHeadingRef: Ref<HTMLHeadingElement>;
 	t: Translations["quiz"];
 	scores: Scores;
 	profile: Profile;
@@ -45,6 +47,7 @@ function reasonFor(
 }
 
 export default function QuizResults({
+	profileHeadingRef,
 	t,
 	scores,
 	profile,
@@ -61,6 +64,8 @@ export default function QuizResults({
 			>
 				<h2
 					id="quiz-profile-heading"
+					ref={profileHeadingRef}
+					tabIndex={-1}
 					className="font-sans text-xs font-bold uppercase tracking-wide text-muted/80"
 				>
 					{t.results.profile}

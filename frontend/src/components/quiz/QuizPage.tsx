@@ -52,7 +52,17 @@ export default function QuizPage() {
 	useEffect(() => {
 		if (previousKey.current === currentKey) return;
 		previousKey.current = currentKey;
-		stepHeading.current?.focus({ preventScroll: false });
+		const showingResults = currentKey === "results";
+		stepHeading.current?.focus({ preventScroll: showingResults });
+		if (showingResults) {
+			const reduceMotion = window.matchMedia(
+				"(prefers-reduced-motion: reduce)",
+			).matches;
+			window.scrollTo({
+				top: 0,
+				behavior: reduceMotion ? "instant" : "smooth",
+			});
+		}
 	}, [currentKey]);
 
 	const results = useMemo(() => {
@@ -183,6 +193,7 @@ export default function QuizPage() {
 		body = (
 			<div className="flex flex-col gap-8">
 				<QuizResults
+					profileHeadingRef={stepHeading}
 					t={t}
 					scores={results.scores}
 					profile={results.profile}
