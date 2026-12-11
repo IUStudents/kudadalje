@@ -36,9 +36,15 @@ function FooterColumn({
 			<ul className="flex flex-col">
 				{links.map(({ href, label }) => (
 					<li key={href + label}>
-						<Link to={href} className={footerLinkStyle}>
-							{label}
-						</Link>
+						{href === "/about" || href === "/contact" ? (
+							<Link to={href} className={footerLinkStyle}>
+								{label}
+							</Link>
+						) : (
+							<a href={href} className={footerLinkStyle}>
+								{label}
+							</a>
+						)}
 					</li>
 				))}
 			</ul>
