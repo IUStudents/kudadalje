@@ -166,35 +166,6 @@
 			"primaryCta": "Find your program (2-min quiz)",
 			"secondaryCta": "Compare programs"
 		},
-		"comparison": {
-			"heading": "A comparison, at a glance",
-			"chip": "Sample comparison",
-			"title": "Software Engineering",
-			"subtitle": "Same major · three universities",
-			"footnote": "Illustrative values for layout only",
-			"columns": {
-				"privateOne": "Private",
-				"privateTwo": "Private",
-				"public": "Public"
-			},
-			"rows": {
-				"entranceExam": "Entrance exam",
-				"language": "Language",
-				"duration": "Duration",
-				"tuition": "Tuition per year"
-			},
-			"values": {
-				"yes": "Yes",
-				"no": "No",
-				"english": "English",
-				"bosnian": "Bosnian",
-				"durationThreeTwo": "3 + 2",
-				"durationFourOne": "4 + 1",
-				"tuitionPrivateOne": "5,200 BAM",
-				"tuitionPrivateTwo": "6,000 BAM",
-				"tuitionPublic": "Budget or 2,200 BAM"
-			}
-		},
 		"popular": {
 			"title": "Popular programs",
 			"seeAll": "View all programs",
