@@ -166,35 +166,6 @@
 			"primaryCta": "Pronađi svoj program (kviz od 2 min)",
 			"secondaryCta": "Uporedi programe"
 		},
-		"comparison": {
-			"heading": "Poređenje na prvi pogled",
-			"chip": "Primjer poređenja",
-			"title": "Softversko inženjerstvo",
-			"subtitle": "Isti smjer · tri univerziteta",
-			"footnote": "Ilustrativne vrijednosti, samo za prikaz rasporeda",
-			"columns": {
-				"privateOne": "Privatni",
-				"privateTwo": "Privatni",
-				"public": "Javni"
-			},
-			"rows": {
-				"entranceExam": "Prijemni ispit",
-				"language": "Jezik",
-				"duration": "Trajanje",
-				"tuition": "Školarina godišnje"
-			},
-			"values": {
-				"yes": "Da",
-				"no": "Ne",
-				"english": "Engleski",
-				"bosnian": "Bosanski",
-				"durationThreeTwo": "3 + 2",
-				"durationFourOne": "4 + 1",
-				"tuitionPrivateOne": "5.200 KM",
-				"tuitionPrivateTwo": "6.000 KM",
-				"tuitionPublic": "Budžet ili 2.200 KM"
-			}
-		},
 		"popular": {
 			"title": "Popularni programi",
 			"seeAll": "Pogledaj sve programe",
