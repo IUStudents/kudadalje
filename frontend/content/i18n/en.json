@@ -9,8 +9,6 @@
 		"comment": "What did you like, what didn’t work for you, and what should we change?",
 		"commentError": "Write a comment before checking your response.",
 		"name": "Name or username (optional)",
-		"email": "Email (optional)",
-		"emailError": "Enter a valid email address or leave this field blank.",
 		"check": "Check response",
 		"ready": "Your response is ready. It hasn’t been sent."
 	},
