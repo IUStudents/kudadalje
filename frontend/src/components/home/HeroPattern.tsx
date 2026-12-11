@@ -111,7 +111,10 @@ export default function HeroPattern() {
 	}, []);
 
 	return (
-		<div aria-hidden="true" className="hero-pattern">
+		<div
+			aria-hidden="true"
+			className="hero-pattern max-lg:top-(--academic-pattern-offset)"
+		>
 			<div className="hero-pattern-glow" ref={glowRef} />
 		</div>
 	);

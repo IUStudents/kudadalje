@@ -19,9 +19,12 @@ export default function Hero({ locale = "en" }: HeroProps) {
 	const t = getTranslations(locale).home.hero;
 
 	return (
-		<section aria-labelledby="hero-heading" className="relative isolate">
+		<section
+			aria-labelledby="hero-heading"
+			className="relative isolate max-lg:flex max-lg:min-h-dvh max-lg:flex-col max-lg:justify-center"
+		>
 			<HeroPattern />
-			<Container className="flex min-h-[calc(100dvh_-_--spacing(16)_-_--spacing(0.5))] flex-col py-8 max-lg:justify-center lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-18">
+			<Container className="py-20 lg:grid lg:h-dvh lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-18">
 				<div>
 					<h1
 						id="hero-heading"
@@ -45,7 +48,10 @@ export default function Hero({ locale = "en" }: HeroProps) {
 					</Button>
 				</div>
 			</Container>
-			<div className="h-0.5 w-full bg-text lg:hidden" aria-hidden="true" />
+			<div
+				className="absolute inset-x-0 bottom-0 h-0.5 bg-text lg:hidden"
+				aria-hidden="true"
+			/>
 		</section>
 	);
 }
