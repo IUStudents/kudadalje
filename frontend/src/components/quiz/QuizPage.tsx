@@ -207,8 +207,11 @@ export default function QuizPage() {
 	return (
 		<BaseLayout>
 			<Header />
-			<Container className="flex min-h-dvh flex-col pt-16 lg:pt-18">
-				<div className="m-auto w-full max-w-2xl py-12">
+			<Container
+				className="quiz-layout flex min-h-dvh flex-col pt-16 lg:pt-18"
+				data-quiz-active={step.kind !== "intro" ? "" : undefined}
+			>
+				<div className="m-auto w-full max-w-(--quiz-content-width) py-12">
 					<h1
 						ref={pageHeading}
 						tabIndex={-1}

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 type ButtonProps = {
@@ -19,11 +20,11 @@ export default function Button({
 			: "bg-btn-secondary-bg text-btn-secondary-text border-2 border-btn-secondary-border shadow-[0_4px_10px_rgba(0,0,0,0.10)]";
 
 	return (
-		<a
-			href={href}
+		<Link
+			to={href}
 			className={`flex h-13 w-full cursor-pointer items-center justify-center rounded-leaf px-5 text-center font-sans text-[16px] font-bold transition-[filter,transform] hover:brightness-95 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text ${variantClass} ${className}`}
 		>
 			{children}
-		</a>
+		</Link>
 	);
 }

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { ProgramSummary } from "../../data/popularPrograms";
 import { Icon } from "../ui/Icon.tsx";
 
@@ -31,8 +32,8 @@ export default function ProgramCard({
 	}
 
 	return (
-		<a
-			href={program.href}
+		<Link
+			to={program.href}
 			className={`group flex min-h-39.5 flex-col border border-text bg-surface p-4 lg:p-5 shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text lg:hover:-translate-y-1 lg:hover:scale-102 lg:transition-transform lg:duration-300 lg:ease-in-out ${radiusClass} ${className}`}
 		>
 			<span className="flex items-center gap-3">
@@ -49,6 +50,6 @@ export default function ProgramCard({
 			<p className="my-auto text-center font-sans text-xs leading-snug text-text">
 				{program.description}
 			</p>
-		</a>
+		</Link>
 	);
 }

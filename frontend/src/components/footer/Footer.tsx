@@ -98,9 +98,9 @@ export default function Footer({ locale = "en" }: FooterProps) {
 										{link.label}
 									</button>
 								) : (
-									<a href={link.href} className={legalStyle}>
+									<Link to={link.href} className={legalStyle}>
 										{link.label}
-									</a>
+									</Link>
 								)}
 							</li>
 						))}

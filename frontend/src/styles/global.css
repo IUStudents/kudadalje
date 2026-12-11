@@ -115,12 +115,80 @@
   --color-icon-btn-icon: #ffe1a8;
 }
 
+/* The theme toggle crossfades the page in place. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-in-out;
+}
+
 @layer base {
   body {
+    --pattern-ink: var(--color-muted);
+    --academic-pattern-mask: url("/assets/patterns/kudadalje-academic-pattern.svg") 0 0 / 320px 216px repeat;
+    --academic-pattern-opacity: 0;
+    --plus-pattern-opacity: 1;
+    --academic-pattern-offset: calc(var(--spacing) * 16);
+    position: relative;
+    isolation: isolate;
+    min-height: 100dvh;
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans), system-ui;
     -webkit-font-smoothing: antialiased;
+  }
+
+  :root.dark body {
+    --pattern-ink: var(--color-text);
+  }
+
+  body:has(.hero-pattern) {
+    --academic-pattern-opacity: 0.03;
+    --plus-pattern-opacity: 0;
+  }
+
+  body:has(.academic-pattern-page) {
+    --academic-pattern-opacity: 0.06;
+    --plus-pattern-opacity: 0;
+  }
+
+  /* Both layers survive route changes so the browser can crossfade their ink. */
+  body::before,
+  body::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--pattern-ink);
+  }
+
+  body::before {
+    opacity: var(--academic-pattern-opacity);
+    mask: var(--academic-pattern-mask);
+    mask-position: 0 var(--academic-pattern-offset);
+  }
+
+  body::after {
+    opacity: var(--plus-pattern-opacity);
+    /* The SVG supplies the 6% ink. */
+    mask: url("/assets/patterns/plus.svg") 0 0 / 60px 60px repeat;
+  }
+
+  @media (width >= 64rem) {
+    body {
+      --academic-pattern-offset: calc(var(--spacing) * 18);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body::before,
+    body::after {
+      transition: opacity 260ms ease-in-out;
+    }
   }
 }
 
