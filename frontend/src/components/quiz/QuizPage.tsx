@@ -207,22 +207,24 @@ export default function QuizPage() {
 	return (
 		<BaseLayout>
 			<Header />
-			<Container
-				className="quiz-layout flex min-h-dvh flex-col pt-16 lg:pt-18"
+			<div
+				className="quiz-layout"
 				data-quiz-active={step.kind !== "intro" ? "" : undefined}
 			>
-				<div className="m-auto w-full max-w-(--quiz-content-width) py-12">
-					<h1
-						ref={pageHeading}
-						tabIndex={-1}
-						className="mb-4 font-display text-4xl font-semibold text-text"
-					>
-						{t.title}
-					</h1>
-					<hr className="w-full mb-4 text-text/25" />
-					{body}
-				</div>
-			</Container>
+				<Container className="flex min-h-dvh flex-col pt-16 lg:pt-18">
+					<div className="m-auto w-full py-12">
+						<h1
+							ref={pageHeading}
+							tabIndex={-1}
+							className="mb-4 font-display text-4xl font-semibold text-text"
+						>
+							{t.title}
+						</h1>
+						<hr className="w-full mb-4 text-text/25" />
+						{body}
+					</div>
+				</Container>
+			</div>
 			<Footer />
 		</BaseLayout>
 	);

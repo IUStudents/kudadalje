@@ -19,7 +19,7 @@ export default function Hero({ locale = "en" }: HeroProps) {
 	const t = getTranslations(locale).home.hero;
 
 	return (
-		<section aria-labelledby="hero-heading" className="relative isolate bg-bg">
+		<section aria-labelledby="hero-heading" className="relative isolate">
 			<HeroPattern />
 			<Container className="pt-11 pb-8 lg:grid lg:grid-cols-2 h-dvh lg:items-center lg:gap-16 lg:pt-18 lg:pb-18">
 				<div>
