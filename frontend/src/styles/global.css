@@ -1,25 +1,5 @@
 @import 'tailwindcss';
 
-@property --academic-pattern-opacity {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0.03;
-}
-
-:root {
-  --academic-pattern-opacity: 0.03;
-}
-
-:root:has(.academic-pattern-page) {
-  --academic-pattern-opacity: 0.06;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root {
-    transition: --academic-pattern-opacity 220ms ease-in-out;
-  }
-}
-
 @theme {
   /* Colours — Figma node 90:1056, do not change without updating the spec */
   --color-bg: #fffaf0;
@@ -237,38 +217,13 @@
  * changes the route and the new card eases in.
  */
 @layer components {
-  .academic-pattern-page {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .academic-pattern-page::before {
-    content: "";
-    /* Line up with the hero tile below the fixed header. */
-    --academic-pattern-offset: calc(var(--spacing) * 16);
-  }
-
-  .academic-pattern-page::before,
   .hero-pattern {
-    --pattern-ink: var(--color-muted);
     position: absolute;
     inset: 0;
     z-index: -1;
     overflow: clip;
     pointer-events: none;
-    background-color: color-mix(in srgb, var(--pattern-ink) calc(var(--academic-pattern-opacity) * 100%), transparent);
-    mask: url("/assets/patterns/kudadalje-academic-pattern.svg") 0 var(--academic-pattern-offset, 0px) / 320px 216px repeat;
-  }
-
-  @media (width >= 64rem) {
-    .academic-pattern-page::before {
-      --academic-pattern-offset: calc(var(--spacing) * 18);
-    }
-  }
-
-  :root.dark .academic-pattern-page::before,
-  :root.dark .hero-pattern {
-    --pattern-ink: var(--color-text);
+    mask: var(--academic-pattern-mask);
   }
 
   .hero-pattern-glow {
@@ -290,6 +245,31 @@
   @media (prefers-reduced-motion: reduce) {
     .hero-pattern-glow {
       visibility: hidden;
+    }
+  }
+
+  .quiz-layout {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .quiz-layout::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(to right, transparent, var(--color-bg) 50%, transparent);
+  }
+
+  .quiz-layout[data-quiz-active]::before {
+    opacity: calc(5 / 6);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .quiz-layout::before {
+      transition: opacity 260ms ease-in-out;
     }
   }
 
