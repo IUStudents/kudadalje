@@ -21,7 +21,7 @@ export default function Hero({ locale = "en" }: HeroProps) {
 	return (
 		<section aria-labelledby="hero-heading" className="relative isolate">
 			<HeroPattern />
-			<Container className="pt-11 pb-8 lg:grid lg:grid-cols-2 h-dvh lg:items-center lg:gap-16 lg:pt-18 lg:pb-18">
+			<Container className="flex min-h-[calc(100dvh_-_--spacing(16)_-_--spacing(0.5))] flex-col py-8 max-lg:justify-center lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-18">
 				<div>
 					<h1
 						id="hero-heading"
