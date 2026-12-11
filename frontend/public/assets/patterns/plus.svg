@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      path { stroke: #ffe1a8; }
+    }
+  </style>
+  <path
+    d="M1 5h8 M5 1v8 M31 5h8 M35 1v8 M1 35h8 M5 31v8 M31 35h8 M35 31v8"
+    fill="none"
+    stroke="#723d46"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    opacity="0.06"
+  />
+</svg>

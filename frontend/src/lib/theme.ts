@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 export type Theme = "light" | "dark";
 
@@ -56,7 +57,20 @@ export function useTheme(): [Theme, () => void] {
 		setTheme(getTheme());
 	}, []);
 
-	const toggle = () => setTheme(toggleTheme());
+	const toggle = () => {
+		if (
+			typeof document.startViewTransition !== "function" ||
+			window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		) {
+			setTheme(toggleTheme());
+			return;
+		}
+
+		document.startViewTransition(() => {
+			// Capture the new toggle icon and palette in the same frame.
+			flushSync(() => setTheme(toggleTheme()));
+		});
+	};
 
 	return [theme, toggle];
 }

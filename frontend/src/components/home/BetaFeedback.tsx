@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { Locale } from "../../lib/i18n";
 import { getTranslations } from "../../lib/i18n";
 import { Icon } from "../ui/Icon";
@@ -30,13 +31,13 @@ export default function BetaFeedback({ locale = "en" }: BetaFeedbackProps) {
 						{t.body}
 					</p>
 				</div>
-				<a
-					href={t.href}
+				<Link
+					to={t.href}
 					className="inline-flex shrink-0 items-center gap-2.5 font-sans text-[16px] leading-normal font-bold text-text underline decoration-1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 				>
 					{t.link}
 					<Icon name="arrow-right" className="size-4.5" />
-				</a>
+				</Link>
 			</div>
 		</Section>
 	);

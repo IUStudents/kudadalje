@@ -1,25 +1,5 @@
 @import 'tailwindcss';
 
-@property --academic-pattern-opacity {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0.03;
-}
-
-:root {
-  --academic-pattern-opacity: 0.03;
-}
-
-:root:has(.academic-pattern-page) {
-  --academic-pattern-opacity: 0.06;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root {
-    transition: --academic-pattern-opacity 220ms ease-in-out;
-  }
-}
-
 @theme {
   /* Colours — Figma node 90:1056, do not change without updating the spec */
   --color-bg: #fffaf0;
@@ -115,12 +95,80 @@
   --color-icon-btn-icon: #ffe1a8;
 }
 
+/* The theme toggle crossfades the page in place. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-in-out;
+}
+
 @layer base {
   body {
+    --pattern-ink: var(--color-muted);
+    --academic-pattern-mask: url("/assets/patterns/kudadalje-academic-pattern.svg") 0 0 / 320px 216px repeat;
+    --academic-pattern-opacity: 0;
+    --plus-pattern-opacity: 1;
+    --academic-pattern-offset: calc(var(--spacing) * 16);
+    position: relative;
+    isolation: isolate;
+    min-height: 100dvh;
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans), system-ui;
     -webkit-font-smoothing: antialiased;
+  }
+
+  :root.dark body {
+    --pattern-ink: var(--color-text);
+  }
+
+  body:has(.hero-pattern) {
+    --academic-pattern-opacity: 0.03;
+    --plus-pattern-opacity: 0;
+  }
+
+  body:has(.academic-pattern-page) {
+    --academic-pattern-opacity: 0.06;
+    --plus-pattern-opacity: 0;
+  }
+
+  /* Both layers survive route changes so the browser can crossfade their ink. */
+  body::before,
+  body::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--pattern-ink);
+  }
+
+  body::before {
+    opacity: var(--academic-pattern-opacity);
+    mask: var(--academic-pattern-mask);
+    mask-position: 0 var(--academic-pattern-offset);
+  }
+
+  body::after {
+    opacity: var(--plus-pattern-opacity);
+    /* The SVG supplies the 6% ink. */
+    mask: url("/assets/patterns/plus.svg") 0 0 / 60px 60px repeat;
+  }
+
+  @media (width >= 64rem) {
+    body {
+      --academic-pattern-offset: calc(var(--spacing) * 18);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body::before,
+    body::after {
+      transition: opacity 260ms ease-in-out;
+    }
   }
 }
 
@@ -169,38 +217,13 @@
  * changes the route and the new card eases in.
  */
 @layer components {
-  .academic-pattern-page {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .academic-pattern-page::before {
-    content: "";
-    /* Line up with the hero tile below the fixed header. */
-    --academic-pattern-offset: calc(var(--spacing) * 16);
-  }
-
-  .academic-pattern-page::before,
   .hero-pattern {
-    --pattern-ink: var(--color-muted);
     position: absolute;
     inset: 0;
     z-index: -1;
     overflow: clip;
     pointer-events: none;
-    background-color: color-mix(in srgb, var(--pattern-ink) calc(var(--academic-pattern-opacity) * 100%), transparent);
-    mask: url("/assets/patterns/kudadalje-academic-pattern.svg") 0 var(--academic-pattern-offset, 0px) / 320px 216px repeat;
-  }
-
-  @media (width >= 64rem) {
-    .academic-pattern-page::before {
-      --academic-pattern-offset: calc(var(--spacing) * 18);
-    }
-  }
-
-  :root.dark .academic-pattern-page::before,
-  :root.dark .hero-pattern {
-    --pattern-ink: var(--color-text);
+    mask: var(--academic-pattern-mask);
   }
 
   .hero-pattern-glow {
@@ -222,6 +245,40 @@
   @media (prefers-reduced-motion: reduce) {
     .hero-pattern-glow {
       visibility: hidden;
+    }
+  }
+
+  .quiz-layout {
+    --quiz-content-width: 42rem;
+    position: relative;
+    isolation: isolate;
+  }
+
+  .quiz-layout::before {
+    /* Match Container's 20px minimum gutter where the quiz fills its width. */
+    --quiz-gutter: max(calc(var(--spacing) * 5), calc((100% - var(--quiz-content-width)) / 2));
+    --quiz-fade-start: max(0px, calc(var(--quiz-gutter) - 3rem));
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      to right,
+      transparent var(--quiz-fade-start),
+      var(--color-bg) var(--quiz-gutter) calc(100% - var(--quiz-gutter)),
+      transparent calc(100% - var(--quiz-fade-start))
+    );
+  }
+
+  .quiz-layout[data-quiz-active]::before {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .quiz-layout::before {
+      transition: opacity 260ms ease-in-out;
     }
   }
 

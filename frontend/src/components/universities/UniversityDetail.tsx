@@ -297,12 +297,12 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 									{detailCopy.forum.intro}
 								</p>
 							</div>
-							<a
-								href="/login"
+							<Link
+								to="/login"
 								className="inline-flex min-h-11 items-center justify-center rounded-[6px_18px] bg-btn-primary-bg px-5 font-sans text-base font-bold text-btn-primary-text border-2 border-btn-primary-border shadow-sm transition-transform hover:scale-101 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text self-start lg:self-auto"
 							>
 								{detailCopy.forum.signIn}
-							</a>
+							</Link>
 						</div>
 
 						{/* Threads */}

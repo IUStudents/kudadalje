@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { getPopularSection } from "../../data/popularPrograms";
 import type { Locale } from "../../lib/i18n";
 import ProgramCard from "../programs/ProgramCard";
@@ -27,13 +28,13 @@ export default function PopularPrograms({
 				<SectionHeading className="lg:text-3xl font-semibold">
 					{section.title}
 				</SectionHeading>
-				<a
-					href={section.seeAllHref}
+				<Link
+					to={section.seeAllHref}
 					className="hidden items-center gap-2 font-sans text-[15px] leading-normal font-bold text-text hover:underline decoration-1 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text lg:inline-flex"
 				>
 					{section.seeAll}
 					<Icon name="arrow-right" className="size-4.5" />
-				</a>
+				</Link>
 			</div>
 
 			<div className="hidden lg:mt-6 lg:grid lg:gap-3 lg:grid-cols-5">

@@ -68,12 +68,12 @@ export default function Header({
 					<ul className="flex items-center gap-2.5">
 						{nav.map((link) => (
 							<li key={link.href}>
-								<a
-									href={link.href}
+								<Link
+									to={link.href}
 									className="flex h-11 items-center rounded-lg px-3 font-sans text-[15px] leading-normal font-bold text-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 								>
 									{link.label}
-								</a>
+								</Link>
 							</li>
 						))}
 					</ul>

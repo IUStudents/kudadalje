@@ -36,15 +36,9 @@ function FooterColumn({
 			<ul className="flex flex-col">
 				{links.map(({ href, label }) => (
 					<li key={href + label}>
-						{href === "/about" || href === "/contact" ? (
-							<Link to={href} className={footerLinkStyle}>
-								{label}
-							</Link>
-						) : (
-							<a href={href} className={footerLinkStyle}>
-								{label}
-							</a>
-						)}
+						<Link to={href} className={footerLinkStyle}>
+							{label}
+						</Link>
 					</li>
 				))}
 			</ul>
@@ -98,9 +92,9 @@ export default function Footer({ locale = "en" }: FooterProps) {
 										{link.label}
 									</button>
 								) : (
-									<a href={link.href} className={legalStyle}>
+									<Link to={link.href} className={legalStyle}>
 										{link.label}
-									</a>
+									</Link>
 								)}
 							</li>
 						))}
