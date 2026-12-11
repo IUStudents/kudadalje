@@ -71,7 +71,7 @@ function Contact() {
 			<Header locale={locale} />
 			<section
 				aria-labelledby="contact-title"
-				className="flex min-h-dvh flex-col justify-center pt-16 lg:pt-18"
+				className="academic-pattern-page flex min-h-dvh flex-col justify-center pt-16 lg:pt-18"
 			>
 				<Container className="grid w-full gap-7.5 py-8.5 text-center lg:grid-cols-[1fr_45.333%] lg:items-start lg:gap-12 lg:py-13 lg:text-left">
 					<div className="lg:pt-14.75">

@@ -26,7 +26,10 @@ function About() {
 	return (
 		<BaseLayout>
 			<Header locale={locale} />
-			<section aria-labelledby="about-title" className="lg:px-5">
+			<section
+				aria-labelledby="about-title"
+				className="academic-pattern-page lg:px-5"
+			>
 				<Container className="flex min-h-dvh flex-col items-center justify-center gap-7.25 pt-16 pb-8.5 text-center lg:grid lg:grid-cols-[7fr_5fr] lg:items-center lg:gap-12 lg:px-0 lg:pt-18 lg:pb-8.5 lg:text-left">
 					<div className="lg:pt-0">
 						<h1

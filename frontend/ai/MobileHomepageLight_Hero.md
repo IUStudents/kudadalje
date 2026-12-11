@@ -3,15 +3,15 @@
 > Historical homepage reference. These notes describe an earlier design or implementation. For current routes, stack, typography and checks, use the [frontend blueprint](blueprint.md) and [frontend agent guide](../AGENTS.md).
 
 > **For Fable:** Read this whole file first, plus `.ai/AGENTS.md`. The Q&A phase is COMPLETE — all Q1–Q10 answers from the user are recorded in §6. Do NOT ask them again. If §2–§8 conflicts with `.ai/AGENTS.md`, `.ai/MobileHomepageLight_Header.md`, `Install.md`, or existing code, stop and ask the user; do not silently diverge.
-> **Stack:** Astro + React islands (`.tsx`) + TailwindCSS v4 (Vite plugin, `@theme` in CSS, NO `tailwind.config.js`) + TypeScript strict, all under the existing `frontend/` workspace.
+> **Stack:** TanStack Start, React, strict TypeScript, and Tailwind CSS v4 in `frontend/`.
 > **Source of truth:** Figma SVG export from the user (`90:1067`, `390 × 534`) and light-mode PNG at `figma/Hero.png`.
-> **Hard rule from `.ai/AGENTS.md`:** NEVER hardcode user-facing strings in `.astro`/`.tsx`. All hero copy goes into i18n JSON keys in BOTH `content/i18n/en.json` and `content/i18n/bs.json`. Do not commit or push.
+> **Frontend convention:** Keep hero copy in both locale dictionaries. See the [frontend guide](../AGENTS.md).
 
 ---
 
 ## 1. What this is
 
-One mobile-first hero section for **kudadalje**, rendered in `frontend/src/pages/index.astro` immediately below the already-built fixed light header (`frontend/src/components/header/Header.tsx`). Top to bottom:
+The original mobile-first hero design for **kudadalje**. The [homepage route](../src/routes/index.tsx) renders [Hero](../src/components/home/Hero.tsx) below the fixed header. The design shows these elements in order.
 
 1. H1 serif headline in ink: `Where to study in Sarajevo, compared clearly.`
 2. One burgundy body paragraph: `Side-by-side tuition, pros and cons for the same program at public and private universities — plus answers from verified students.`
@@ -29,7 +29,7 @@ No hero image, illustration, logo cloud, stats, cards, background pattern, quiz 
 ### 2.1 Canvas, gutters, responsive
 - Figma frame: `390 × 534`, content gutter `20px` left/right, all full-width elements `x=20, width=350`
 - Figma frame drop shadow (`filter0_d`) is a presentation shadow — **do not** reproduce on the page
-- `frontend/src/components/header/Header.tsx` is `fixed`, `h-16` (64px), `max-w-[1440px]`, `px-5`, `border-b-2 border-text`; `index.astro` already has `<main class="pt-16">` to offset it
+- The [homepage route](../src/routes/index.tsx) offsets the fixed header with `pt-16 lg:pt-18` on its main element.
 - **Q8:** Above mobile, max content width is `1440px` (same as header). Do NOT keep the 350px column at desktop. Use `mx-auto w-full max-w-[1440px] px-5` for the section container. The 350px figure only describes the 390px mobile viewport; at wider widths text/controls may widen within the 1440px cap — use a readable measure (`max-w-prose` or `~65ch`) for paragraphs if QA shows uncomfortably long lines, but do not create a separate desktop layout.
 - **Mobile-first 360px (AGENTS.md §1):** all elements must render cleanly at 360px with ≥44px tap targets. All three controls are 52px tall.
 
@@ -65,7 +65,7 @@ Use Tailwind spacing classes; arbitrary `mt-[Npx]` only where the default scale 
 
 ### 2.5 Typography — Q6 confirmed
 - `--font-display: Fraunces` (already in global.css) for H1; `--font-sans: Roboto` (already in global.css) for everything else.
-- **Q6:** Google Fonts link in `frontend/src/layouts/BaseLayout.astro` is already present — REUSE it. It currently loads `Fraunces:opsz,wght,SOFT,WONK@9..144,600,0,1` and `Roboto:wght@400` only. Hero CTAs need semibold/bold Roboto — extend the existing link (e.g. add weight 500 and 700 to the Roboto family in the SAME URL) or report a visible mismatch; do NOT add a second stylesheet or `@fontsource` packages.
+- **Q6:** The historical design used Fraunces and Roboto. The [root document](../src/routes/__root.tsx) now loads Crimson Text and Roboto, and `global.css` defines the font tokens.
 - H1: Fraunces, ink, ≈30–34px, line-height ≈1.15–1.25, normal tracking
 - Body: Roboto, muted, ≈14–15px, line-height ≈1.55
 - Search placeholder: Roboto, muted, ≈15px
@@ -87,7 +87,7 @@ Bosnian (`bs`) translations for all five keys MUST be added by Fable. If unsure 
 - No other icons appear in the design.
 
 ### 2.8 Behaviour — Q3/Q4 confirmed
-- Search is **visual-only**: render a disabled-submit `<form role="search">` or a non-submitting input with `type="search"`; no autocomplete, no routing, no results. Keep `SearchPill.tsx` as a React island ONLY if an interactive focus state/spellcheck behaviour is needed; otherwise a static `.astro` markup is preferable to reduce hydration. Decide in Task 1.4 with the user's Q7 answer.
+- Search is **visual-only**. The existing React `SearchPill.tsx` renders the search field.
 - Both CTA `href`s are relative placeholders (e.g. `/quiz`, `/compare` OR `#` — choose consistent relative paths and report them in the final summary; user said "relative URL, keep as placeholder").
 
 ---
@@ -95,8 +95,8 @@ Bosnian (`bs`) translations for all five keys MUST be added by Fable. If unsure 
 ## 3. Task breakdown
 
 ### Task 1 — Audit before touching code
-- [ ] 1.1 Read `.ai/AGENTS.md`, `.ai/MobileHomepageLight_Header.md`, `Install.md`, `frontend/package.json`, `frontend/astro.config.mjs`, `frontend/tsconfig.json`, `frontend/src/styles/global.css`, `frontend/src/layouts/BaseLayout.astro`, `frontend/src/pages/index.astro`, `frontend/src/components/header/Header.tsx`, `frontend/src/components/ui/IconButton.tsx`, and one icon file (`frontend/src/components/icons/IconSun.tsx`)
-- [ ] 1.2 Confirm reused items: `BaseLayout` (fonts, `lang="en"`, css import), header (fixed h-16, max-w-1440), existing theme tokens, `IconButton` pattern, `main.pt-16`. Report gaps instead of duplicating
+- [ ] 1.1 See the [frontend guide](../AGENTS.md) and [setup guide](Install.md). Review the existing homepage route, root document, header, theme tokens, and shared UI components.
+- [ ] 1.2 Review the root document for fonts, document language and CSS, and the homepage route for the header and its offset.
 - [ ] 1.3 Confirm no `lucide-react`/`react-icons` installed — ask the user for the Q7 icon package choice, and whether BS translations are available now
 - [ ] 1.4 Ask ONLY any new questions discovered from the audit; Q1–Q10 are already answered, do not re-ask
 
@@ -111,34 +111,34 @@ Bosnian (`bs`) translations for all five keys MUST be added by Fable. If unsure 
 **Files:** `content/i18n/en.json`, `content/i18n/bs.json` (create dirs if absent; confirm location with user if a different i18n path already exists), `frontend/src/data/hero.ts` (typed keys only)
 - [ ] 3.1 Add keys: `hero.title`, `hero.body`, `hero.searchPlaceholder`, `hero.primaryCta`, `hero.secondaryCta` to BOTH JSON files
 - [ ] 3.2 `frontend/src/data/hero.ts` exports a typed `heroKeys` object (string literals of the keys) — NO user-facing text in TS/TSX
-- [ ] 3.3 Choose a translation lookup pattern consistent with the project (ask if none exists). In an Astro component, import the correct JSON and pass translated strings as props to React islands; do not fetch at runtime
+- [ ] 3.3 Use `getTranslations(locale)` in the hero to read localized copy from the shared i18n helper.
 - [ ] 3.4 Hrefs (`/quiz`, `/compare` or similar relative placeholders) live in `hero.ts` as a `heroHrefs` object, not in i18n (not user-facing text)
 
 ### Task 4 — Reusable UI elements
 **Folder:** `frontend/src/components/ui/`
 - [ ] 4.1 `Button.tsx` — follow `IconButton.tsx` conventions (type alias props, `className = ''`, `cursor-pointer`, focus ring, `transition-*`). Props: `variant: 'primary-dark' | 'sage'`, `href: string`, `children: ReactNode`, `className?: string`. Variants encode §2.2/§2.4: `h-[52px]`, `rounded-xl`, `w-full`, centred Roboto medium/semibold label. Render `<a href>`, not `<button>`
-- [ ] 4.2 `SearchPill.tsx` (React or Astro per Task 1.4): `bg-surface border-[1.5px] border-muted rounded-[18px] shadow-[inset_0_4px_8px_rgba(0,0,0,0.20)]`, icon from Task 1.4 on the left (`size-6 text-muted`), `<input type="search">` with placeholder from i18n, `aria-label` from i18n (`hero.searchPlaceholder` is acceptable as the label), `role="search"` on form, `onSubmit` prevented / `button type="button"` only — visual-only per Q3
+- [ ] 4.2 Use the existing React [SearchPill](../src/components/ui/SearchPill.tsx) with a localized placeholder. See section 2.4 for the original visual treatment.
 - [ ] 4.3 Container: reuse the header's inline pattern `mx-auto w-full max-w-[1440px] px-5`; do not create a separate Container component unless the user asks
 - [ ] 4.4 Icons: follow Q7 answer — installed library glyph OR new `frontend/src/components/icons/IconSearch.tsx` following existing custom icon style. Never hand-copy Figma `<path>` blobs
 
 ### Task 5 — Layout / page background
-**File:** `frontend/src/layouts/BaseLayout.astro` (extend only if needed)
+**File:** [Root document](../src/routes/__root.tsx)
 - [ ] 5.1 `lang="en"` (Q10) already present — keep it
-- [ ] 5.2 Add `<meta name="description" content="…">` only from user-provided text; Q10 gave only the title `KudaDalje.info`, which `index.astro` should set via `<BaseLayout title="KudaDalje.info">`. If no description was provided, omit the tag and report it
-- [ ] 5.3 Extend the Google Fonts URL for Roboto weights needed by CTAs (§2.5); do not duplicate the link
+- [ ] 5.2 Declare page metadata in `Route.head` in the homepage route.
+- [ ] 5.3 The root document loads the shared Roboto font.
 - [ ] 5.4 Body background already `var(--color-bg)` = `#fffaF0` (Q2) — no change needed
 
 ### Task 6 — Hero section component
-**File:** `frontend/src/components/home/MobileHomepageLightHero.astro`
-- [ ] 6.1 Astro component importing i18n JSON for `en` (default), typed `heroKeys`/`heroHrefs` from `frontend/src/data/hero.ts`, `Button`, `SearchPill`; if i18n runtime selection exists, accept `lang` prop — do not hardcode both languages into the component
+**File:** [Hero](../src/components/home/Hero.tsx)
+- [ ] 6.1 The responsive React hero reads copy through `getTranslations(locale)` and uses the existing `SearchPill`, `Button`, and CTA destinations from `src/data/hero.ts`.
 - [ ] 6.2 Structure: `<section aria-labelledby="hero-heading">` → full-bleed content container → `<h1 id="hero-heading" class="font-display ...">` → `<p class="text-muted ...">` → `SearchPill` → `Button` stack → bottom rule. The bottom rule must be a full-bleed `<div class="h-[2px] w-full bg-text">` OUTSIDE the `px-5` container (or an `hr` with `border-0`)
 - [ ] 6.3 Spacing per §2.3; text wraps naturally at 360/390/430px; no fixed section height
 - [ ] 6.4 Exactly one `<h1>` on the page (Q5) — Header has none
 
 ### Task 7 — Page assembly
-**File:** `frontend/src/pages/index.astro` (extend, do not replace)
-- [ ] 7.1 Compose: `BaseLayout` → `Header client:load` (existing) → `<main class="pt-16">` → `MobileHomepageLightHero`. Nothing else from this spec
-- [ ] 7.2 `title="KudaDalje.info"` (Q10)
+**File:** [Homepage route](../src/routes/index.tsx)
+- [ ] 7.1 The homepage route composes `BaseLayout`, `Header`, its main section with `Hero`, and `Footer`.
+- [ ] 7.2 Use the homepage route metadata for the document title.
 
 ### Task 8 — Accessibility, responsive & QA (AGENTS.md §1)
 - [ ] 8.1 Contrast report with actual ratios: `--color-alt` on `--color-muted`, `--color-text` on `--color-sage`, `--color-muted` on `--color-bg`. Flag failures; do not silently change approved colours
@@ -164,10 +164,10 @@ frontend/src/data/hero.ts                     (Task 3 — typed keys/hrefs only)
 frontend/src/components/ui/Button.tsx         (Task 4.1)
 frontend/src/components/ui/SearchPill.tsx     (Task 4.2)
 frontend/src/components/icons/IconSearch.tsx  (Task 4.4, only if custom-route Q7)
-frontend/src/components/home/MobileHomepageLightHero.astro (Task 6)
+frontend/src/components/home/Hero.tsx         (hero)
 frontend/src/styles/global.css                (extend — Task 2)
-frontend/src/layouts/BaseLayout.astro         (extend — Task 5)
-frontend/src/pages/index.astro                (compose — Task 7)
+frontend/src/routes/__root.tsx                (HTML document and fonts)
+frontend/src/routes/index.tsx                 (homepage composition)
 .ai/AGENTS.md                                 (Dev 1 row + log only — Task 9)
 ```
 
@@ -176,7 +176,7 @@ Note: the workspace currently has `frontend/` (lowercase). The user wrote "Front
 ---
 
 ## 5. Out of scope — do NOT build from this file
-Search results/autocomplete, quiz flow, compare page, routing beyond placeholder CTAs, analytics, Fastify API calls (Fastify is a separate server; never import into Astro), dark mode (empty `:root.dark` stays untouched), desktop/tablet-specific layout, sections below the hero, optional modules, DB work.
+Search results/autocomplete, quiz flow, compare page, routing beyond placeholder CTAs, analytics, backend API calls, dark mode, desktop/tablet-specific layout, sections below the hero, optional modules, and database work were outside the original design brief.
 
 ---
 
@@ -187,7 +187,7 @@ Search results/autocomplete, quiz flow, compare page, routing beyond placeholder
 - **Q3 — Search:** Placeholder/visual only. No submit behaviour, no autocomplete.
 - **Q4 — CTAs:** Relative URLs, placeholders. Choose consistent relative paths and report them.
 - **Q5 — H1:** Yes, this is the page's only `<h1>`; H1 is paragraph 1 (`Where to study…`).
-- **Q6 — Fonts:** Roboto via the EXISTING Google Fonts link in `BaseLayout.astro`; keep Fraunces display. No `@fontsource` packages.
+- **Q6 — Fonts:** The original brief reused the Google Fonts link for Roboto and kept Fraunces for display. The current font links are in `src/routes/__root.tsx`.
 - **Q7 — Search icon:** "Existing" — but no icon library is installed. Ask which package to install or whether to follow the custom `frontend/src/components/icons/` pattern (Task 1.3).
 - **Q8 — Wider screens:** Max content width `1440px`.
 - **Q9 — Existing code:** `src/` does not exist at root; the real code is `frontend/src/`. Header HAS been built — reuse it. Project AGENTS.md is the source of truth.

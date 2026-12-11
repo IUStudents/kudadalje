@@ -55,60 +55,13 @@ Use only the values below. If a value is missing from Figma, ask in section 9 in
 
 ## 2. Tech stack
 
-- Astro, latest stable, with TypeScript strict
-- React for interactive header parts, via @astrojs/react, as Astro islands
-- Tailwind CSS v4, via @tailwindcss/vite. Do NOT install Tailwind v3, PostCSS config, or tailwind.config.js. Tailwind v4 uses CSS-first config with @theme.
-- Fonts: Fraunces and DM Sans. Load them as in Q7 — do not assume Google Fonts CDN until the user confirms.
-- Fastify: install it as in Install.md, but it is NOT used by this header. The header is static plus client-side theme state. Do not add an API call for the header.
-- Follow Install.md in the project root for every npm command. The user runs those manually on Ubuntu.
+The frontend uses React, strict TypeScript, TanStack Start for SSR, TanStack Router for file routes, and Tailwind CSS v4. [Vite configuration](../vite.config.ts) registers the Start, React, and Tailwind plugins. See the [frontend setup guide](Install.md) for local setup.
 
-## 3. Directory tree — create exactly this
+## 3. Current file map
 
-Fable must create the tree below before writing component code. Create missing parent folders first. Do not put header code in src/pages/index.astro directly, and do not put icons in src/pages.
-
-```
-kudadalje/
-  .ai/
-    MobileHomepageLight_Header.md
-  Install.md
-  package.json
-  astro.config.mjs
-  tsconfig.json
-  public/
-    icons/
-      moon.svg
-      menu.svg
-      user.svg
-  src/
-    styles/
-      global.css
-    layouts/
-      BaseLayout.astro
-    components/
-      header/
-        Header.tsx
-        Logo.tsx
-        ThemeSwitcher.tsx
-        MenuButton.tsx
-        AccountButton.tsx
-      ui/
-        IconButton.tsx
-      icons/
-        IconMoon.tsx
-        IconMenu.tsx
-        IconUser.tsx
-    pages/
-      index.astro
-  server/
-    index.mjs
-```
-
-Notes on the tree:
-- src/components/header/Header.tsx is the composition root for the header.
-- src/components/ui/IconButton.tsx is the reusable 44 x 44 px, radius 12 px button. ThemeSwitcher, MenuButton and AccountButton must all use it, with a variant prop, not duplicate button styles.
-- src/components/icons/ holds one React component per SVG. Each takes className only, no hardcoded size or colour, so IconButton controls size and colour.
-- public/icons/ holds the downloaded SVG files from section 6. src/components/icons/ must import or inline those SVGs, never a Figma URL.
-- server/index.mjs is the Fastify entry point. Create an empty placeholder with a health route only. Do not wire the header to it.
+- [Header](../src/components/header/Header.tsx) composes the [logo](../src/components/header/Logo.tsx), [menu](../src/components/header/MenuButton.tsx), and theme control.
+- [IconButton](../src/components/ui/IconButton.tsx) provides the shared button styles. [Icon](../src/components/ui/Icon.tsx) renders symbols from the [SVG sprite](../public/assets/icons/sprite.svg).
+- The [homepage route](../src/routes/index.tsx) renders the header once. The [root document](../src/routes/__root.tsx) loads fonts and the global stylesheet.
 
 ## 4. Reusable components and props
 
@@ -133,11 +86,11 @@ Notes on the tree:
 - Hover: underline none, opacity 90 percent. Focus-visible outline as in IconButton.
 - Do not split the logo into two separate links.
 
-### 4.4 ThemeSwitcher — src/components/header/ThemeSwitcher.tsx
+### 4.4 Theme control — src/components/header/Header.tsx
 - Uses IconButton variant plain, aria-label Toggle theme, IconMoon inside
 - Behaviour in this task: toggle a dark class on document.documentElement and persist the choice in localStorage under key kudadalje-theme, values light or dark. Default light.
 - Figma shows only the moon icon in light mode. There is no sun icon in this node. Do not invent a sun SVG. Use the answer to Q2 for the dark-mode icon, or reuse the moon icon rotated only if the user approves it.
-- Must be a React island, client load, because it needs browser state. Do not make the whole page a React island.
+- The header uses the shared `useTheme()` hook, which reads the browser preference after hydration.
 
 ### 4.5 MenuButton — src/components/header/MenuButton.tsx
 - Uses IconButton variant alt, aria-label Open menu, IconMenu inside
@@ -151,21 +104,21 @@ Notes on the tree:
 ### 4.7 Header — src/components/header/Header.tsx
 - Props: onMenuClick optional, className optional
 - Root: header element, sticky only if Q4 says sticky, otherwise static. Background --color-bg, border-b 2 px solid --color-text, shadow as in 1.1, px 20 px, height 64 px, flex, items-centre, justify-between, width 100 percent
-- Left: Logo. Right: div flex row gap 8 px with ThemeSwitcher then MenuButton. Order matters: theme first, menu second, as in Figma.
+- Left: Logo. Right: div flex row gap 8 px with the theme control then MenuButton, as in Figma.
 - No search box, no nav links, no CTA in this header. Do not add them.
 
 ### 4.8 Layout and page wiring
 - src/styles/global.css: import tailwindcss first, then @theme tokens for colours and fonts, then base body styles: background --color-bg, colour --color-text, font-sans DM Sans, antialiased. Define --font-display Fraunces, serif and --font-sans DM Sans, sans-serif.
-- astro.config.mjs: Astro with react integration and tailwindcss via Vite plugin. No other integrations in this task.
-- src/layouts/BaseLayout.astro: html head with title KudaDalje.info, meta viewport, font links from Q7, link to global.css, body with slot. Import Header from src/components/header/Header.tsx with client load directive.
-- src/pages/index.astro: use BaseLayout, render Header once at the top, then a clearly marked placeholder main section for the rest of the homepage. Do not build that main section here.
+- The existing Vite configuration registers the TanStack Start, React, and Tailwind plugins.
+- `src/routes/__root.tsx` owns the HTML document, viewport metadata, font links, global CSS import, and theme bootstrap. Route metadata is declared through `Route.head`.
+- `src/routes/index.tsx` composes `BaseLayout`, `Header`, the homepage sections, and `Footer`.
 
 ## 5. Tasks and subtasks
 
 ### Task 0 — Setup and verification
-- 0.1 Confirm Install.md steps were run by the user and package.json contains astro, @astrojs/react, react, react-dom, tailwindcss, @tailwindcss/vite, fastify. If a package is missing, stop and tell the user which command from Install.md to run. Do not run npm install yourself.
-- 0.2 Create the directory tree in section 3.
-- 0.3 Create astro.config.mjs with react and tailwindcss Vite plugin. Create src/styles/global.css with the Tailwind v4 import and @theme tokens.
+- 0.1 Follow the [frontend setup guide](Install.md) to install from the existing lockfiles.
+- 0.2 Locate the existing header and shared UI files listed in section 3.
+- 0.3 Use the existing Vite configuration and the Tailwind theme tokens in `src/styles/global.css`.
 - Acceptance: npm run dev starts, no config error.
 
 ### Task 1 — Design tokens and fonts
@@ -190,23 +143,23 @@ Notes on the tree:
 - 4.2 Check baseline alignment: .info sits on the same baseline as KudaDalje, gap 2 px, no wrap at 390 px.
 - Acceptance: logo measures about 141 x 27 px in the browser at 390 px viewport.
 
-### Task 5 — ThemeSwitcher and MenuButton
-- 5.1 Create ThemeSwitcher.tsx as in 4.4, client-side only.
+### Task 5 — Theme control and MenuButton
+- 5.1 Use the theme control in `Header.tsx` and the hook in `src/lib/theme.ts`.
 - 5.2 Create MenuButton.tsx as in 4.5, with onMenuClick prop only.
 - 5.3 Create AccountButton.tsx as in 4.6, but do not render it.
 - Acceptance: theme button toggles the html class and localStorage, menu button calls its prop, account button is not visible.
 
 ### Task 6 — Header assembly and page integration
-- 6.1 Create Header.tsx as in 4.7, using Logo, ThemeSwitcher, MenuButton and IconButton only.
-- 6.2 Wire Header into BaseLayout.astro with client load, and render it in src/pages/index.astro.
+- 6.1 Create Header.tsx as in 4.7, using Logo, the theme control, MenuButton and IconButton.
+- 6.2 Render the header once in `src/routes/index.tsx`. The main content clears the fixed header.
 - 6.3 Set header height 64 px, padding 20 px, border and shadow exactly as in 1.1.
 - Acceptance: header is 64 px high, full width, logo left, two buttons right, gap 8 px between buttons.
 
 ### Task 7 — Responsive and visual QA
 - 7.1 Test at 390 px width first, then 360 px and 768 px. Header must not overflow, logo must not wrap, buttons must stay 44 px.
-- 7.2 Compare a screenshot of localhost:4321 at 390 px with image 1 and the Figma export in section 6. List every pixel difference over 2 px and fix it.
+- 7.2 Compare the homepage at the local URL printed by Vite at 390 px with image 1 and the Figma export in section 6. List every pixel difference over 2 px and fix it.
 - 7.3 Keyboard test: Tab reaches logo, theme button, menu button in that order. Enter and Space activate buttons. Screen reader announces the aria-labels.
-- 7.4 Run the Astro build. Fix TypeScript and Tailwind errors. Do not ship with build warnings about the header.
+- 7.4 Run the checks in the [frontend guide](../AGENTS.md).
 - Acceptance: build passes, 390 px screenshot matches Figma, no console errors on load or on theme toggle.
 
 ## 6. Assets — download first, never hotlink
@@ -258,9 +211,9 @@ Fable: ask all of these in one message and wait for answers. Do not start Task 1
 - Q4 Header position: static, sticky top, or fixed top? If sticky or fixed, what is the z-index and does the page content need top padding? Default: static, as in Figma.
 - Q5 Account: the Account button is hidden in Figma node 90:1063. Should it appear when a user is logged in, always, or never in this task? If it appears, where does it link? Default: never in this task, component built but not rendered.
 - Q6 Breakpoints: Figma is 390 px mobile only. What should the header do above 390 px — same layout stretched, max-width container, different desktop header? What max width? Default: same layout, full width, no max-width.
-- Q7 Fonts: how should Fraunces and DM Sans load? Options: Google Fonts link in BaseLayout, npm fontsource packages, local files in public/fonts. Default: Google Fonts link, with system fallbacks.
+- Q7 Fonts: how should Fraunces and DM Sans load? Options: Google Fonts link in the root document, npm fontsource packages, local files in public/fonts. Default: Google Fonts link, with system fallbacks.
 - Q8 Fastify: is Fastify needed for this header at all? If yes, which endpoint does the header call, and what data does it return? Default: no endpoint, header is static.
-- Q9 Project start: the folder currently has no package.json. Should Fable scaffold a new Astro project in place, or should the user run the Install.md commands first and Fable only adds files after that? Default: user runs Install.md first.
+- Q9 Project start: The existing TanStack Start app is under `frontend/`. Local setup is documented in [Install.md](Install.md).
 - Q10 Language and title: page title and html lang — KudaDalje.info, lang bs, hr, sr, or en? Default: title KudaDalje.info, lang en, unless the user says otherwise.
 
 How the user should answer: copy Q1 to Q10, write one short answer per line, for example Q1 drawer, Q2 whole site, Q3 slash. If anything above is wrong — colour, size, font, button order — say so in the same reply and Fable must fix section 1 before coding.

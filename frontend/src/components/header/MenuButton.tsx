@@ -100,7 +100,7 @@ export default function MenuButton({
 				className="visible fixed inset-x-0 top-0 bottom-auto m-0 max-h-dvh w-full max-w-none overflow-y-auto overscroll-contain bg-transparent text-text backdrop:bg-menu-backdrop backdrop:backdrop-blur-lg"
 			>
 				<div className="flex h-16 items-center justify-between px-5">
-					<Logo href="/" />
+					<Logo onClick={closeForLink} />
 					<Icon
 						name="close"
 						className="size-7 cursor-pointer"

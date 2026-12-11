@@ -64,7 +64,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 			<Header locale={defaultLocale} />
 			<section
 				aria-labelledby="auth-title"
-				className="flex min-h-dvh flex-col justify-center pt-16 lg:px-5 lg:pt-18"
+				className="academic-pattern-page flex min-h-dvh flex-col justify-center pt-16 lg:px-5 lg:pt-18"
 			>
 				<Container
 					data-layout={mode}

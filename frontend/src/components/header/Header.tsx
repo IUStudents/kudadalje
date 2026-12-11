@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import {
 	authHrefs,
 	getHeaderActions,
@@ -61,7 +62,7 @@ export default function Header({
 			className={`has-[dialog[open]]:[&>div]:invisible fixed inset-x-0 top-0 z-50 w-full border-text/50 shadow-section-bottom bg-bg ${className}`}
 		>
 			<Container className="flex h-16 items-center justify-between lg:h-18">
-				<Logo href="/" />
+				<Logo />
 
 				<nav aria-label={t.primaryNavLabel} className="hidden lg:block">
 					<ul className="flex items-center gap-2.5">
@@ -94,18 +95,18 @@ export default function Header({
 
 					{themeButton}
 					<div className="hidden items-center gap-2 lg:flex">
-						<a
-							href={authHrefs.login}
+						<Link
+							to={authHrefs.login}
 							className="flex h-11 items-center justify-center rounded-lg px-4 font-sans text-[15px] leading-normal font-bold text-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 						>
 							{t.login}
-						</a>
-						<a
-							href={authHrefs.signup}
+						</Link>
+						<Link
+							to={authHrefs.signup}
 							className="border-2 border-transparent flex h-11 items-center justify-center rounded-lg bg-alt hover:bg-transparent hover:border-text hover:transition duration-300 ease-in-out px-4 font-sans text-[15px] leading-normal font-bold text-text no-underline transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 						>
 							{t.signup}
-						</a>
+						</Link>
 					</div>
 
 					<MenuButton locale={locale} onMenuClick={onMenuClick} />

@@ -1,9 +1,13 @@
+import { Link } from "@tanstack/react-router";
 import type { NavLink } from "../../data/navigation";
 import type { Locale } from "../../lib/i18n";
 import { getTranslations } from "../../lib/i18n";
 import { useOpenCookiePreferences } from "../cookies/CookiePreferences";
 import Logo from "../header/Logo";
 import Container from "../ui/Container";
+
+const footerLinkStyle =
+	"inline-flex min-h-11 min-w-11 items-center font-sans text-[15px] leading-normal font-bold text-on-inverse no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:font-normal lg:text-footer-text";
 
 const legalStyle =
 	"inline-flex min-h-11 min-w-11 items-center font-sans text-[10px] leading-normal text-footer-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:text-[13px] cursor-pointer";
@@ -30,14 +34,17 @@ function FooterColumn({
 				{title}
 			</h2>
 			<ul className="flex flex-col">
-				{links.map((link) => (
-					<li key={link.href + link.label}>
-						<a
-							href={link.href}
-							className="inline-flex min-h-11 min-w-11 items-center font-sans text-[15px] leading-normal font-bold text-on-inverse no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-inverse lg:font-normal lg:text-footer-text"
-						>
-							{link.label}
-						</a>
+				{links.map(({ href, label }) => (
+					<li key={href + label}>
+						{href === "/about" || href === "/contact" ? (
+							<Link to={href} className={footerLinkStyle}>
+								{label}
+							</Link>
+						) : (
+							<a href={href} className={footerLinkStyle}>
+								{label}
+							</a>
+						)}
 					</li>
 				))}
 			</ul>
@@ -54,7 +61,7 @@ export default function Footer({ locale = "en" }: FooterProps) {
 			<Container className="flex flex-col gap-8 lg:pt-6 lg:pb-0">
 				<div className="flex flex-col gap-8 lg:flex-row lg:justify-between">
 					<div className="flex max-w-90 flex-col gap-3">
-						<Logo href="/" tone="inverted" />
+						<Logo tone="inverted" />
 						<p className="font-sans text-[15px] leading-normal text-on-inverse-muted">
 							{t.tagline}
 						</p>

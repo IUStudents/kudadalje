@@ -5,6 +5,8 @@ import Button from "../ui/Button";
 import Container from "../ui/Container";
 import SearchPill from "../ui/SearchPill";
 
+import HeroPattern from "./HeroPattern";
+
 type HeroProps = {
 	locale?: Locale;
 };
@@ -17,7 +19,8 @@ export default function Hero({ locale = "en" }: HeroProps) {
 	const t = getTranslations(locale).home.hero;
 
 	return (
-		<section aria-labelledby="hero-heading" className="bg-bg">
+		<section aria-labelledby="hero-heading" className="relative isolate bg-bg">
+			<HeroPattern />
 			<Container className="pt-11 pb-8 lg:grid lg:grid-cols-2 h-dvh lg:items-center lg:gap-16 lg:pt-18 lg:pb-18">
 				<div>
 					<h1
