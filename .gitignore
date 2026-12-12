@@ -159,3 +159,4 @@ keys/
 # macOS Finder metadata
 .DS_Store
 .junie/
+backend/src/generated/

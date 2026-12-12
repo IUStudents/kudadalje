@@ -1,0 +1,91 @@
+import { z } from "zod";
+import {
+	localeSchema,
+	pageParamsSchema,
+	slugSchema,
+	uuidSchema,
+} from "./common.js";
+
+export const universitySummarySchema = z.object({
+	id: uuidSchema,
+	code: z.string(),
+	slug: slugSchema,
+	name: z.string(),
+	sector: z.enum(["public", "private"]),
+	status: z.enum(["draft", "published", "archived"]),
+	address: z.string(),
+	websiteUrl: z.string().nullable(),
+	logoUrl: z.string().nullable(),
+});
+
+export type UniversitySummary = z.infer<typeof universitySummarySchema>;
+
+export const facultySummarySchema = z.object({
+	id: uuidSchema,
+	slug: slugSchema,
+	name: z.string(),
+	status: z.enum(["draft", "published", "archived"]),
+});
+
+export type FacultySummary = z.infer<typeof facultySummarySchema>;
+
+export const programSummarySchema = z.object({
+	id: uuidSchema,
+	slug: slugSchema,
+	name: z.string(),
+	level: z.enum(["bachelor", "master", "doctorate", "integrated"]),
+	ects: z.number().int().nullable(),
+	teachingLanguage: z.enum(["bs", "en"]),
+	status: z.enum(["draft", "published", "archived"]),
+});
+
+export type ProgramSummary = z.infer<typeof programSummarySchema>;
+
+export const universityDetailSchema = universitySummarySchema.extend({
+	latitude: z.number(),
+	longitude: z.number(),
+	faculties: z.array(facultySummarySchema),
+});
+
+export type UniversityDetail = z.infer<typeof universityDetailSchema>;
+
+export const universityListQuerySchema = pageParamsSchema.extend({
+	search: z.string().min(1).max(120).optional(),
+	sector: z.enum(["public", "private"]).optional(),
+});
+
+export type UniversityListQuery = z.infer<typeof universityListQuerySchema>;
+
+export const universityBySlugParamsSchema = z.object({
+	slug: slugSchema,
+});
+
+export type UniversityBySlugParams = z.infer<
+	typeof universityBySlugParamsSchema
+>;
+
+export const programListQuerySchema = pageParamsSchema.extend({
+	search: z.string().min(1).max(120).optional(),
+	universitySlug: slugSchema.optional(),
+	level: z.enum(["bachelor", "master", "doctorate", "integrated"]).optional(),
+	language: localeSchema.optional(),
+});
+
+export type ProgramListQuery = z.infer<typeof programListQuerySchema>;
+
+export const compareQuerySchema = z.object({
+	ids: z.array(uuidSchema).min(2).max(4),
+});
+
+export type CompareQuery = z.infer<typeof compareQuerySchema>;
+
+export const compareItemSchema = programSummarySchema.extend({
+	facultyId: uuidSchema,
+	facultyName: z.string(),
+	universitySlug: slugSchema,
+	durationSemesters: z.number().int().nullable(),
+	hasEntranceExam: z.boolean().nullable(),
+	description: z.string().nullable(),
+});
+
+export type CompareItem = z.infer<typeof compareItemSchema>;

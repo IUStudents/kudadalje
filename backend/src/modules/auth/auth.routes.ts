@@ -1,0 +1,103 @@
+import type { FastifyPluginAsync } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import {
+	authResponseSchema,
+	loginBodySchema,
+	meResponseSchema,
+	registerBodySchema,
+} from "../../contracts/auth.js";
+import { UnauthorizedError } from "../../lib/errors.js";
+import { AuthRepository } from "./auth.repository.js";
+import { AuthService } from "./auth.service.js";
+
+export const authRoutes: FastifyPluginAsync = async (app) => {
+	const typed = app.withTypeProvider<ZodTypeProvider>();
+
+	typed.post(
+		"/auth/register",
+		{
+			schema: {
+				body: registerBodySchema,
+				response: { 201: authResponseSchema },
+			},
+		},
+		async (req, reply) => {
+			const svc = new AuthService(
+				new AuthRepository(req.server.prisma),
+				req.server.sessions,
+			);
+			const result = await svc.register(req.body, {
+				ip: req.ip,
+				...(req.headers["user-agent"] !== undefined
+					? { ua: req.headers["user-agent"] }
+					: {}),
+			});
+			reply.setSessionCookie(result.sessionToken, result.sessionMaxAgeS);
+			return reply.code(201).send({ user: result.user });
+		},
+	);
+
+	typed.post(
+		"/auth/login",
+		{
+			schema: {
+				body: loginBodySchema,
+				response: { 200: authResponseSchema },
+			},
+		},
+		async (req, reply) => {
+			const svc = new AuthService(
+				new AuthRepository(req.server.prisma),
+				req.server.sessions,
+			);
+			const result = await svc.login(req.body, {
+				ip: req.ip,
+				...(req.headers["user-agent"] !== undefined
+					? { ua: req.headers["user-agent"] }
+					: {}),
+			});
+			reply.setSessionCookie(result.sessionToken, result.sessionMaxAgeS);
+			return { user: result.user };
+		},
+	);
+
+	typed.post(
+		"/auth/logout",
+		{
+			schema: { response: { 204: undefined } },
+			preHandler: [app.requireAuth],
+		},
+		async (req, reply) => {
+			const token = req.cookies[req.server.env.SESSION_COOKIE_NAME];
+			if (token) {
+				const svc = new AuthService(
+					new AuthRepository(req.server.prisma),
+					req.server.sessions,
+				);
+				await svc.logout(token);
+			}
+			return reply
+				.code(204)
+				.clearCookie(req.server.env.SESSION_COOKIE_NAME, { path: "/" })
+				.send();
+		},
+	);
+
+	typed.get(
+		"/auth/me",
+		{
+			schema: { response: { 200: meResponseSchema } },
+			preHandler: [app.requireAuth],
+		},
+		async (req) => {
+			const session = req.session;
+			if (!session) throw new UnauthorizedError();
+			const svc = new AuthService(
+				new AuthRepository(req.server.prisma),
+				req.server.sessions,
+			);
+			const user = await svc.me(session.userId);
+			return { user };
+		},
+	);
+};
