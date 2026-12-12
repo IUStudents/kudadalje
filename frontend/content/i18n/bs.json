@@ -48,8 +48,63 @@
 		"unavailable": "Još nisu dostupne",
 		"save": "Sačuvaj izbor"
 	},
+	"profile": {
+		"settings": "Postavke",
+		"activity": "Moja aktivnost",
+		"posts": "Objave",
+		"replies": "Odgovori",
+		"bookmarks": "Sačuvano",
+		"results": "Rezultati kviza",
+		"yourReply": "Vaš odgovor",
+		"oneReply": "1 odgovor",
+		"projects": {
+			"title": "Šta biste željeli napraviti u prvom semestru?",
+			"body": "Naši studenti softverskog inžinjerstva biraju svoj prvi timski projekat. Koji svakodnevni problem na kampusu biste željeli riješiti?",
+			"first": "Mapa slobodnih učionica za učenje uštedjela bi mi mnogo vremena.",
+			"second": "Voljela bih imati raspored koji prikazuje kada polazi sljedeći autobus s kampusa."
+		},
+		"mentoring": {
+			"title": "Priprema za razgovor s mentorom",
+			"body": "Ponesite jedan rad na koji ste ponosni i pripremite pitanje o tome gdje ste zapeli. I mali projekat je dovoljan za koristan razgovor."
+		},
+		"campusReply": "Zamolite da posjetite laboratoriju za prvu godinu i pitajte studente kako dobijaju povratne informacije o svom radu.",
+		"semesterReply": "Svake sedmice pokušajte riješiti mali zadatak iz programiranja. Zapišite šta vam je bilo teško da biste to mogli pitati na prvim vježbama.",
+		"university": "Univerzitet",
+		"faculty": "Fakultet",
+		"program": "Studijski program",
+		"remove": "Ukloni iz sačuvanih",
+		"removed": "Stavka je uklonjena",
+		"undo": "Poništi",
+		"empty": "Još nema sačuvanih stavki.",
+		"latest": "Posljednji rezultat",
+		"review": "Pregledaj",
+		"share": "Podijeli",
+		"retake": "Ponovi kviz",
+		"copied": "Rezultati su kopirani u međuspremnik.",
+		"copyManually": "Kopirajte rezultate ispod da ih podijelite.",
+		"noQuiz": "Završite kviz da biste ovdje vidjeli tri programa koja vam najviše odgovaraju.",
+		"mine": "Moj profil",
+		"public": "Javni profil",
+		"viewPublic": "Pogledaj javni profil",
+		"logOut": "Odjavi se",
+		"guest": "Prijavite se ili otvorite demo profil za pregled.",
+		"roles": {
+			"highSchool": "Srednjoškolac/ka",
+			"university": "Student/ica",
+			"alumni": "Alumni",
+			"expert": "Stručnjak/inja iz prakse"
+		},
+		"online": "Pronađite me na internetu",
+		"services": {
+			"website": "Web stranica",
+			"linkedin": "LinkedIn",
+			"github": "GitHub",
+			"scholar": "Akademski profil"
+		}
+	},
 	"auth": {
 		"login": {
+			"demo": "Otvori demo profil",
 			"eyebrow": "Studentska zajednica",
 			"title": "Dobro došli nazad.",
 			"intro": "Jedno mjesto za vaša pitanja o studiju, poređenje programa i rezultate kviza.",

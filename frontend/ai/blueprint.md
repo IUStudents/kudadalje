@@ -11,7 +11,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `frontend/src/routes/` | File routes and the root HTML document |
 | `frontend/src/components/`, `frontend/src/layouts/` | Page components, shared UI and layouts |
 | `frontend/src/styles/global.css` | Theme tokens including display and body fonts |
-| `frontend/src/data/` | Navigation, homepage content and comparison samples |
+| `frontend/src/data/` | Navigation, homepage content and the local university catalog with sample forum threads |
 | `frontend/content/i18n/` | English and Bosnian dictionaries |
 | `frontend/content/quiz/`, `frontend/src/lib/quiz/` | Quiz questions, sample programs and scoring logic |
 
@@ -19,14 +19,20 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 
 | Public route | Behavior in this checkout |
 | --- | --- |
-| `/`, `/about` | Homepage and About page |
-| `/universities`, `/universities/$uni` | Filterable four-university directory and a detail stub that displays the university slug |
-| `/programs`, `/programs/$program` | Filterable four-university directory and a detail stub that displays the program parameter |
+| `/` | Hero, Popular Programs, the linked university card deck (`UniversityRing`), How It Works and Beta Feedback |
+| `/about` | About page |
+| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with faculty selection, program links and sample forum threads |
+| `/programs`, `/programs/$program` | Coming-soon page and a detail stub that displays the program parameter |
 | `/quiz` | Browser-based interest questionnaire with ranked sample programs and session progress |
 | `/contact` | Validates the fields and opens an email draft |
-| `/login`, `/signup` | Account forms with local validation. Session creation requires the planned auth API. |
+| `/login`, `/signup` | Local validation only. Login also has a separate **Open demo profile** action. Signup offers high school and university student roles. |
+| `/dashboard` | Guests see a Login prompt. The demo shows the read-only My profile card and a public preview link. |
+| `/profile/$username` | Public profile card. The only sample username is `lejlabb`. Unknown usernames return 404. |
+| `/survey` | Local preview of the beta feedback form |
 
 Page components compose the header and footer explicitly. Use the [homepage](../src/routes/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
+
+For signed-in navigation, public profiles, the dashboard and settings, read the [dashboard handoff](Dashboard.md) before implementation. It links the Penpot boards and records where the current UI takes precedence. Follow the [university selector](../src/components/universities/UniversityDetail.tsx) for both account pages, with a dropdown below 1024px and tabs from 1024px.
 
 The current default locale is English. Keep both dictionaries in sync. The root document applies the saved theme before first paint, falling back to the system preference. Dark colors are defined under `:root.dark`.
 
@@ -42,8 +48,8 @@ A language switcher and Bosnian default remain product targets. The following ta
 | `/compare` | Compare programs side by side on desktop. On mobile, keep the two-program selector and category tabs and stack values vertically. |
 | `/quiz` | A single questionnaire about interests, subjects, budget and goals. Rank programs using simple answer weights. Show the university and a short reason beside each match. Guests can see results immediately. |
 | `/login`, `/signup` | Sign in, choose a public role. |
-| `/dashboard` | Signed-in landing page with bookmarked programs, saved quiz results and a link to the profile. |
-| `/settings` | User changeable settings page. |
+| `/dashboard` | My profile with owner-only Posts, Replies and Bookmarks. High school students also see their latest quiz results. |
+| `/settings` | Profile, Account, Security and Notifications preferences. |
 | `/survey` | Short anonymous survey for high school students. Ask how easy it was to find a program and how useful the site was (1–5 each). Add optional “What did you like?” and “What didn’t you like?” fields. |
 
 **Forums.** A question starts a thread under its university. Show the author’s display name and role beside each question or answer. One list of replies per question is sufficient for the first release.

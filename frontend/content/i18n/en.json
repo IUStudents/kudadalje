@@ -48,8 +48,63 @@
 		"unavailable": "None available yet",
 		"save": "Save choices"
 	},
+	"profile": {
+		"settings": "Settings",
+		"activity": "My activity",
+		"posts": "Posts",
+		"replies": "Replies",
+		"bookmarks": "Bookmarks",
+		"results": "Quiz results",
+		"yourReply": "Your reply",
+		"oneReply": "1 reply",
+		"projects": {
+			"title": "What would you like to build in your first semester?",
+			"body": "Our software engineering students are choosing their first team project. Which everyday campus problem would you like to solve?",
+			"first": "A live map of free study rooms would save me a lot of time.",
+			"second": "I’d love a timetable that shows when the next campus bus leaves."
+		},
+		"mentoring": {
+			"title": "Preparing for a mentoring session",
+			"body": "Bring one piece of work you’re proud of and one question about where you got stuck. A small project is enough to start a useful conversation."
+		},
+		"campusReply": "Ask to see a first-year lab and talk to the students about how they get feedback on their work.",
+		"semesterReply": "Try a small programming exercise each week. Keep notes on what was difficult so you can ask about it in your first lab.",
+		"university": "University",
+		"faculty": "Faculty",
+		"program": "Program",
+		"remove": "Remove bookmark",
+		"removed": "Bookmark removed",
+		"undo": "Undo",
+		"empty": "No bookmarks yet.",
+		"latest": "Latest result",
+		"review": "Review",
+		"share": "Share",
+		"retake": "Retake",
+		"copied": "Results copied to your clipboard.",
+		"copyManually": "Copy your results below to share them.",
+		"noQuiz": "Complete the match quiz to see your top three programs here.",
+		"mine": "My profile",
+		"public": "Public profile",
+		"viewPublic": "View public profile",
+		"logOut": "Log out",
+		"guest": "Log in or open the demo to see your profile.",
+		"roles": {
+			"highSchool": "High school student",
+			"university": "University student",
+			"alumni": "Alumni",
+			"expert": "Expert in field"
+		},
+		"online": "Find me online",
+		"services": {
+			"website": "Website",
+			"linkedin": "LinkedIn",
+			"github": "GitHub",
+			"scholar": "Academic profile"
+		}
+	},
 	"auth": {
 		"login": {
+			"demo": "Open demo profile",
 			"eyebrow": "Student community",
 			"title": "Welcome back.",
 			"intro": "One place for your study questions, program comparisons and quiz matches.",

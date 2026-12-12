@@ -1,7 +1,8 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { authHrefs } from "../../data/navigation";
 import BaseLayout from "../../layouts/BaseLayout";
+import { useDemoSession } from "../../lib/demoSession";
 import { defaultLocale, getTranslations } from "../../lib/i18n";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
@@ -30,6 +31,8 @@ const takePendingFocus = () => {
 
 export default function AuthPage({ mode }: { mode: Mode }) {
 	const t = getTranslations(defaultLocale).auth;
+	const { viewer, setPreview } = useDemoSession();
+	const navigate = useNavigate();
 	const heading = useRouteHeadingFocus();
 	const { switchTo } = useAuthModeTransition({ mode });
 
@@ -104,6 +107,18 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 							/>
 						) : (
 							<LoginForm className="auth-form" t={t} onSubmit={handleSubmit} />
+						)}
+						{!signup && !viewer && (
+							<button
+								type="button"
+								className="mt-4 min-h-11 w-full cursor-pointer rounded-leaf border-2 border-muted bg-surface px-4 py-2 font-bold text-text transition-colors hover:bg-alt focus-visible:outline-2 focus-visible:outline-offset-2"
+								onClick={() => {
+									setPreview(true);
+									void navigate({ to: "/dashboard" });
+								}}
+							>
+								{t.login.demo}
+							</button>
 						)}
 						<p className="mt-5 border-t border-sage pt-3 text-center text-muted">
 							{copy.switchPrompt}{" "}

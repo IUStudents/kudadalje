@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import NotFound from "../components/NotFound";
 import "../styles/global.css";
 import { CookiePreferences } from "../components/cookies/CookiePreferences";
+import { DemoSessionProvider } from "../lib/demoSession";
 import { defaultLocale, getTranslations } from "../lib/i18n.ts";
 
 export const Route = createRootRoute({
@@ -26,7 +27,9 @@ export const Route = createRootRoute({
 function Root() {
 	return (
 		<CookiePreferences>
-			<Outlet />
+			<DemoSessionProvider>
+				<Outlet />
+			</DemoSessionProvider>
 		</CookiePreferences>
 	);
 }

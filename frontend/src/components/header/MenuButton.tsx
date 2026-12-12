@@ -17,9 +17,11 @@ const accountDestinations = ["login", "signup"] as const;
 export default function MenuButton({
 	locale,
 	onMenuClick,
+	showAuth,
 }: {
 	locale: Locale;
 	onMenuClick?: () => void;
+	showAuth: boolean;
 }) {
 	const { home, mobileNavigation: t } = getTranslations(locale);
 	const id = useId();
@@ -101,11 +103,13 @@ export default function MenuButton({
 			>
 				<div className="flex h-16 items-center justify-between px-5">
 					<Logo onClick={closeForLink} />
-					<Icon
-						name="close"
-						className="size-7 cursor-pointer"
+					<IconButton
+						ref={closeButton}
+						aria-label={t.close}
 						onClick={() => dialog.current?.close()}
-					/>
+					>
+						<Icon name="close" className="size-7" />
+					</IconButton>
 				</div>
 				<nav aria-label={home.header.primaryNavLabel} className="pt-4.5 pb-11">
 					<ul className="grid gap-1.75">
@@ -121,18 +125,20 @@ export default function MenuButton({
 							</li>
 						))}
 					</ul>
-					<div className="mx-auto mt-13.25 grid w-50 gap-1.25">
-						{accountDestinations.map((key) => (
-							<Link
-								key={key}
-								to={`/${key}`}
-								onClick={closeForLink}
-								className={`flex min-h-13 items-center justify-center rounded-leaf border-2 text-base font-bold uppercase hover:underline ${key === "login" ? "border-btn-primary-border bg-btn-primary-bg text-btn-primary-text" : "border-btn-primary-bg text-text"}`}
-							>
-								{t.destinations[key]}
-							</Link>
-						))}
-					</div>
+					{showAuth && (
+						<div className="mx-auto mt-13.25 grid w-50 gap-1.25">
+							{accountDestinations.map((key) => (
+								<Link
+									key={key}
+									to={`/${key}`}
+									onClick={closeForLink}
+									className={`flex min-h-13 items-center justify-center rounded-leaf border-2 text-base font-bold uppercase hover:underline ${key === "login" ? "border-btn-primary-border bg-btn-primary-bg text-btn-primary-text" : "border-btn-primary-bg text-text"}`}
+								>
+									{t.destinations[key]}
+								</Link>
+							))}
+						</div>
+					)}
 				</nav>
 			</dialog>
 		</>
