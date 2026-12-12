@@ -1,0 +1,72 @@
+/** AppError classes. Repositories throw these; routes never see raw Prisma errors. */
+
+export class AppError extends Error {
+	readonly statusCode: number;
+	readonly code: string;
+	readonly details?: unknown;
+
+	constructor(
+		message: string,
+		statusCode: number,
+		code: string,
+		details?: unknown,
+	) {
+		super(message);
+		this.name = new.target.name;
+		this.statusCode = statusCode;
+		this.code = code;
+		if (details !== undefined) this.details = details;
+	}
+}
+
+export class BadRequestError extends AppError {
+	constructor(message = "Bad request", details?: unknown) {
+		super(message, 400, "bad_request", details);
+	}
+}
+
+export class UnauthorizedError extends AppError {
+	constructor(message = "Authentication required") {
+		super(message, 401, "unauthorized");
+	}
+}
+
+export class ForbiddenError extends AppError {
+	constructor(message = "Insufficient permissions") {
+		super(message, 403, "forbidden");
+	}
+}
+
+export class NotFoundError extends AppError {
+	constructor(message = "Not found") {
+		super(message, 404, "not_found");
+	}
+}
+
+export class ConflictError extends AppError {
+	constructor(message = "Conflict", details?: unknown) {
+		super(message, 409, "conflict", details);
+	}
+}
+
+export class UnprocessableError extends AppError {
+	constructor(message = "Validation failed", details?: unknown) {
+		super(message, 422, "unprocessable", details);
+	}
+}
+
+export class TooManyRequestsError extends AppError {
+	constructor(message = "Too many requests") {
+		super(message, 429, "too_many_requests");
+	}
+}
+
+export class InternalError extends AppError {
+	constructor(message = "Internal server error") {
+		super(message, 500, "internal_error");
+	}
+}
+
+export function isAppError(err: unknown): err is AppError {
+	return err instanceof AppError;
+}
