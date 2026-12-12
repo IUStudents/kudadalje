@@ -47,9 +47,9 @@ function isQuizState(value: unknown): value is QuizState {
 	);
 }
 
-function readStoredState(): QuizState {
+export function readStoredState(key = STORAGE_KEY): QuizState {
 	try {
-		const raw = window.sessionStorage.getItem(STORAGE_KEY);
+		const raw = window.sessionStorage.getItem(key);
 		if (!raw) return initialState;
 		const parsed: unknown = JSON.parse(raw);
 		return isQuizState(parsed) ? parsed : initialState;
