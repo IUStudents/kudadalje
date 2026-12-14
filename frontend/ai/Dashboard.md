@@ -2,13 +2,24 @@
 
 Use the current frontend for shared styling, navigation and interaction. Use the [Penpot boards](#penpot-boards) for account content, hierarchy and states. The team chose the university dropdown on small screens even though the mobile designs show tabs.
 
-Reviewed on `feat/dashboard` at `46c4ad9` (12 December 2026). Start with the [frontend guide](../AGENTS.md) and [blueprint](blueprint.md). Recheck the linked components if the branch has moved.
+Updated on `feat/dashboard-v2` (14 December 2026). Start with the [frontend guide](../AGENTS.md) and [blueprint](blueprint.md).
 
 ## Current preview
 
-Guests can choose **Open demo profile** on Login to visit [My profile](../src/routes/dashboard.tsx). The [avatar menu](../src/components/header/AccountMenu.tsx) offers **My profile** and **Log out**. Both the owner view and the public URL `/profile/lejlabb` show the [same read-only card](../src/components/profile/ProfileCard.tsx). **View public profile** opens the visitor view. Other usernames return 404. Activity sections, editing and Settings are deferred.
+On [Login](../src/components/auth/AuthPage.tsx), select a sample account and choose **Open demo profile**. Use [the avatar menu](../src/components/header/AccountMenu.tsx) to open **My profile**, **Settings** or **Log out**. Log out to try another role. Login and Signup validate fields locally. Signup offers the same four roles and does not create an account.
 
-The [demo provider](../src/lib/demoSession.tsx) keeps the [sample username](../src/data/profiles.ts) in the tab's session storage when available. Log out clears the demo and returns to Login. The demo grants no account access. The remaining sections describe the target behavior.
+| Sample username | Role | Try this |
+| --- | --- | --- |
+| `lejlabb` | Expert in field | Edit the professional title, photo and three links. |
+| `emak` | High school student | Complete the quiz, start another attempt and review the previous result. |
+| `adnanh` | University student | Open empty Posts and Bookmarks, then save a program from a university page. |
+| `ninamaric` | Alumni | Open a forum reply and edit the public profile. |
+
+The [session provider](../src/lib/demoSession.tsx) restores [sample accounts](../src/lib/demoAccounts.ts) after hydration. It uses `sessionStorage` for per-tab account data (`kudadalje.accounts.v2`), active username (`kudadalje.demo-profile`) and separate guest quiz progress (`kudadalje.quiz.v1`). Log out preserves saved edits. Storage failure switches to memory with a warning. Use fictional details only.
+
+[Settings](../src/components/settings/SettingsPage.tsx) opens on Profile. Drafts survive section changes until you leave the page. Save changes within each section. A saved language preference does not switch the site language. Photos are center-cropped in the browser to a 256px square. The input accepts JPEG, PNG and WebP files up to 5 MB.
+
+Account export downloads JSON locally. Deactivation hides the account until you reopen it from Login. Deletion removes the sample and its activity for this tab. A fresh, independent tab starts with the original data. Security uses example devices and login history. Password and two-factor dialogs are informational previews. Notification and email changes send no messages.
 
 ## What to keep from the frontend
 
@@ -20,7 +31,7 @@ The [demo provider](../src/lib/demoSession.tsx) keeps the [sample username](../s
 
 ## Signed-in navigation and profiles
 
-Preserve the homepage order **Hero → Popular Programs → UniversityRing → How It Works → Beta Feedback**. The [university deck](../src/components/home/UniversityRing.tsx) replaced the old comparison preview. Keep all four localized links, [hover and keyboard behavior](../src/components/home/useUniversityRingMotion.ts) and the scrollable reduced-motion layout. The signed-in home boards illustrate the header change only.
+Preserve the homepage order **Hero → Popular Programs → UniversityStrip → How It Works → Beta Feedback**. The full-width [university strip](../src/components/home/UniversityStrip.tsx) pairs circular logo placeholders with the four linked university acronyms. It moves left at 40px per second with faded edges. Hover pauses the row and bounces just the hovered pair. On release, the strip recovers the missed distance while continuing its normal travel. The burst lasts one eighth of the accumulated pause, with a 250ms minimum. A five-second hover adds 200px over 625ms. Hovering again preserves any remaining distance. Keyboard focus pauses movement and reveals the focused link. Time spent offscreen, in a hidden tab or paused for keyboard focus adds no distance. Only one set of links appears in the tab order. Reduced motion uses a static, horizontally scrollable row. The signed-in home boards illustrate the header change only.
 
 For guests, keep the current login and signup links. When signed in, replace those desktop links with the avatar and add it next to the mobile menu. Keep search, theme and menu controls at their current breakpoints. Hide guest account actions in [MenuButton](../src/components/header/MenuButton.tsx) when signed in. The avatar opens **My profile**, **Settings** and **Log out**. Support keyboard use, Escape, outside dismissal and focus return.
 
@@ -50,18 +61,20 @@ At `/settings`, start with Profile and omit the public profile card. Provide cle
 | Security | Optional recommended two-factor authentication via authenticator app or email code. Show active sessions with device, location or IP, activity and current-session marker. Allow individual logout. The red **Log out everywhere** action ends every session including the current one and returns to login. Include 30 days of login history. |
 | Notifications | Master email switch, separate switches for account logins, product updates, marketing, mentions and bookmarked universities, and quiet hours in the preferred time zone. Always deliver two-factor codes. |
 
-## Integration gaps at the reviewed commit
+## Linked flows and service integration
 
-- **Accounts.** [AuthPage](../src/components/auth/AuthPage.tsx) validates locally and creates no authenticated session. [Registration](../src/components/auth/RegisterForm.tsx) offers only `highSchool` and `university`. Connect the preview routes to the blueprint's planned session API. Enforce ownership, role and visibility on the server, including for SSR. Profile storage, uploads, bookmarks, settings, account actions, sessions, login history and email delivery need service integration.
-- **Catalog and discussions.** Reuse [university data](../src/data/universities.ts) and the [reply presentation](../src/components/universities/ForumThreadReply.tsx). Local threads have display names and role strings. Identifying owners requires stable user IDs. Program routes are placeholders, and faculty selection is local to the university page. Verify bookmark destinations before linking them.
-- **Quiz.** [Progress](../src/lib/quiz/useQuizState.ts) lives in `sessionStorage` under `kudadalje.quiz.v1`. The [quiz page](../src/components/quiz/QuizPage.tsx) computes results from sample programs with [shared scoring](../src/lib/quiz/scoring.ts). A saved account result needs persistence independent of an in-progress retake. Both buttons in [QuizResults](../src/components/quiz/QuizResults.tsx) currently call `onRetake`. Give Share its own action and verify that sharing or reviewing preserves answers.
+- [University pages](../src/components/universities/UniversityDetail.tsx) and the dashboard use [shared discussion and bookmark data](../src/lib/activity.ts). Faculty links use `?faculty=`, program links add `#program-<id>`, and discussion links target a thread ID. Forum authors with sample accounts link to public profiles. The optional `from` university slug supports return navigation from a private profile.
+- The [quiz](../src/lib/quiz/useQuizState.ts) keeps each role’s work separate. High school students retain their latest completion during a retake. Share offers the browser share sheet, clipboard or manual copy. No public results URL is created.
+- The [public route](../src/routes/profile/$username.tsx) returns 404 for unknown usernames. It waits for browser state before displaying details for known usernames. Locally deleted and deactivated profiles show the missing-page view after hydration. All sample data is client-accessible. Before real accounts launch, enforce identity, ownership, roles and visibility on the server, including during SSR.
+- Future services must handle authentication, credential changes, session revocation, storage, uploads, delivery, account actions and forum writes. Keep stable catalog and author identifiers when replacing fixtures.
 
-## Acceptance checks for future implementation
+## Regression checks
 
 1. Check guest, owner and visitor views for all four roles, all visibility levels, missing photos, empty sections and the three-link limit. Verify private data stays out of unauthorized responses.
 2. Test English and Bosnian in both themes at 360, 390, 1023, 1024 and 1440px. Check 44 × 44px targets, long labels, keyboard and screen reader navigation, focus restoration and reduced motion.
 3. Check direct SSR loads, hydration, refresh and Back. Exercise both menus, theme changes, cookie preferences, the four university links, quiz actions, settings confirmations and logout scope.
-4. For code changes, run the [required frontend checks](../AGENTS.md) from `frontend/` and record results in the current branch tracker.
+4. From `frontend/`, run `node --test tests/demoAccounts.test.mjs` for storage, visibility, bookmarks, history and quiz regression coverage.
+5. For code changes, run the [required frontend checks](../AGENTS.md) from `frontend/` and record results in the current branch tracker.
 
 ## Penpot boards
 

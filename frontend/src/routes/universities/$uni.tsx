@@ -5,6 +5,8 @@ import { defaultLocale } from "../../lib/i18n";
 
 export const Route = createFileRoute("/universities/$uni")({
 	component: RouteComponent,
+	validateSearch: (search: Record<string, unknown>): { faculty?: string } =>
+		typeof search.faculty === "string" ? { faculty: search.faculty } : {},
 	head: ({ params }) => {
 		const university = getUniversityBySlug(params.uni);
 		const name = university
@@ -22,5 +24,6 @@ export const Route = createFileRoute("/universities/$uni")({
 
 function RouteComponent() {
 	const { uni } = useParams({ from: "/universities/$uni" });
-	return <UniversityDetail uni={uni} />;
+	const { faculty } = Route.useSearch();
+	return <UniversityDetail uni={uni} facultyId={faculty} />;
 }

@@ -5,7 +5,7 @@
 2. Answers 4 practical questions: favourite subjects (multi-select), public or private university, language of study, and budget.
 3. Gets an interest profile (e.g. "Investigator + Doer"), scores by type, and the top 3 programs, each with a match % and a short reason.
 
-It takes about 3 minutes. Everything runs in the browser. Progress is kept in `sessionStorage` (`kudadalje.quiz.v1`), and nothing is sent to a server.
+It takes about 3 minutes. Everything runs in the browser. Guest progress uses `sessionStorage` (`kudadalje.quiz.v1`). Each demo account has separate progress in `kudadalje.accounts.v2`. A high school student’s latest completed result stays available on My profile during a retake. Share uses the device share sheet, clipboard or manual copy. No quiz data goes to the application server.
 
 ## Item source
 - **IIP RIASEC Markers**: Liao, H.-Y., Armstrong, P. I., & Rounds, J. (2008), *Journal of Vocational Behavior* 73(1), 159–183, doi:10.1016/j.jvb.2007.12.002. The set has 48 items, 8 per type, and is in the **public domain**: it may be copied, edited, translated and used for any purpose.

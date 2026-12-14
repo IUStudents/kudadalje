@@ -14,14 +14,15 @@ import { Icon } from "../ui/Icon.tsx";
 import PasswordField from "./PasswordField";
 
 type Copy = Translations["auth"];
-type Role = "highSchool" | "university";
-type RegisterField =
-	| "role"
-	| "fullName"
-	| "email"
-	| "password"
-	| "confirmPassword"
-	| "terms";
+const roleIcons = {
+	highSchool: "user-v1",
+	university: "student-v1",
+	alumni: "alumni-v2",
+	expert: "eif-v1",
+} as const;
+type Role = keyof typeof roleIcons;
+type TextField = "fullName" | "email" | "password" | "confirmPassword";
+type RegisterField = TextField | "role" | "terms";
 type RegisterErrors = Partial<Record<RegisterField, string>>;
 
 /** Text inputs validate on blur; radios and checkboxes do not. */
@@ -297,7 +298,7 @@ function RoleChoices({
 		<fieldset aria-describedby={error ? "role-error" : undefined}>
 			<legend className="mb-3 font-bold">{t.role}</legend>
 			<div className="grid gap-3 lg:grid-cols-2">
-				{(["highSchool", "university"] as const).map((value) => (
+				{(Object.keys(roleIcons) as Role[]).map((value) => (
 					<label
 						key={value}
 						onAnimationEnd={onAnimationEnd}
@@ -314,16 +315,12 @@ function RoleChoices({
 									: "bg-transparent text-text"
 							}`}
 						>
-							{value === "highSchool" ? (
-								<Icon name="user-v1" className="size-6"></Icon>
-							) : (
-								<Icon name="student-v1" className="size-6"></Icon>
-							)}
+							<Icon name={roleIcons[value]} className="size-6" />
 						</span>
 						<span className="grow">
 							<strong className="block">{t[value]}</strong>
 							<span className="block text-sm text-muted">
-								{value === "highSchool" ? t.highSchoolHint : t.universityHint}
+								{t[`${value}Hint`]}
 							</span>
 						</span>
 						<input

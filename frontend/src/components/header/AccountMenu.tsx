@@ -21,7 +21,7 @@ export default function AccountMenu({
 	onAccountClick?: () => void;
 }) {
 	const { home, profile } = getTranslations(locale);
-	const { setPreview } = useDemoSession();
+	const { logout } = useDemoSession();
 	const navigate = useNavigate();
 	const id = useId();
 	const container = useRef<HTMLDivElement>(null);
@@ -91,19 +91,22 @@ export default function AccountMenu({
 					<Icon name="user-v1" className="size-5" />
 					{profile.mine}
 				</Link>
-				<button
-					type="button"
-					disabled
-					className={`${rowClass} cursor-not-allowed opacity-60 disabled:hover:bg-transparent`}
+				<Link
+					to="/settings"
+					className={rowClass}
+					onClick={() => {
+						setOpen(false);
+						trigger.current?.focus();
+					}}
 				>
 					<Icon name="settings" className="size-5" />
 					{profile.settings}
-				</button>
+				</Link>
 				<button
 					type="button"
 					className={`${rowClass} cursor-pointer text-muted`}
 					onClick={() => {
-						setPreview(false);
+						logout();
 						void navigate({ to: authHrefs.login, replace: true });
 					}}
 				>

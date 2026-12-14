@@ -242,68 +242,56 @@
     background: radial-gradient(circle closest-side, var(--pattern-ink) 25%, transparent);
   }
 
-  .university-ring-scene {
-    --ring-card-width: clamp(11rem, 55vw, 17rem);
-    /* At halfway, two cards at 72% scale have an 8px gap between their edges. */
-    --ring-side-offset: calc(var(--ring-card-width) * 0.36 + 4px);
-    --ring-back-offset: calc(var(--ring-card-width) * -0.12);
-    display: grid;
-    align-items: center;
-    min-block-size: calc(var(--ring-card-width) * 0.75 + 5.5rem);
-    max-inline-size: 52rem;
-  }
-
-  .university-ring-cards {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 100%;
-    inline-size: min(100%, var(--ring-card-width) + 1.5rem);
-    margin-inline: auto;
-    padding-block: 0.75rem;
+  /* Static links remain scrollable before hydration and with reduced motion. */
+  .university-strip {
     overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: inline mandatory;
-    scrollbar-width: none;
-  }
-
-  .university-ring-slot {
-    display: grid;
-    place-items: center;
-    scroll-snap-align: center;
-  }
-
-  .university-ring-card {
-    inline-size: var(--ring-card-width);
-    aspect-ratio: 4 / 3;
+    scroll-padding-inline: 1rem;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    [data-orbit] .university-ring-cards {
-      grid-template: 1fr / 1fr;
-      grid-auto-flow: row;
-      inline-size: 100%;
-      padding: 0;
-      overflow: visible;
-      scroll-snap-type: none;
-      pointer-events: none;
+    .university-strip[data-moving] {
+      --strip-fade: min(7vw, 6rem);
+      overflow: clip;
+      mask-image: linear-gradient(to right, transparent, black var(--strip-fade),
+        black calc(100% - var(--strip-fade)), transparent);
     }
 
-    [data-orbit] .university-ring-slot {
-      grid-area: 1 / 1;
+    .university-strip[data-moving] .university-strip-track {
+      animation: university-scroll var(--strip-duration) linear infinite paused;
     }
 
-    [data-orbit] .university-ring-card {
-      position: relative;
-      opacity: var(--card-opacity, 0);
-      transform: translate(
-        calc(var(--ring-side-offset) * var(--card-travel, 0)),
-        calc(var(--ring-back-offset) * var(--card-depth, 0))
-      ) scale(var(--card-scale, 1));
+    .university-strip[data-moving][data-playing] .university-strip-track {
+      animation-play-state: running;
     }
 
-    [data-orbit] .university-ring-card[data-front] {
-      pointer-events: auto;
+    .university-strip[data-moving]:has(a:focus-visible) {
+      mask-image: none;
     }
+
+    .university-strip[data-moving]:has(a:focus-visible, a:active) .university-strip-track {
+      animation-play-state: paused;
+    }
+
+    @media (hover: hover) {
+      .university-strip[data-moving]:has(a:hover) .university-strip-track {
+        animation-play-state: paused;
+      }
+
+      /* Keep the link's hit area still while its contents bounce. */
+      .university-strip[data-moving] a:hover > span {
+        animation: university-bounce 250ms ease-out;
+      }
+    }
+  }
+
+  @keyframes university-scroll {
+    to { transform: translateX(calc(-1 * var(--strip-distance))); }
+  }
+
+  @keyframes university-bounce {
+    42% { transform: translateY(-6px); }
+    74% { transform: translateY(1px); }
+    100% { transform: translateY(0); }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -409,10 +397,6 @@
     opacity: 0;
     translate: -12px 0;
   }
-}
-
-:root:has(.cookie-popup[open]) {
-  overflow: hidden;
 }
 
 /* Cookie panels rise gently into view while respecting reduced-motion settings. */

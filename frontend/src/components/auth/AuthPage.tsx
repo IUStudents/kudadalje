@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { authHrefs } from "../../data/navigation";
 import BaseLayout from "../../layouts/BaseLayout";
 import { useDemoSession } from "../../lib/demoSession";
@@ -31,7 +31,11 @@ const takePendingFocus = () => {
 
 export default function AuthPage({ mode }: { mode: Mode }) {
 	const t = getTranslations(defaultLocale).auth;
-	const { viewer, setPreview } = useDemoSession();
+	const { viewer, accounts, login, ready } = useDemoSession();
+	const { profile } = getTranslations(defaultLocale);
+	const [selected, setSelected] = useState("");
+	const demo =
+		accounts.find((a) => a.profile.username === selected) ?? accounts[0];
 	const navigate = useNavigate();
 	const heading = useRouteHeadingFocus();
 	const { switchTo } = useAuthModeTransition({ mode });
@@ -108,18 +112,44 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 						) : (
 							<LoginForm className="auth-form" t={t} onSubmit={handleSubmit} />
 						)}
-						{!signup && !viewer && (
-							<button
-								type="button"
-								className="mt-4 min-h-11 w-full cursor-pointer rounded-leaf border-2 border-muted bg-surface px-4 py-2 font-bold text-text transition-colors hover:bg-alt focus-visible:outline-2 focus-visible:outline-offset-2"
-								onClick={() => {
-									setPreview(true);
-									void navigate({ to: "/dashboard" });
-								}}
-							>
-								{t.login.demo}
-							</button>
-						)}
+						{!signup &&
+							!viewer &&
+							ready &&
+							(demo ? (
+								<div className="mt-5 rounded-campus border-[1.5px] border-sage bg-surface p-5">
+									<label className="block font-bold text-text">
+										{profile.demoRole}
+										<select
+											value={demo.profile.username}
+											onChange={(e) => setSelected(e.target.value)}
+											className="mt-2 min-h-11 w-full rounded-leaf border border-muted bg-bg px-3 font-normal text-text"
+										>
+											{accounts.map((a) => (
+												<option
+													key={a.profile.username}
+													value={a.profile.username}
+												>
+													{profile.roles[a.profile.role]} · @
+													{a.profile.username}
+												</option>
+											))}
+										</select>
+									</label>
+									<p className="mt-2 text-sm text-muted">{profile.demoInfo}</p>
+									<button
+										type="button"
+										className="mt-4 min-h-11 w-full cursor-pointer rounded-leaf border-2 border-muted bg-surface px-4 py-2 font-bold text-text transition-colors hover:bg-alt focus-visible:outline-2 focus-visible:outline-offset-2"
+										onClick={() => {
+											login(demo.profile.username);
+											void navigate({ to: "/dashboard" });
+										}}
+									>
+										{demo.inactive ? profile.reactivate : t.login.demo}
+									</button>
+								</div>
+							) : (
+								<p className="mt-4 text-muted">{profile.noAccounts}</p>
+							))}
 						<p className="mt-5 border-t border-sage pt-3 text-center text-muted">
 							{copy.switchPrompt}{" "}
 							<Link

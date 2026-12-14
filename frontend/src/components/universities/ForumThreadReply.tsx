@@ -1,12 +1,17 @@
 import { useState } from "react";
 import type { ForumReply } from "../../data/universities";
+import { defaultLocale, getTranslations } from "../../lib/i18n";
+import { formatMessage } from "../../lib/quiz/format";
 import { Icon } from "../ui/Icon";
+import ForumAuthor from "./ForumAuthor";
 
 type ForumThreadReplyProps = {
+	uni: string;
 	reply: ForumReply;
 };
 
-function ForumThreadReply({ reply }: ForumThreadReplyProps) {
+function ForumThreadReply({ reply, uni }: ForumThreadReplyProps) {
+	const t = getTranslations(defaultLocale).profile;
 	const [expanded, setExpanded] = useState(false);
 	const hasNested = reply.nestedReplies && reply.nestedReplies.length > 0;
 
@@ -14,9 +19,11 @@ function ForumThreadReply({ reply }: ForumThreadReplyProps) {
 		<li className="forum-reply">
 			<div className="flex flex-col gap-1">
 				<span className="font-sans text-sm leading-5 font-bold text-muted">
-					{reply.author} · {reply.role}
+					<ForumAuthor uni={uni} item={reply} />
 				</span>
-				<p className="font-sans text-base text-text">{reply.content.en}</p>
+				<p className="font-sans text-base text-text">
+					{reply.content[defaultLocale]}
+				</p>
 
 				{hasNested && (
 					<button
@@ -32,15 +39,17 @@ function ForumThreadReply({ reply }: ForumThreadReplyProps) {
 							className={expanded ? "-rotate-90" : "rotate-90"}
 						/>
 						{expanded
-							? "Hide replies"
-							: `${reply.nestedReplies?.length} more replies`}
+							? t.hide
+							: formatMessage(t.more, {
+									count: reply.nestedReplies?.length ?? 0,
+								})}
 					</button>
 				)}
 
 				{expanded && hasNested && (
 					<ul>
 						{reply.nestedReplies?.map((nested) => (
-							<ForumThreadReply key={nested.id} reply={nested} />
+							<ForumThreadReply uni={uni} key={nested.id} reply={nested} />
 						))}
 					</ul>
 				)}

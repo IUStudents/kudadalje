@@ -5,49 +5,118 @@ import {
 	useEffect,
 	useState,
 } from "react";
-import { demoProfile, type PublicProfile } from "../data/profiles";
+import {
+	type DemoAccount,
+	type DemoState,
+	demoKey,
+	enterDemo,
+	restoreDemo,
+	viewerKey,
+} from "./demoAccounts";
+import { initialState, type QuizState, STORAGE_KEY } from "./quiz/state";
 
-type DemoSession = {
-	// Undefined while hydrating, null for a guest.
-	viewer: PublicProfile | null | undefined;
-	setPreview: (enabled: boolean) => void;
-};
-
-const storageKey = "kudadalje.demo-profile";
-const Session = createContext<DemoSession | null>(null);
-
-export function DemoSessionProvider({ children }: { children: ReactNode }) {
-	const [viewer, setViewer] = useState<DemoSession["viewer"]>();
-
+function useDemoStore() {
+	const [state, setState] = useState<DemoState>();
+	const [memoryOnly, setMemoryOnly] = useState(false);
+	useEffect(() => setState(restoreDemo()), []);
 	useEffect(() => {
+		if (!state) return;
 		try {
-			setViewer(
-				sessionStorage.getItem(storageKey) === demoProfile.username
-					? demoProfile
-					: null,
-			);
+			if (!state.active) sessionStorage.removeItem(viewerKey);
+			sessionStorage.setItem(demoKey, JSON.stringify(state.accounts));
+			if (state.active) sessionStorage.setItem(viewerKey, state.active);
+			sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state.guestQuiz));
+			setMemoryOnly(false);
 		} catch {
-			setViewer(null);
+			setMemoryOnly(true);
 		}
-	}, []);
-
-	function setPreview(enabled: boolean) {
-		setViewer(enabled ? demoProfile : null);
-		try {
-			if (enabled) sessionStorage.setItem(storageKey, demoProfile.username);
-			else sessionStorage.removeItem(storageKey);
-		} catch {
-			// The in-memory preview still works when storage is unavailable.
-		}
-	}
-
-	return (
-		<Session.Provider value={{ viewer, setPreview }}>
-			{children}
-		</Session.Provider>
+	}, [state]);
+	const account = state?.accounts.find(
+		(a) => a.profile.username === state.active,
 	);
+	function update(change: (a: DemoAccount) => DemoAccount) {
+		setState(
+			(prev) =>
+				prev && {
+					...prev,
+					accounts: prev.accounts.map((a) =>
+						a.profile.username === prev.active ? change(a) : a,
+					),
+				},
+		);
+	}
+	function login(username: string) {
+		const time = Date.now();
+		setState((prev) => prev && enterDemo(prev, username, time));
+	}
+	function logout(
+		mode: "current" | "all" | "deactivate" | "delete" = "current",
+	) {
+		setState(
+			(prev) =>
+				prev && {
+					...prev,
+					active: null,
+					accounts: prev.accounts.flatMap((a) => {
+						if (a.profile.username !== prev.active) return [a];
+						if (mode === "delete") return [];
+						return [
+							{
+								...a,
+								inactive: mode === "deactivate",
+								sessions:
+									mode === "current"
+										? a.sessions.filter((id) => id !== "desktop")
+										: [],
+							},
+						];
+					}),
+				},
+		);
+	}
+	function toggleBookmark(key: string) {
+		update((a) => ({
+			...a,
+			bookmarks: a.bookmarks.includes(key)
+				? a.bookmarks.filter((k) => k !== key)
+				: [...a.bookmarks, key],
+		}));
+	}
+	function setQuiz(quiz: QuizState) {
+		if (!state) return;
+		if (!account) {
+			setState((prev) => prev && { ...prev, guestQuiz: quiz });
+			return;
+		}
+		const time = Date.now();
+		update((a) => ({
+			...a,
+			quiz,
+			latest:
+				quiz.step.kind === "results" && a.profile.role === "highSchool"
+					? { time, quiz }
+					: a.latest,
+		}));
+	}
+	return {
+		ready: !!state,
+		accounts: state?.accounts ?? [],
+		account,
+		viewer: state ? (account?.profile ?? null) : undefined,
+		login,
+		logout,
+		update,
+		toggleBookmark,
+		memoryOnly,
+		quiz: account?.quiz ?? state?.guestQuiz ?? initialState,
+		setQuiz,
+	};
 }
-
+const Session = createContext<ReturnType<typeof useDemoStore> | null>(null);
+export function DemoSessionProvider({ children }: { children: ReactNode }) {
+	const value = useDemoStore();
+	return <Session.Provider value={value}>{children}</Session.Provider>;
+}
 export function useDemoSession() {
 	const session = useContext(Session);
 	if (!session) throw new Error("DemoSessionProvider is missing");

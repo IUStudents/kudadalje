@@ -1,26 +1,42 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { getUniversityBySlug } from "../../data/universities";
 import BaseLayout from "../../layouts/BaseLayout";
+import { discussions } from "../../lib/activity";
+import { useDemoSession } from "../../lib/demoSession";
 import { defaultLocale, getTranslations } from "../../lib/i18n";
+import { formatMessage } from "../../lib/quiz/format";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
 import Container from "../ui/Container";
 import { Icon } from "../ui/Icon";
+import BookmarkButton from "./BookmarkButton";
+import ForumAuthor from "./ForumAuthor";
 import ForumThreadReply from "./ForumThreadReply";
 
 type UniversityDetailProps = {
 	uni: string;
+	facultyId?: string;
 };
 
-export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
+export default function UniversityDetail({
+	uni: slug,
+	facultyId,
+}: UniversityDetailProps) {
 	const university = getUniversityBySlug(slug);
 
-	const [activeFacultyId, setActiveFacultyId] = useState<string>(
-		university?.faculties[0]?.id ?? "",
-	);
-
+	const { accounts, viewer, ready } = useDemoSession();
+	const threads = discussions(accounts).filter((t) => t.uni === slug);
+	const navigate = useNavigate();
+	function setActiveFacultyId(faculty: string) {
+		void navigate({
+			to: "/universities/$uni",
+			params: { uni: slug },
+			search: { faculty },
+			resetScroll: false,
+			replace: true,
+		});
+	}
 	const t = getTranslations(defaultLocale);
 	const detailCopy = t.universityDetail;
 	const heading = useRouteHeadingFocus();
@@ -62,9 +78,7 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 		);
 	}
 
-	const activeFaculty = university.faculties.find(
-		(f) => f.id === activeFacultyId,
-	) ||
+	const activeFaculty = university.faculties.find((f) => f.id === facultyId) ||
 		university.faculties[0] || {
 			id: "",
 			tabLabel: { en: "", bs: "" },
@@ -107,13 +121,16 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 					</div>
 
 					{/* University Name */}
-					<h1
-						ref={heading}
-						tabIndex={-1}
-						className="mt-4 font-display text-[32px] font-semibold leading-[38px] text-text lg:text-[48px] lg:leading-[56px]"
-					>
-						{uniFullName}
-					</h1>
+					<div className="flex items-center justify-between gap-3">
+						<h1
+							ref={heading}
+							tabIndex={-1}
+							className="mt-4 font-display text-[32px] font-semibold leading-[38px] text-text lg:text-[48px] lg:leading-[56px]"
+						>
+							{uniFullName}
+						</h1>
+						<BookmarkButton id={slug} name={uniFullName} />
+					</div>
 
 					{/* Campus photo & facts layout */}
 					<div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[1fr_436px] lg:gap-8">
@@ -163,7 +180,10 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 					</div>
 
 					{/* Faculties and programs heading */}
-					<h2 className="mt-12 font-display text-[28px] font-semibold leading-[34px] text-text lg:mt-16 lg:text-[36px] lg:leading-[42px]">
+					<h2
+						id="faculty"
+						className="scroll-mt-24 mt-12 font-display text-[28px] font-semibold leading-[34px] text-text lg:mt-16 lg:text-[36px] lg:leading-[42px]"
+					>
 						{detailCopy.programsHeading}
 					</h2>
 
@@ -173,7 +193,7 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 						<div className="relative lg:hidden">
 							<select
 								aria-label={detailCopy.programsHeading}
-								value={activeFacultyId}
+								value={activeFaculty.id}
 								onChange={(e) => setActiveFacultyId(e.target.value)}
 								className="h-11 w-full appearance-none rounded-leaf border-2 border-sage bg-surface px-4 pr-10 font-sans text-sm font-bold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 							>
@@ -248,11 +268,15 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 							role="tabpanel"
 							id={`panel-${activeFaculty.id}`}
 							aria-labelledby={`tab-${activeFaculty.id}`}
-							className="mt-6 flex flex-col gap-2 lg:flex-row lg:items-baseline lg:justify-between"
+							className="mt-6 flex flex-wrap items-center gap-3 [&>span]:ml-auto"
 						>
 							<h3 className="font-display text-[23px] font-semibold leading-tight text-text lg:text-[28px]">
 								{activeFaculty.name[locale] || activeFaculty.name.en}
 							</h3>
+							<BookmarkButton
+								id={`${slug}/${activeFaculty.id}`}
+								name={activeFaculty.name[locale]}
+							/>
 							<span className="font-sans text-sm text-muted lg:text-base">
 								{programCountText}
 							</span>
@@ -260,54 +284,61 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 
 						{/* Program grid */}
 						<div className="mt-4 grid auto-rows-fr grid-cols-2 gap-3 lg:mt-6 lg:grid-cols-3">
-							{activeFaculty.programs.map((program, index) => {
+							{activeFaculty.programs.map((program) => {
 								const programName = program.name[locale] || program.name.en;
-								const cardHref = `/programs/${program.slug}`;
-								const variant = index % 2 === 0 ? "a" : "b";
-								const radiusClass =
-									variant === "a"
-										? "rounded-tl-[8px] rounded-tr-[24px] rounded-bl-[24px] rounded-br-[8px]"
-										: "rounded-tl-[24px] rounded-tr-[8px] rounded-bl-[8px] rounded-br-[24px]";
-
 								return (
-									<a
+									<div
 										key={program.id}
-										href={cardHref}
-										className={`group flex min-h-[76px] flex-col justify-center border-[1.5px] border-sage bg-surface p-4 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text lg:min-h-[76px] lg:px-5 lg:rounded-tl-[8px] lg:rounded-tr-[24px] lg:rounded-bl-[24px] lg:rounded-br-[8px] ${radiusClass}`}
+										id={`program-${program.id}`}
+										className="flex min-h-[76px] scroll-mt-28 flex-col items-start justify-between gap-1 rounded-campus border-[1.5px] border-sage bg-surface p-3 text-text sm:flex-row sm:items-center"
 									>
-										<span className="font-sans text-sm font-medium text-text group-hover:underline lg:text-base">
+										<Link
+											to="/programs/$program"
+											params={{ program: program.slug }}
+											className="flex min-h-11 min-w-0 items-center text-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 lg:text-base"
+										>
 											{programName}
-										</span>
-									</a>
+										</Link>
+										<BookmarkButton
+											id={`${slug}/${activeFaculty.id}/${program.id}`}
+											name={programName}
+										/>
+									</div>
 								);
 							})}
 						</div>
 					</div>
 				</Container>
-
 				{/* University forum section */}
-				<div className="mt-16 grow bg-forum-bg py-12 lg:py-16">
+				<div
+					id="forum"
+					className="scroll-mt-24 mt-16 grow bg-forum-bg py-12 lg:py-16"
+				>
 					<Container>
 						<div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 							<div>
 								<h2 className="font-display text-[32px] font-semibold leading-[38px] text-text lg:text-[40px] lg:leading-[47px]">
-									{uniName} Forum
+									{formatMessage(detailCopy.forum.heading, {
+										university: uniName,
+									})}
 								</h2>
 								<p className="mt-3 font-sans text-base text-muted lg:text-lg">
 									{detailCopy.forum.intro}
 								</p>
 							</div>
-							<Link
-								to="/login"
-								className="inline-flex min-h-11 items-center justify-center rounded-[6px_18px] bg-btn-primary-bg px-5 font-sans text-base font-bold text-btn-primary-text border-2 border-btn-primary-border shadow-sm transition-transform hover:scale-101 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text self-start lg:self-auto"
-							>
-								{detailCopy.forum.signIn}
-							</Link>
+							{!viewer && (
+								<Link
+									to="/login"
+									className="inline-flex min-h-11 items-center justify-center rounded-[6px_18px] bg-btn-primary-bg px-5 font-sans text-base font-bold text-btn-primary-text border-2 border-btn-primary-border shadow-sm transition-transform hover:scale-101 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text self-start lg:self-auto"
+								>
+									{detailCopy.forum.signIn}
+								</Link>
+							)}
 						</div>
 
 						{/* Threads */}
 						<div className="mt-8 flex flex-col gap-6 lg:mt-10">
-							{university.forumThreads.length === 0 ? (
+							{!ready ? null : threads.length === 0 ? (
 								<div className="rounded-campus border-[1.5px] border-sage bg-surface p-8 text-center">
 									<h3 className="font-display text-2xl font-semibold text-text">
 										{detailCopy.forum.empty.heading}
@@ -317,27 +348,37 @@ export default function UniversityDetail({ uni: slug }: UniversityDetailProps) {
 									</p>
 								</div>
 							) : (
-								university.forumThreads.map((thread) => (
+								threads.map((thread) => (
 									<article
 										key={thread.id}
+										id={thread.id}
+										style={{ scrollMarginTop: "6rem" }}
 										className="rounded-campus border-[1.5px] border-sage bg-surface p-5 lg:p-7"
 									>
 										<span className="font-sans text-sm font-bold text-muted">
-											{thread.author} · {thread.role}
+											<ForumAuthor uni={slug} item={thread} />
 										</span>
 										<h3 className="mt-2 font-display text-[23px] font-semibold leading-[28px] text-text lg:text-[28px] lg:leading-[34px]">
 											{thread.title[locale] || thread.title.en}
 										</h3>
 										<span className="mt-3 inline-block font-sans text-sm font-bold text-muted">
 											{thread.replies.length > 0
-												? `${thread.replies.length} replies`
+												? thread.replies.length === 1
+													? t.profile.oneReply
+													: formatMessage(detailCopy.forum.replies, {
+															count: thread.replies.length,
+														})
 												: detailCopy.forum.noReplies}
 										</span>
 
 										{thread.replies.length > 0 && (
 											<ul className="mt-4 border-t border-sage">
 												{thread.replies.map((reply) => (
-													<ForumThreadReply key={reply.id} reply={reply} />
+													<ForumThreadReply
+														uni={slug}
+														key={reply.id}
+														reply={reply}
+													/>
 												))}
 											</ul>
 										)}

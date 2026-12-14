@@ -7,6 +7,7 @@ import {
 	primaryButtonClassInverse,
 	secondaryButtonClassInverse,
 } from "./quizStyles.ts";
+import ShareResults from "./ShareResults";
 
 type QuizResultsProps = {
 	profileHeadingRef: Ref<HTMLHeadingElement>;
@@ -163,7 +164,7 @@ export default function QuizResults({
 			</section>
 
 			<div className="flex flex-col gap-4">
-				<div className="flex w-full flex-row gap-4">
+				<div className="flex w-full flex-row flex-wrap gap-4">
 					<button
 						type="button"
 						className={`${secondaryButtonClassInverse} flex-1 py-3`}
@@ -171,13 +172,19 @@ export default function QuizResults({
 					>
 						{t.results.retake}
 					</button>
-					<button
-						type="button"
+					<ShareResults
 						className={`${primaryButtonClassInverse} flex-1 py-3`}
-						onClick={onRetake}
-					>
-						{t.results.share}
-					</button>
+						label={t.results.share}
+						text={[
+							profile.top.map((type) => t.types[type].name).join(" + "),
+							...matches.map(
+								(m) =>
+									programName(t, m.program.slug) +
+									" · " +
+									formatMessage(t.results.match, { percent: m.percent }),
+							),
+						].join("\n")}
+					/>
 				</div>
 				<p className="font-sans text-xs text-muted">{t.results.attribution}</p>
 			</div>

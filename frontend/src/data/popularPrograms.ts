@@ -8,19 +8,8 @@ import { getTranslations } from "../lib/i18n";
 // returns the same `ProgramSummary[]` shape — do NOT change the components.
 // Until then, names/descriptions come from content/i18n/{en,bs}.json only.
 
-export type ProgramIconId =
-	| "engineering"
-	| "economics"
-	| "medicine"
-	| "law"
-	| "psychology";
-
-export type ProgramSlug =
-	| "engineering"
-	| "economics"
-	| "medicine"
-	| "law"
-	| "psychology";
+export type ProgramSlug = keyof Translations["home"]["popular"]["programs"];
+export type ProgramIconId = ProgramSlug;
 
 export type ProgramSummary = {
 	id: ProgramSlug;
