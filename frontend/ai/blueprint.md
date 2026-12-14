@@ -19,20 +19,21 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 
 | Public route | Behavior in this checkout |
 | --- | --- |
-| `/` | Hero, Popular Programs, the linked university card deck (`UniversityRing`), How It Works and Beta Feedback |
+| `/` | Hero, Popular Programs, the scrolling university logo and acronym strip (`UniversityStrip`), How It Works and Beta Feedback |
 | `/about` | About page |
-| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with faculty selection, program links and sample forum threads |
+| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with linkable faculties, program anchors, demo bookmarks and forum links to public profiles |
 | `/programs`, `/programs/$program` | Coming-soon page and a detail stub that displays the program parameter |
-| `/quiz` | Browser-based interest questionnaire with ranked sample programs and session progress |
+| `/quiz` | Browser-based interest questionnaire with ranked sample programs, sharing and separate tab-local progress for guests and each demo account |
 | `/contact` | Validates the fields and opens an email draft |
-| `/login`, `/signup` | Local validation only. Login also has a separate **Open demo profile** action. Signup offers high school and university student roles. |
-| `/dashboard` | Guests see a Login prompt. The demo shows the read-only My profile card and a public preview link. |
-| `/profile/$username` | Public profile card. The only sample username is `lejlabb`. Unknown usernames return 404. |
+| `/login`, `/signup` | Local form validation and four roles. Login opens a sample account for this tab. |
+| `/dashboard` | My profile, public preview, editing shortcut, posts, replies and bookmarks. High school students also see saved quiz results. Guests see a Login prompt. |
+| `/profile/$username` | Public profile or restricted state based on demo visibility. Unknown usernames return 404. |
+| `/settings` | Profile, Account, Security and Notifications. Local JSON export and simulated account actions. Password and two-factor setup are previews. |
 | `/survey` | Local preview of the beta feedback form |
 
 Page components compose the header and footer explicitly. Use the [homepage](../src/routes/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
 
-For signed-in navigation, public profiles, the dashboard and settings, read the [dashboard handoff](Dashboard.md) before implementation. It links the Penpot boards and records where the current UI takes precedence. Follow the [university selector](../src/components/universities/UniversityDetail.tsx) for both account pages, with a dropdown below 1024px and tabs from 1024px.
+For signed-in navigation, public profiles, the dashboard and settings, read the [dashboard handoff](Dashboard.md). It links the Penpot boards and records where the current UI takes precedence. Follow the [university selector](../src/components/universities/UniversityDetail.tsx) for both account pages, with a dropdown below 1024px and tabs from 1024px.
 
 The current default locale is English. Keep both dictionaries in sync. The root document applies the saved theme before first paint, falling back to the system preference. Dark colors are defined under `:root.dark`.
 
