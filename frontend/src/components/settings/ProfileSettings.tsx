@@ -13,9 +13,10 @@ import {
 } from "../../lib/demoAccounts";
 import { useDemoSession } from "../../lib/demoSession";
 import { defaultLocale, type Locale } from "../../lib/i18n";
-import Avatar from "../profile/Avatar";
-import { ErrorSlot, fieldClassName } from "../ui/FormField";
+import Avatar, { RoleBadge } from "../profile/Avatar";
+import { card, ErrorSlot, fieldClassName, submitButton } from "../ui/FormField";
 import { Icon } from "../ui/Icon";
+import IconButton from "../ui/IconButton";
 import {
 	caption,
 	grid,
@@ -80,6 +81,7 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 	const [saved, setSaved] = useState(false);
 	const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
 	const photoInput = useRef<HTMLInputElement>(null);
+	const photoDialog = useRef<HTMLDialogElement>(null);
 	const [busy, setBusy] = useState(false);
 	const [photoError, setPhotoError] = useState(false);
 	const eligible = p.role === "expert" || p.role === "alumni";
@@ -188,9 +190,29 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 			<div className={grid}>
 				<Panel title={t.personal}>
 					<div className="flex flex-wrap items-center gap-4">
-						<Avatar large profile={{ ...p, photo: draft.photo }} />
+						<div className="relative shrink-0">
+							<Avatar
+								large
+								showBadge={false}
+								profile={{ ...p, photo: draft.photo }}
+							/>
+							<IconButton
+								aria-label={t.changePhoto}
+								aria-haspopup="dialog"
+								className="absolute -right-1.5 -bottom-1.5"
+								disabled={busy}
+								onClick={() => photoDialog.current?.showModal()}
+							>
+								<span className="flex size-8 items-center justify-center rounded-full bg-btn-primary-bg text-btn-primary-text ring-2 ring-surface">
+									<Icon name="pen" className="size-5" />
+								</span>
+							</IconButton>
+						</div>
 						<div className="min-w-0 flex-1 basis-40">
-							<p className="font-bold">@{p.username}</p>
+							<p className="flex items-center gap-2 font-bold">
+								<span className="wrap-anywhere">@{p.username}</span>
+								<RoleBadge role={p.role} />
+							</p>
 							<p className="text-sm text-muted">{profile.roles[p.role]}</p>
 							<input
 								type="file"
@@ -203,29 +225,51 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 									e.target.value = "";
 								}}
 							/>
-							<div className="mt-3 flex flex-wrap items-center gap-x-4">
-								<button
-									className={outline}
-									type="button"
-									disabled={busy}
-									onClick={() => photoInput.current?.click()}
-								>
-									{t.changePhoto}
-								</button>
-								<button
-									className="min-h-11 cursor-pointer font-bold text-muted hover:underline disabled:opacity-50"
-									type="button"
-									disabled={busy || !draft.photo}
-									onClick={() => {
-										change({ photo: undefined });
-										setPhotoError(false);
-									}}
-								>
-									{t.remove}
-								</button>
-							</div>
 						</div>
 					</div>
+					<dialog
+						ref={photoDialog}
+						aria-labelledby="photo-dialog-title"
+						className={`${card} fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-xs overflow-y-auto text-text shadow-xl backdrop:bg-menu-backdrop backdrop:backdrop-blur-sm`}
+					>
+						<h2
+							id="photo-dialog-title"
+							className="mb-5 text-center font-display text-2xl font-semibold"
+						>
+							{t.profilePhoto}
+						</h2>
+						<div className="grid gap-3">
+							<button
+								type="button"
+								className={submitButton}
+								onClick={() => {
+									photoDialog.current?.close();
+									photoInput.current?.click();
+								}}
+							>
+								{t.changePhoto}
+							</button>
+							<button
+								type="button"
+								className={`${outline} disabled:cursor-default disabled:opacity-50`}
+								disabled={!draft.photo}
+								onClick={() => {
+									photoDialog.current?.close();
+									change({ photo: undefined });
+									setPhotoError(false);
+								}}
+							>
+								{t.removePhoto}
+							</button>
+							<button
+								type="button"
+								className="min-h-11 cursor-pointer font-bold text-muted hover:underline focus-visible:outline-2"
+								onClick={() => photoDialog.current?.close()}
+							>
+								{t.cancel}
+							</button>
+						</div>
+					</dialog>
 					{photoError && <ErrorSlot id="photo-error">{t.photoError}</ErrorSlot>}
 					<div className="grid grid-cols-[minmax(5rem,auto)_minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(max-content,1fr)_2fr_2fr]">
 						<SettingsSelect

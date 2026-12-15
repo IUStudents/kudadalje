@@ -38,7 +38,7 @@ For guests, keep the current login and signup links. When signed in, replace tho
 | Viewer | Content |
 | --- | --- |
 | Owner at `/dashboard` | Read-only profile card, Edit profile shortcut and personal activity sections. Default to Posts. |
-| Other visitor with access | Public card only. Public allows everyone, Members only requires sign-in, Private allows only the owner. |
+| Other visitor with access | Public card only. Public allows everyone. Members only requires sign-in. |
 | Visitor without access | Restricted state with a sign-in prompt for guests viewing a members-only profile. Keep personal details and activity out of the response. |
 
 Show the optional photo or initials, smaller `@username` below it, prefix (Mr., Mrs., Ms.), full name, bio, job, workplace and up to three service icons with accessible names. Omit missing optional details. The role is the profile status. Use the student, alumni and expert icons for the corresponding avatar badges. High school students have a plain avatar. Only alumni and experts in field (EIF) can display or edit professional titles.
@@ -54,6 +54,8 @@ Show the optional photo or initials, smaller `@username` below it, prefix (Mr., 
 
 At `/settings`, start with Profile and omit the public profile card. Provide clear save feedback for edits.
 
+In Settings, the pen badge on the avatar opens the photo picker. The role badge sits beside `@username` for university students, alumni and experts. Account offers Public and Members only. Previously private demo accounts restore as Members only.
+
 | Section | Required controls |
 | --- | --- |
 | Profile | Change or remove photo. Edit prefix, first and last names, bio, job, workplace and eligible titles. Keep username and role fixed. Add, edit or remove up to three website, LinkedIn, GitHub or scholar links. Set preferred language and time zone. |
@@ -63,7 +65,7 @@ At `/settings`, start with Profile and omit the public profile card. Provide cle
 
 ## Linked flows and service integration
 
-- [University pages](../src/components/universities/UniversityDetail.tsx) and the dashboard use [shared discussion and bookmark data](../src/lib/activity.ts). Faculty links use `?faculty=`, program links add `#program-<id>`, and discussion links target a thread ID. Forum authors with sample accounts link to public profiles. The optional `from` university slug supports return navigation from a private profile.
+- [University pages](../src/components/universities/UniversityDetail.tsx) and the dashboard use [shared discussion and bookmark data](../src/lib/activity.ts). Faculty links use `?faculty=`, program links add `#program-<id>`, and discussion links target a thread ID. Forum authors with sample accounts link to public profiles.
 - The [quiz](../src/lib/quiz/useQuizState.ts) keeps each role’s work separate. High school students retain their latest completion during a retake. Share offers the browser share sheet, clipboard or manual copy. No public results URL is created.
 - The [public route](../src/routes/profile/$username.tsx) returns 404 for unknown usernames. It waits for browser state before displaying details for known usernames. Locally deleted and deactivated profiles show the missing-page view after hydration. All sample data is client-accessible. Before real accounts launch, enforce identity, ownership, roles and visibility on the server, including during SSR.
 - Future services must handle authentication, credential changes, session revocation, storage, uploads, delivery, account actions and forum writes. Keep stable catalog and author identifiers when replacing fixtures.

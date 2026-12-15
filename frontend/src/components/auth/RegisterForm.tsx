@@ -1,7 +1,6 @@
 import { type SubmitEvent, useRef, useState } from "react";
 import type { Translations } from "../../lib/i18n";
 import {
-	authField,
 	card,
 	checkbox,
 	ErrorSlot,
@@ -16,22 +15,23 @@ import PasswordField from "./PasswordField";
 type Copy = Translations["auth"];
 const roleIcons = {
 	highSchool: "user-v1",
-	university: "student-v1",
-	alumni: "alumni-v2",
-	expert: "eif-v1",
+	helpingOut: "student-v1",
 } as const;
 type Role = keyof typeof roleIcons;
-type TextField = "fullName" | "email" | "password" | "confirmPassword";
+
+const signupField = "h-11 px-3";
+const details = [
+	{ name: "firstName", autoComplete: "given-name" },
+	{ name: "lastName", autoComplete: "family-name" },
+	{ name: "username", autoComplete: "username" },
+	{ name: "email", autoComplete: "email" },
+] as const;
+type TextField =
+	| (typeof details)[number]["name"]
+	| "password"
+	| "confirmPassword";
 type RegisterField = TextField | "role" | "terms";
 type RegisterErrors = Partial<Record<RegisterField, string>>;
-
-/** Text inputs validate on blur; radios and checkboxes do not. */
-const textFields: RegisterField[] = [
-	"fullName",
-	"email",
-	"password",
-	"confirmPassword",
-];
 
 type RegisterFormProps = {
 	t: Copy;
@@ -47,8 +47,6 @@ export default function RegisterForm({
 	const copy = t.signup;
 	const form = useRef<HTMLFormElement>(null);
 	const [role, setRole] = useState<Role | null>(null);
-	const [fullName, setFullName] = useState("");
-	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [confirmPassword, setConfirmPassword] = useState("");
 	const [terms, setTerms] = useState(false);
@@ -67,7 +65,10 @@ export default function RegisterForm({
 		// `.value` is the checked value (or "" when nothing is selected).
 		const roleGroup = el.elements.namedItem("role") as RadioNodeList | null;
 		if (!roleGroup?.value) issues.role = t.roleError;
-		if (!get("fullName")?.value.trim()) issues.fullName = t.nameError;
+		if (!get("firstName")?.value.trim()) issues.firstName = t.firstNameError;
+		if (!get("lastName")?.value.trim()) issues.lastName = t.lastNameError;
+		const username = get("username")?.value;
+		if (!username || /\s/.test(username)) issues.username = t.usernameError;
 		const emailInput = get("email");
 		if (!emailInput?.validity.valid) issues.email = t.emailError;
 		const pwd = get("password")?.value ?? "";
@@ -114,11 +115,10 @@ export default function RegisterForm({
 	}
 
 	return (
-		<div className={card}>
+		<div className={`${card} lg:py-5`}>
 			<h2 id="auth-form-title" className={formTitle}>
 				{copy.formTitle}
 			</h2>
-			<p className="mt-1 text-muted">{copy.subtitle}</p>
 			<form
 				ref={form}
 				noValidate
@@ -137,10 +137,10 @@ export default function RegisterForm({
 				onBlur={(event) => {
 					const name = fieldName(event);
 					// Empty fields are only flagged on submit, not on blur.
-					if (textFields.includes(name))
+					if (name !== "role" && name !== "terms")
 						v.validateOnBlur(name, fieldValue(name));
 				}}
-				className={`${className} mt-5 grid gap-5 in-[.dark]:scheme-dark`}
+				className={`${className} mt-3 grid gap-3 in-[.dark]:scheme-dark [&_[role=alert]:empty]:min-h-0 [&_[role=alert]:empty]:pt-0`}
 			>
 				<RoleChoices
 					role={role}
@@ -150,62 +150,35 @@ export default function RegisterForm({
 					shaking={!!v.shaking.role}
 					onAnimationEnd={() => v.stopShake("role")}
 				/>
-				<div>
-					<h3 className="mb-3 font-bold">{t.details}</h3>
-					<div className="grid gap-5 lg:grid-cols-2">
-						<div>
+				<div className="grid gap-x-4 gap-y-3 lg:grid-cols-2">
+					{details.map(({ name, autoComplete }) => (
+						<div key={name}>
 							<label
 								className="mb-1 block text-sm font-bold"
-								htmlFor="register-fullName"
+								htmlFor={`register-${name}`}
 							>
-								{t.fullName}
+								{t[name]}
 							</label>
 							<input
-								className={v.fieldClass("fullName", authField)}
-								id="register-fullName"
-								name="fullName"
-								value={fullName}
-								onChange={(event) => setFullName(event.target.value)}
-								autoComplete="name"
+								className={v.fieldClass(name, signupField)}
+								id={`register-${name}`}
+								name={name}
+								type={name === "email" ? "email" : "text"}
+								placeholder={name === "email" ? t.emailPlaceholder : undefined}
+								autoComplete={autoComplete}
+								autoCapitalize={name === "username" ? "none" : undefined}
 								required
-								aria-invalid={!!errors.fullName}
-								aria-describedby={
-									errors.fullName ? "fullName-error" : undefined
-								}
-								onAnimationEnd={() => v.stopShake("fullName")}
+								aria-invalid={!!errors[name]}
+								aria-describedby={errors[name] ? `${name}-error` : undefined}
+								onAnimationEnd={() => v.stopShake(name)}
 							/>
-							<ErrorSlot id="fullName-error">{errors.fullName}</ErrorSlot>
+							<ErrorSlot id={`${name}-error`}>{errors[name]}</ErrorSlot>
 						</div>
-						<div>
-							<label
-								className="mb-1 block text-sm font-bold"
-								htmlFor="register-email"
-							>
-								{t.email}
-							</label>
-							<input
-								className={v.fieldClass("email", authField)}
-								id="register-email"
-								name="email"
-								type="email"
-								value={email}
-								onChange={(event) => setEmail(event.target.value)}
-								placeholder={t.emailPlaceholder}
-								autoComplete="email"
-								required
-								aria-invalid={!!errors.email}
-								aria-describedby={errors.email ? "email-error" : undefined}
-								onAnimationEnd={() => v.stopShake("email")}
-							/>
-							<ErrorSlot id="email-error">{errors.email}</ErrorSlot>
-						</div>
-					</div>
-				</div>
-				<div className="grid gap-5 lg:grid-cols-2">
+					))}
 					<PasswordField
 						id="register-password"
 						name="password"
-						className={authField}
+						className={signupField}
 						value={password}
 						onChange={setPassword}
 						show={showPassword}
@@ -223,7 +196,7 @@ export default function RegisterForm({
 					<PasswordField
 						id="register-confirmPassword"
 						name="confirmPassword"
-						className={authField}
+						className={signupField}
 						value={confirmPassword}
 						onChange={setConfirmPassword}
 						eye
@@ -260,7 +233,7 @@ export default function RegisterForm({
 					<ErrorSlot id="terms-error">{errors.terms}</ErrorSlot>
 				</div>
 				<div>
-					<p id="auth-preview" className="mb-3 text-sm text-muted">
+					<p id="auth-preview" className="mb-2 text-sm text-muted">
 						{t.preview}
 					</p>
 					<button
@@ -271,7 +244,7 @@ export default function RegisterForm({
 						{copy.action}
 					</button>
 				</div>
-				<p role="status" className="text-sm font-semibold">
+				<p role="status" className="text-sm font-semibold empty:sr-only">
 					{attempted && Object.keys(errors).length === 0 ? t.valid : null}
 				</p>
 			</form>
@@ -296,13 +269,13 @@ function RoleChoices({
 }) {
 	return (
 		<fieldset aria-describedby={error ? "role-error" : undefined}>
-			<legend className="mb-3 font-bold">{t.role}</legend>
+			<legend className="mb-1 font-bold">{t.role}</legend>
 			<div className="grid gap-3 lg:grid-cols-2">
 				{(Object.keys(roleIcons) as Role[]).map((value) => (
 					<label
 						key={value}
 						onAnimationEnd={onAnimationEnd}
-						className={`flex cursor-pointer items-center gap-3 rounded-[8px_24px] px-4 py-3 ${
+						className={`flex cursor-pointer items-center gap-2 rounded-[8px_24px] px-3 py-2 ${
 							error
 								? `border-[1.5px] border-danger outline-2 outline-offset-2 outline-danger${shaking ? ` ${shakeClass}` : ""}`
 								: "border-[1.5px] border-muted has-checked:border-text has-checked:bg-transparent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-text"

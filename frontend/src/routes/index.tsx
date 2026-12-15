@@ -6,6 +6,7 @@ import Hero from "../components/home/Hero";
 import HowItWorks from "../components/home/HowItWorks";
 import PopularPrograms from "../components/home/PopularPrograms";
 import UniversityStrip from "../components/home/UniversityStrip";
+import Container from "../components/ui/Container";
 import BaseLayout from "../layouts/BaseLayout";
 import { defaultLocale, getTranslations } from "../lib/i18n";
 
@@ -29,7 +30,9 @@ function Index() {
 			<main className="lg:pt-18">
 				<Hero locale={locale} />
 				<PopularPrograms locale={locale} />
-				<UniversityStrip locale={locale} />
+				<Container>
+					<UniversityStrip locale={locale} />
+				</Container>
 				<HowItWorks locale={locale} />
 				<BetaFeedback locale={locale} />
 			</main>

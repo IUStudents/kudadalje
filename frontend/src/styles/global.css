@@ -250,7 +250,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .university-strip[data-moving] {
-      --strip-fade: min(7vw, 6rem);
+      --strip-fade: min(13.5vw, 12rem);
       overflow: clip;
       mask-image: linear-gradient(to right, transparent, black var(--strip-fade),
         black calc(100% - var(--strip-fade)), transparent);

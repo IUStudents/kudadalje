@@ -34,11 +34,22 @@ test("profile visibility separates owners, members and guests", () => {
 	owner.visibility = "members";
 	assert.equal(canSeeProfile(owner, null), false);
 	assert.equal(canSeeProfile(owner, other.profile), true);
-	owner.visibility = "private";
-	assert.equal(canSeeProfile(owner, other.profile), false);
 	assert.equal(canSeeProfile(owner, owner.profile), true);
 	owner.inactive = true;
 	assert.equal(canSeeProfile(owner, owner.profile), false);
+});
+
+test("old private profiles become members only without losing saved edits", () => {
+	const { accounts } = restoreDemo();
+	accounts[0].visibility = "private";
+	accounts[0].profile.firstName = "Edited";
+	stored.set(demoKey, JSON.stringify(accounts));
+	const [owner, member] = restoreDemo().accounts;
+	assert.equal(owner.profile.firstName, "Edited");
+	assert.equal(owner.visibility, "members");
+	assert.equal(canSeeProfile(owner, null), false);
+	assert.equal(canSeeProfile(owner, member.profile), true);
+	assert.deepEqual(member, accounts[1]);
 });
 
 test("logging in preserves other roles and only keeps 30 days of history", () => {

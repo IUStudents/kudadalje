@@ -75,7 +75,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 			>
 				<Container
 					data-layout={mode}
-					className="auth-layout grid items-center gap-5 py-7 lg:gap-12 lg:px-0 lg:py-10"
+					className={`auth-layout grid items-center gap-5 py-7 lg:gap-12 lg:px-0 ${signup ? "lg:py-4" : "lg:py-10"}`}
 				>
 					<div className="auth-column hidden lg:block">
 						<h1

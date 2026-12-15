@@ -10,6 +10,7 @@ export type IconName =
 	| "account"
 	| "logout"
 	| "settings"
+	| "pen"
 	| "bookmark"
 	| "website"
 	| "linkedin"
