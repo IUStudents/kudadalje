@@ -14,7 +14,7 @@ export const categories = [
 	"mentions",
 	"universities",
 ] as const;
-export const visibilities = ["public", "members", "private"] as const;
+export const visibilities = ["public", "members"] as const;
 export const prefixes = ["Mr.", "Mrs.", "Ms."] as const;
 export const services = ["website", "linkedin", "github", "scholar"] as const;
 export type DemoAccount = {
@@ -174,6 +174,12 @@ export function restoreDemo(): DemoState {
 	const raw = read(demoKey);
 	let accounts = profiles.map(createAccount);
 	try {
+		// Migrate old tab data before validation so saved edits survive the change.
+		if (Array.isArray(raw)) {
+			for (const account of raw) {
+				if (account?.visibility === "private") account.visibility = "members";
+			}
+		}
 		if (
 			Array.isArray(raw) &&
 			raw.length <= profiles.length &&

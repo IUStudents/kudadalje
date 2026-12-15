@@ -148,7 +148,12 @@ export default function UniversityStrip({ locale }: { locale: Locale }) {
 		const animation = track.current?.getAnimations()[0];
 		if (!section || !animation || !link.matches(":focus-visible")) return;
 		const bounds = link.getBoundingClientRect();
-		if (bounds.left >= 8 && bounds.right <= section.clientWidth - 8) return;
+		const viewportBounds = section.getBoundingClientRect();
+		if (
+			bounds.left >= viewportBounds.left + 8 &&
+			bounds.right <= viewportBounds.right - 8
+		)
+			return;
 		// Only the first set is tabbable. Seek to it if it has moved out of view.
 		const offset = Math.max(
 			0,

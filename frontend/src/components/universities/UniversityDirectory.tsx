@@ -19,15 +19,21 @@ type Copy = Translations["universityDirectory"];
 function UniversityCard({
 	university,
 	copy,
+	openForum,
 	expanded,
 	onToggle,
 }: {
 	university: University;
 	copy: Copy;
+	openForum: boolean;
 	expanded: boolean;
 	onToggle: () => void;
 }) {
-	const params = { uni: university.slug };
+	const destination = {
+		to: "/universities/$uni",
+		params: { uni: university.slug },
+		hash: openForum ? "forum" : undefined,
+	} as const;
 	const panelId = `more-${university.slug}`;
 	const locale = defaultLocale;
 	const name = university.name[locale] || university.name.en;
@@ -38,8 +44,7 @@ function UniversityCard({
 	return (
 		<article className="flex flex-col rounded-campus border-[1.5px] border-sage bg-surface px-4 py-3.5 lg:min-h-[431px] lg:px-[22px] lg:pt-[18px]">
 			<Link
-				to="/universities/$uni"
-				params={params}
+				{...destination}
 				className="group block rounded-campus focus-visible:outline-2 focus-visible:outline-offset-2"
 			>
 				<h2 className="font-display text-[28px] font-semibold leading-[34px] group-hover:underline lg:text-[32px] lg:leading-10">
@@ -85,8 +90,7 @@ function UniversityCard({
 				</dl>
 				<div className="pt-4 lg:hidden">
 					<Link
-						to="/universities/$uni"
-						params={params}
+						{...destination}
 						className="inline-flex min-h-11 items-center gap-2 font-bold text-muted underline"
 					>
 						{copy.open.replace("{name}", name)}{" "}
@@ -112,7 +116,11 @@ function UniversityCard({
 	);
 }
 
-export default function UniversityDirectory() {
+export default function UniversityDirectory({
+	openForum,
+}: {
+	openForum: boolean;
+}) {
 	const t = getTranslations(defaultLocale);
 	const copy = t.universityDirectory;
 	const heading = useRouteHeadingFocus();
@@ -159,6 +167,7 @@ export default function UniversityDirectory() {
 								<UniversityCard
 									university={university}
 									copy={copy}
+									openForum={openForum}
 									expanded={expanded === university.slug}
 									onToggle={() =>
 										setExpanded((current) =>

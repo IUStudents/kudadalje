@@ -9,15 +9,37 @@ const roleBadges = {
 	expert: "eif-v1",
 } as const;
 
+export function RoleBadge({
+	role,
+	large = false,
+	className = "",
+}: {
+	role: PublicProfile["role"];
+	large?: boolean;
+	className?: string;
+}) {
+	const badge = roleBadges[role];
+	if (!badge) return null;
+	return (
+		<span
+			aria-hidden="true"
+			className={`flex shrink-0 items-center justify-center rounded-full bg-btn-primary-bg text-btn-primary-text ring-2 ring-surface ${large ? "size-8" : "size-5"} ${className}`}
+		>
+			<Icon name={badge} className={large ? "size-5" : "size-3.5"} />
+		</span>
+	);
+}
+
 export default function Avatar({
 	profile,
 	large = false,
+	showBadge = true,
 }: {
 	profile: PublicProfile;
 	large?: boolean;
+	showBadge?: boolean;
 }) {
 	const [loadedPhoto, setLoadedPhoto] = useState<string>();
-	const badge = roleBadges[profile.role];
 	const { photo, firstName, lastName } = profile;
 	const showPhoto = photo && photo === loadedPhoto;
 
@@ -40,12 +62,12 @@ export default function Avatar({
 					className={`absolute inset-0 size-full rounded-full object-cover ${showPhoto ? "" : "invisible"}`}
 				/>
 			)}
-			{badge && (
-				<span
-					className={`absolute right-0 bottom-0 flex items-center justify-center rounded-full bg-btn-primary-bg text-btn-primary-text ring-2 ring-surface ${large ? "size-8" : "size-5"}`}
-				>
-					<Icon name={badge} className={large ? "size-5" : "size-3.5"} />
-				</span>
+			{showBadge && (
+				<RoleBadge
+					role={profile.role}
+					large={large}
+					className="absolute right-0 bottom-0"
+				/>
 			)}
 		</span>
 	);
