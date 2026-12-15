@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Redis } from "ioredis";
 
-const IDLE_TTL_S = 7 * 24 * 3600; // sliding window
-const ABSOLUTE_TTL_S = 30 * 24 * 3600; // hard cap
+const DEFAULT_TTL_S = 7 * 24 * 3600;
+const REMEMBERED_TTL_S = 30 * 24 * 3600;
+export const AUTH_TOKEN_TTL_S = 30 * 60;
 
 // The only place that knows key names. See redis-schema.md.
 const sessKey = (hash: string) => `sess:${hash}`;
@@ -16,6 +17,8 @@ export interface SessionData {
 	userId: string;
 	createdAt: number;
 	absExp: number;
+	ttlS: number;
+	authToken?: string | undefined;
 	ip?: string | undefined;
 	ua?: string | undefined;
 }
@@ -27,12 +30,15 @@ export class SessionStore {
 	async create(
 		userId: string,
 		meta: { ip?: string; ua?: string } = {},
-	): Promise<{ token: string; maxAgeS: number }> {
+		rememberMe = false,
+	): Promise<{ token: string; authToken: string; maxAgeS: number }> {
 		const token = randomBytes(32).toString("base64url");
+		const authToken = randomBytes(32).toString("base64url");
 		const hash = hashToken(token);
 		const t = now();
-		const absExp = t + ABSOLUTE_TTL_S;
-		const exp = t + IDLE_TTL_S;
+		const ttlS = rememberMe ? REMEMBERED_TTL_S : DEFAULT_TTL_S;
+		const absExp = t + ttlS;
+		const exp = t + ttlS;
 
 		await this.redis
 			.multi()
@@ -42,18 +48,21 @@ export class SessionStore {
 				absExp,
 				ip: meta.ip ?? "",
 				ua: meta.ua ?? "",
+				ttlS,
+				authHash: hashToken(authToken),
+				authExp: t + AUTH_TOKEN_TTL_S,
 			})
-			.expire(sessKey(hash), IDLE_TTL_S)
+			.expire(sessKey(hash), ttlS)
 			.zadd(userKey(userId), exp, hash)
 			.zremrangebyscore(userKey(userId), "-inf", t) // prune stale members
-			.expire(userKey(userId), ABSOLUTE_TTL_S)
+			.expire(userKey(userId), ttlS)
 			.exec();
 
-		return { token, maxAgeS: IDLE_TTL_S };
+		return { token, authToken, maxAgeS: ttlS };
 	}
 
-	/** Validate a cookie token. Refreshes the sliding window. Null if invalid. */
-	async get(token: string): Promise<SessionData | null> {
+	/** Validate refresh and access credentials, rotating the access token when needed. */
+	async get(token: string, authToken?: string): Promise<SessionData | null> {
 		const hash = hashToken(token);
 		const raw = await this.redis.hgetall(sessKey(hash));
 		if (!raw.userId) return null;
@@ -65,17 +74,29 @@ export class SessionStore {
 			return null;
 		}
 
-		const ttl = Math.min(IDLE_TTL_S, absExp - t);
+		if (authToken && raw.authHash !== hashToken(authToken)) return null;
+		const ttl = Math.min(Number(raw.ttlS), absExp - t);
+		let renewedAuthToken: string | undefined;
+		if (!authToken || t >= Number(raw.authExp)) {
+			renewedAuthToken = randomBytes(32).toString("base64url");
+			await this.redis.hset(sessKey(hash), {
+				authHash: hashToken(renewedAuthToken),
+				authExp: t + AUTH_TOKEN_TTL_S,
+			});
+		}
 		await this.redis
 			.multi()
 			.expire(sessKey(hash), ttl)
 			.zadd(userKey(raw.userId), t + ttl, hash)
+			.expire(userKey(raw.userId), ttl)
 			.exec();
 
 		return {
 			userId: raw.userId,
 			createdAt: Number(raw.createdAt),
 			absExp,
+			ttlS: Number(raw.ttlS),
+			authToken: renewedAuthToken ?? authToken,
 			ip: raw.ip || undefined,
 			ua: raw.ua || undefined,
 		};
@@ -112,6 +133,7 @@ export class SessionStore {
 				userId: raw.userId,
 				createdAt: Number(raw.createdAt),
 				absExp: Number(raw.absExp),
+				ttlS: Number(raw.ttlS),
 				ip: raw.ip || undefined,
 				ua: raw.ua || undefined,
 			});

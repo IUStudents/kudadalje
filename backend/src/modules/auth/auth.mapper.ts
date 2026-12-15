@@ -7,7 +7,6 @@ export function toSessionUser(user: User): SessionUser {
 		id: user.id,
 		username: user.username,
 		email: user.email,
-		displayName: user.displayName,
 		firstName: user.firstName,
 		lastName: user.lastName,
 		role: user.role as SessionUser["role"],

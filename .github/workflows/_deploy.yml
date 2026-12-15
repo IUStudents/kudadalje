@@ -3,8 +3,8 @@
 #
 # Builds only the images that changed (via _image.yml, pinned by digest), then
 # syncs the compose file + <env>.caddy file to the VPS and restarts only the
-# affected services. Postgres is only started when it is not already running;
-# the system-wide host Caddy is reloaded only when the .caddy content changed.
+# affected services. PostgreSQL/Redis are health-checked and pending migrations
+# are applied before the backend restarts; host Caddy reloads only on config changes.
 name: _deploy
 
 on:
@@ -52,6 +52,11 @@ on:
       backend_changed:
         required: true
         type: boolean
+      seed_test_data:
+        description: Run opt-in mock SQL seed on staging only
+        required: false
+        type: boolean
+        default: false
       infra_changed:
         required: true
         type: boolean
@@ -107,14 +112,29 @@ jobs:
       sha_tag: sha-${{ github.sha }}
       extra_tags: ${{ inputs.extra_tags }}
       cache_scope: backend
-      # backend/** flips to changed when docker-compose.yml changes, but the
-      # directory has no project yet. _image.yml skips cleanly when this is
-      # false, so a compose-only edit never fails the deploy.
+      # Compose-only changes also rebuild the backend when its Docker context
+      # or runtime contract changes.
       require_file: backend/Dockerfile
+
+  build-migration:
+    name: Build & push Prisma migration image
+    if: ${{ inputs.backend_changed }}
+    uses: ./.github/workflows/_image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      image_name: kudadalje-backend-migration
+      context: ./backend
+      dockerfile: ./backend/Dockerfile
+      target: migration
+      sha_tag: sha-${{ github.sha }}
+      extra_tags: ${{ inputs.extra_tags }}
+      cache_scope: backend-migration
 
   deploy:
     name: Deploy to ${{ inputs.environment }}
-    needs: [build-frontend, build-backend]
+    needs: [build-frontend, build-backend, build-migration]
     # deploy must run even when both build jobs were skipped (nothing changed),
     # but not when a build failed
     if: ${{ always() && !failure() && !cancelled() }}
@@ -125,8 +145,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # The backend build job skips cleanly while ./backend has no Dockerfile,
-      # so the digest may be empty. Frontend always builds when it changed.
+      # Backend and migration digests may be empty when backend sources did not
+      # change; the server then retains the already deployed immutable refs.
       - name: Resolve image references
         id: images
         env:
@@ -134,6 +154,8 @@ jobs:
           FRONTEND_DIGEST: ${{ needs.build-frontend.outputs.digest }}
           BACKEND_IMAGE: ${{ needs.build-backend.outputs.image }}
           BACKEND_DIGEST: ${{ needs.build-backend.outputs.digest }}
+          MIGRATION_IMAGE: ${{ needs.build-migration.outputs.image }}
+          MIGRATION_DIGEST: ${{ needs.build-migration.outputs.digest }}
         run: |
           if [ -n "$FRONTEND_DIGEST" ]; then
             echo "frontend=$FRONTEND_IMAGE@$FRONTEND_DIGEST" >> "$GITHUB_OUTPUT"
@@ -146,6 +168,12 @@ jobs:
             echo ">> backend pinned to $BACKEND_DIGEST"
           else
             echo ">> backend was not rebuilt in this run"
+          fi
+          if [ -n "$MIGRATION_DIGEST" ]; then
+            echo "migration=$MIGRATION_IMAGE@$MIGRATION_DIGEST" >> "$GITHUB_OUTPUT"
+            echo ">> migration image pinned to $MIGRATION_DIGEST"
+          else
+            echo ">> migration image was not rebuilt in this run"
           fi
 
       # Only reload the host Caddy when this environment's .caddy file actually
@@ -185,7 +213,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || '22' }}
-          envs: GHCR_USER,GHCR_TOKEN,FRONTEND_REF,BACKEND_REF,SHA_TAG,DOMAIN,CADDYFILE_NAME,DOCKER_CADDY,CADDY_CHANGED_IN_PUSH,FRONTEND_LOCAL_PORT,BACKEND_LOCAL_PORT,FRONTEND_CHANGED,BACKEND_CHANGED,APP_DIR
+          envs: GHCR_USER,GHCR_TOKEN,FRONTEND_REF,BACKEND_REF,MIGRATION_REF,SHA_TAG,DOMAIN,CADDYFILE_NAME,DOCKER_CADDY,CADDY_CHANGED_IN_PUSH,FRONTEND_LOCAL_PORT,BACKEND_LOCAL_PORT,FRONTEND_CHANGED,BACKEND_CHANGED,SEED_TEST_DATA,DEPLOY_ENVIRONMENT,APP_DIR
           script: |
             set -e
             cd "$APP_DIR"
@@ -208,7 +236,8 @@ jobs:
               sed -n "s|^$1=||p" .env | tail -n 1
             }
 
-            # only image refs are rewritten; credentials are never touched
+            # Image refs and the enforced remote cookie flag are rewritten;
+            # database/cache credentials are never touched.
             set_env() {
               local key="$1" value="$2"
               if grep -q "^$key=" .env; then
@@ -241,9 +270,44 @@ jobs:
             else
               set_env BACKEND_IMAGE "$(pin_ref BACKEND_IMAGE "$BACKEND_IMAGE")"
             fi
+            if [ "$BACKEND_CHANGED" = "true" ]; then
+              if [ -z "$MIGRATION_REF" ]; then
+                echo ">> backend changed but no migration image digest was produced" >&2
+                exit 1
+              fi
+              set_env MIGRATION_IMAGE "$MIGRATION_REF"
+            elif [ -z "$(get_env MIGRATION_IMAGE)" ]; then
+              echo ">> MIGRATION_IMAGE is missing; deploy backend and migration images together first" >&2
+              exit 1
+            fi
             set_env FRONTEND_LOCAL_PORT "$FRONTEND_LOCAL_PORT"
             set_env BACKEND_LOCAL_PORT  "$BACKEND_LOCAL_PORT"
+            set_env SESSION_COOKIE_SECURE true
             grep -q '^DOMAIN=' .env || set_env DOMAIN "$DOMAIN"
+
+            # Fail safely before Compose interpolation if database/cache inputs are
+            # absent or the DB URL points outside the Compose network. Never print
+            # connection strings or raw credentials.
+            for key in POSTGRES_PASSWORD REDIS_PASSWORD DATABASE_URL REDIS_URL; do
+              if [ -z "$(get_env "$key")" ]; then
+                echo ">> required $key is missing from $APP_DIR/.env" >&2
+                exit 1
+              fi
+            done
+            DB_URL_VALUE="$(get_env DATABASE_URL)"
+            case "$DB_URL_VALUE" in
+              postgresql://*@postgres:5432/*|postgres://*@postgres:5432/*) ;;
+              *) echo ">> DATABASE_URL must target the Compose postgres service on port 5432" >&2; exit 1 ;;
+            esac
+            REDIS_URL_VALUE="$(get_env REDIS_URL)"
+            case "$REDIS_URL_VALUE" in
+              redis://*@redis:6379*|rediss://*@redis:6379*) ;;
+              *) echo ">> REDIS_URL must target the Compose redis service on port 6379" >&2; exit 1 ;;
+            esac
+            if [ "$DEPLOY_ENVIRONMENT" = "production" ] && [ "$(get_env SEED_TEST_USERS)" = "true" ]; then
+              echo ">> refusing production configuration with SEED_TEST_USERS=true" >&2
+              exit 1
+            fi
 
             # ------------------------------------------------------------------
             # <env>.caddy: repo wins. The file is pushed unchanged into APP_DIR
@@ -263,26 +327,31 @@ jobs:
               echo ">> $CADDYFILE_NAME unchanged"
             fi
 
-            # postgres is a long-lived service: only create it if the compose file
-            # defines it (it is commented out until the backend exists)
-            if docker compose --profile prod config --services | grep -qx postgres; then
-              docker compose --profile prod up -d postgres
-            else
-              echo ">> no postgres service in compose, skipping"
+            # Both dependencies must be healthy before Prisma connects. Compose
+            # named volumes are intentionally never deleted by deployment.
+            docker compose --profile prod up -d --wait --wait-timeout 120 postgres redis
+
+            # Apply pending migrations on every deploy with the pinned migration
+            # image. migrate deploy is idempotent and never resets existing data.
+            docker compose --profile prod pull migrate
+            docker compose --profile prod run --rm --no-deps -T migrate
+
+            # Test data is never part of production deployment. Staging seeding is
+            # an explicit workflow_dispatch opt-in plus a server-side env opt-in.
+            if [ "$SEED_TEST_DATA" = "true" ]; then
+              if [ "$DEPLOY_ENVIRONMENT" != "staging" ]; then
+                echo ">> refusing to seed test data outside staging" >&2
+                exit 1
+              fi
+              if [ "$(get_env SEED_TEST_USERS)" != "true" ]; then
+                echo ">> staging seed requested but SEED_TEST_USERS is not true in .env" >&2
+                exit 1
+              fi
+              docker compose --profile local run --rm --no-deps -T seed
             fi
 
-            # migrations run before the backend restarts and touch nothing else
             HAS_BACKEND=0
             if docker compose --profile prod config --services | grep -qx backend; then HAS_BACKEND=1; fi
-
-            if [ "$BACKEND_CHANGED" = "true" ] && [ "$HAS_BACKEND" = "1" ]; then
-              if docker compose --profile prod config --services | grep -qx migrate; then
-                echo ">> running migrations"
-                docker compose --profile prod run --rm --no-deps -T migrate
-              else
-                echo ">> backend changed but no migrate service defined, skipping"
-              fi
-            fi
 
             UP_ARGS=""
             [ "$FRONTEND_CHANGED" = "true" ] && UP_ARGS="$UP_ARGS frontend"
@@ -340,6 +409,7 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FRONTEND_REF: ${{ steps.images.outputs.frontend }}
           BACKEND_REF: ${{ steps.images.outputs.backend }}
+          MIGRATION_REF: ${{ steps.images.outputs.migration }}
           # Bare, lowercase repo names for the "never deployed before" fallback.
           FRONTEND_IMAGE: ${{ needs.build-frontend.outputs.image }}
           BACKEND_IMAGE: ${{ needs.build-backend.outputs.image }}
@@ -352,4 +422,6 @@ jobs:
           BACKEND_LOCAL_PORT: ${{ inputs.backend_port }}
           FRONTEND_CHANGED: ${{ inputs.frontend_changed }}
           BACKEND_CHANGED: ${{ inputs.backend_changed }}
+          SEED_TEST_DATA: ${{ inputs.seed_test_data }}
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
           APP_DIR: ${{ secrets.VPS_APP_DIR }}

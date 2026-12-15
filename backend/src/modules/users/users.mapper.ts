@@ -6,7 +6,6 @@ export function toProfile(user: User): Profile {
 		id: user.id,
 		username: user.username,
 		email: user.email,
-		displayName: user.displayName,
 		firstName: user.firstName,
 		lastName: user.lastName,
 		role: user.role as Profile["role"],

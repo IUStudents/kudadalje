@@ -16,12 +16,7 @@ export function isRole(value: string): value is Role {
 }
 
 /** Roles a guest may self-declare at registration (public roles only). */
-export const PUBLIC_SIGNUP_ROLES: readonly Role[] = [
-	"user",
-	"student",
-	"alumni",
-	"eif",
-];
+export const PUBLIC_SIGNUP_ROLES: readonly Role[] = ["user", "student"];
 
 export const MODERATOR_ROLES: readonly Role[] = ["moderator", "admin"];
 export const ADMIN_ROLES: readonly Role[] = ["admin"];
@@ -32,12 +27,12 @@ const CAPABILITIES = {
 	takeQuiz: "*",
 	submitAnonymousFeedback: "*",
 	readForum: "*",
-	saveQuizResults: ["student", "alumni", "eif"],
-	bookmarkPrograms: ["student", "alumni", "eif"],
-	postQuestion: ["student", "alumni", "eif"],
-	answerQuestion: ["student", "alumni", "eif"],
+	saveQuizResults: "*",
+	bookmarkPrograms: "*",
+	postQuestion: "*",
+	answerQuestion: "*",
 	moderateForum: ["moderator", "admin"],
-	manageCatalog: ["admin"],
+	manageCatalog: ["moderator", "admin"],
 	assignAdmins: ["admin"],
 } as const satisfies Record<string, readonly string[] | "*">;
 

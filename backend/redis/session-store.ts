@@ -1,3 +1,5 @@
+// LEGACY REFERENCE ONLY. Runtime uses ../src/lib/session-store.ts.
+// No application imports; retained pending developer-approved removal.
 import { createHash, randomBytes } from "node:crypto";
 import type { Redis } from "ioredis";
 

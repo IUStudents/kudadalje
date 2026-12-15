@@ -13,10 +13,10 @@ import type {
 import { toAppError } from "../../lib/prisma-errors.js";
 
 export type QuestionRow = Question & {
-	author: Pick<User, "id" | "displayName" | "role"> | null;
+	author: Pick<User, "id" | "role"> | null;
 };
 export type ReplyRow = Reply & {
-	author: Pick<User, "id" | "displayName" | "role"> | null;
+	author: Pick<User, "id" | "role"> | null;
 };
 
 /** The only place that touches Prisma for the forum module. */
@@ -50,7 +50,7 @@ export class ForumRepository {
 			this.prisma.question.findMany({
 				where: { universityId, status: "visible" },
 				include: {
-					author: { select: { id: true, displayName: true, role: true } },
+					author: { select: { id: true, role: true } },
 				},
 				orderBy,
 				skip,
@@ -79,7 +79,7 @@ export class ForumRepository {
 					status: "visible",
 				},
 				include: {
-					author: { select: { id: true, displayName: true, role: true } },
+					author: { select: { id: true, role: true } },
 				},
 			});
 		} catch (err) {
@@ -95,7 +95,7 @@ export class ForumRepository {
 		return this.prisma.reply.findMany({
 			where: { questionId, status: "visible" },
 			include: {
-				author: { select: { id: true, displayName: true, role: true } },
+				author: { select: { id: true, role: true } },
 			},
 			orderBy: [{ createdAt: "asc" }, { id: "asc" }],
 		});
@@ -122,7 +122,7 @@ export class ForumRepository {
 					status: "visible",
 				},
 				include: {
-					author: { select: { id: true, displayName: true, role: true } },
+					author: { select: { id: true, role: true } },
 				},
 			});
 		} catch (err) {

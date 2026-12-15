@@ -1,8 +1,7 @@
 # Decides what actually changed in a push so we only rebuild what we must.
 #
 # Frontend is rebuilt when frontend/** or the compose file changes.
-# Backend is rebuilt when backend/** or the compose file changes (backend does
-# not exist yet, so it stays false until you add the directory).
+# Backend and its migration image are rebuilt when backend/** or Compose changes.
 name: Detect changes
 
 on:

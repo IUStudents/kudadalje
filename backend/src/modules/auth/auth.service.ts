@@ -6,6 +6,8 @@ import type {
 import {
 	ConflictError,
 	ForbiddenError,
+	LockedError,
+	NotFoundError,
 	UnauthorizedError,
 } from "../../lib/errors.js";
 import { verifyPassword } from "../../lib/password.js";
@@ -17,6 +19,7 @@ import type { AuthRepository, UserWithCredentials } from "./auth.repository.js";
 export interface AuthResult {
 	user: SessionUser;
 	sessionToken: string;
+	sessionAuthToken: string;
 	sessionMaxAgeS: number;
 }
 
@@ -30,22 +33,20 @@ export class AuthService {
 	async register(
 		body: RegisterBody,
 		meta: { ip?: string; ua?: string },
-	): Promise<AuthResult> {
+	): Promise<{ user: SessionUser }> {
 		// Only the four public roles may be self-declared at registration.
 		if (!PUBLIC_SIGNUP_ROLES.includes(body.role as Role)) {
 			throw new ForbiddenError("Role cannot be self-declared at registration");
 		}
 
-		const existing = await this.repo.findByEmail(body.email);
-		if (existing) throw new ConflictError("Email already registered");
+		const existingEmail = await this.repo.findByEmail(body.email);
+		if (existingEmail) throw new ConflictError("Email already registered");
+		const existingUsername = await this.repo.findByUsername(body.username);
+		if (existingUsername) throw new ConflictError("Username already registered");
 
 		const user = await this.repo.createRegister(body);
-		const { token, maxAgeS } = await this.sessions.create(user.id, meta);
-		return {
-			user: toSessionUser(user),
-			sessionToken: token,
-			sessionMaxAgeS: maxAgeS,
-		};
+		await this.repo.logLoginEvent(user.id, body.email, "register", meta);
+		return { user: toSessionUser(user) };
 	}
 
 	async login(
@@ -57,22 +58,19 @@ export class AuthService {
 		)) as UserWithCredentials | null;
 
 		if (!user?.userCredentials) {
-			await this.repo.logLoginEvent(
-				null,
-				body.identifier,
-				"login_failure",
-				"unknown_user",
-			);
+			await this.repo.logLoginEvent(null, body.identifier, "login_failure", meta, "unknown_user");
 			throw new UnauthorizedError("Invalid credentials");
 		}
-		if (user.status !== "active") {
-			await this.repo.logLoginEvent(
-				user.id,
-				body.identifier,
-				"login_failure",
-				"account_disabled",
+		if (user.status === "pending") {
+			await this.repo.logLoginEvent(user.id, body.identifier, "login_failure", meta, "pending_account");
+			throw new ForbiddenError("Account is pending email verification", "account_pending");
+		}
+		if (user.status === "suspended") {
+			await this.repo.logLoginEvent(user.id, body.identifier, "login_failure", meta, "suspended_account");
+			throw new LockedError(
+				"Account is suspended and cannot log in",
+				"account_suspended",
 			);
-			throw new ForbiddenError("Account is not active");
 		}
 
 		const ok = await verifyPassword(
@@ -80,23 +78,29 @@ export class AuthService {
 			body.password,
 		);
 		if (!ok) {
-			await this.repo.logLoginEvent(
-				user.id,
-				body.identifier,
-				"login_failure",
-				"bad_password",
-			);
+			await this.repo.logLoginEvent(user.id, body.identifier, "login_failure", meta, "bad_password");
 			throw new UnauthorizedError("Invalid credentials");
 		}
 
-		await this.repo.logLoginEvent(user.id, body.identifier, "login_success");
+		if (user.isDeactivated) {
+			const deactivatedAt = user.deactivatedDate?.getTime();
+			if (deactivatedAt === undefined) throw new UnauthorizedError("Account deactivation date is missing");
+			if (Date.now() - deactivatedAt >= 30 * 24 * 60 * 60 * 1000) {
+				await this.repo.deleteExpiredUser(user.id);
+				await this.repo.logLoginEvent(null, body.identifier, "login_failure", meta, "deactivated_expired");
+				throw new NotFoundError("Account does not exist", "account_not_found");
+			}
+			await this.repo.reactivate(user.id);
+		}
+
+		await this.repo.logLoginEvent(user.id, body.identifier, "login_success", meta);
 		await this.repo.touchLastLogin(user.id);
 
-		// Fresh session on login (prevents fixation).
-		const { token, maxAgeS } = await this.sessions.create(user.id, meta);
+		const { token, authToken, maxAgeS } = await this.sessions.create(user.id, meta, body.rememberMe);
 		return {
 			user: toSessionUser(user),
 			sessionToken: token,
+			sessionAuthToken: authToken,
 			sessionMaxAgeS: maxAgeS,
 		};
 	}
@@ -106,7 +110,7 @@ export class AuthService {
 	}
 
 	async me(userId: string): Promise<SessionUser> {
-		const user = await this.repo.findByIdentifier(userId);
+		const user = await this.repo.findById(userId);
 		if (!user) throw new UnauthorizedError();
 		return toSessionUser(user);
 	}

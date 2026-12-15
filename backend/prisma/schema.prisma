@@ -191,6 +191,8 @@ model User {
   namePrefix        String?   @map("name_prefix")
   professionalTitle String?   @map("professional_title")
   status            String    @default("pending")
+  isDeactivated     Boolean   @default(false) @map("is_deactivated")
+  deactivatedDate   DateTime? @map("deactivated_date")
   lastLoginAt       DateTime? @map("last_login_at")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")

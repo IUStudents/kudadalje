@@ -7,6 +7,7 @@ import {
 	registerBodySchema,
 } from "../../contracts/auth.js";
 import { UnauthorizedError } from "../../lib/errors.js";
+import { AUTH_TOKEN_TTL_S } from "../../lib/session-store.js";
 import { AuthRepository } from "./auth.repository.js";
 import { AuthService } from "./auth.service.js";
 
@@ -16,24 +17,20 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	typed.post(
 		"/auth/register",
 		{
-			schema: {
-				body: registerBodySchema,
-				response: { 201: authResponseSchema },
-			},
+			schema: { body: registerBodySchema },
 		},
 		async (req, reply) => {
 			const svc = new AuthService(
 				new AuthRepository(req.server.prisma),
 				req.server.sessions,
 			);
-			const result = await svc.register(req.body, {
+			await svc.register(req.body, {
 				ip: req.ip,
 				...(req.headers["user-agent"] !== undefined
 					? { ua: req.headers["user-agent"] }
 					: {}),
 			});
-			reply.setSessionCookie(result.sessionToken, result.sessionMaxAgeS);
-			return reply.code(201).send({ user: result.user });
+			return reply.redirect("/signup/verification", 303);
 		},
 	);
 
@@ -57,6 +54,15 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 					: {}),
 			});
 			reply.setSessionCookie(result.sessionToken, result.sessionMaxAgeS);
+			reply.setCookie("auth_token", result.sessionAuthToken, {
+				httpOnly: true,
+				secure: req.server.env.SESSION_COOKIE_SECURE === undefined
+					? req.server.env.NODE_ENV === "production"
+					: req.server.env.SESSION_COOKIE_SECURE === "true",
+				sameSite: "lax",
+				path: "/",
+				maxAge: AUTH_TOKEN_TTL_S,
+			});
 			return { user: result.user };
 		},
 	);
@@ -64,7 +70,6 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	typed.post(
 		"/auth/logout",
 		{
-			schema: { response: { 204: undefined } },
 			preHandler: [app.requireAuth],
 		},
 		async (req, reply) => {
@@ -76,10 +81,9 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 				);
 				await svc.logout(token);
 			}
-			return reply
-				.code(204)
-				.clearCookie(req.server.env.SESSION_COOKIE_NAME, { path: "/" })
-				.send();
+			reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, { path: "/" });
+			reply.clearCookie("auth_token", { path: "/" });
+			return reply.redirect("/", 303);
 		},
 	);
 

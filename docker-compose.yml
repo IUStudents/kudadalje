@@ -17,25 +17,44 @@ x-logging: &logging
     max-file: "3"
 
 services:
-  # Postgres not implemented yet
-#  postgres:
-#    image: postgres:18-alpine
-#    container_name: kudadalje-postgres
-#    restart: unless-stopped
-#    environment:
-#      POSTGRES_DB: ${POSTGRES_DB:-kudadalje}
-#      POSTGRES_USER: ${POSTGRES_USER:-kudadalje}
-#      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-#    volumes:
-#      - pgdata:/var/lib/postgresql/data
-#    healthcheck:
-#      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kudadalje} -d ${POSTGRES_DB:-kudadalje}"]
-#      interval: 10s
-#      timeout: 5s
-#      retries: 5
-#      start_period: 20s
-#    logging: *logging
-#
+  postgres:
+    # PostgreSQL 18 is required by the schema's native uuidv7() defaults.
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kudadalje}
+      POSTGRES_USER: ${POSTGRES_USER:-kudadalje}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      # PostgreSQL 18 stores PGDATA under the versioned directory in this mount.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    command: ["sh", "-ec", 'exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - ./backend/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    logging: *logging
+
   frontend:
     image: ${FRONTEND_IMAGE:-kudadalje-frontend:local}
     build:
@@ -62,56 +81,80 @@ services:
       start_period: 10s
     logging: *logging
 
-  # ---------------------------------------------------------------------------
-  # Backend: not implemented yet. When it exists, uncomment and adjust the build
-  # context / start command. The deploy workflow already targets this service.
-  # ---------------------------------------------------------------------------
-  # backend:
-  #   image: ${BACKEND_IMAGE:-kudadalje-backend:local}
-  #   build:
-  #     context: ./backend
-  #     dockerfile: Dockerfile
-  #   container_name: kudadalje-backend
-  #   restart: unless-stopped
-  #   environment:
-  #     NODE_ENV: production
-  #     PORT: "3000"
-  #     DATABASE_URL: postgres://${POSTGRES_USER:-kudadalje}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kudadalje}
-  #   ports:
-  #     # loopback only, so the host (system-wide) Caddy can proxy to it on staging and production
-  #     - "127.0.0.1:${BACKEND_LOCAL_PORT:-3001}:3000"
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   healthcheck:
-  #     test:
-  #       - CMD
-  #       - node
-  #       - -e
-  #       - "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-  #     interval: 30s
-  #     timeout: 5s
-  #     retries: 3
-  #     start_period: 10s
-  #   logging: *logging
+  migrate:
+    image: ${MIGRATION_IMAGE:-kudadalje-backend-migration:local}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: migration
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL with postgres service DNS in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["npm", "run", "db:migrate"]
+    logging: *logging
 
-  # One-off migration runner (same image as backend, different command).
-  # Deployed by the workflow *before* the backend restarts, and never restarts
-  # frontend/backend itself. Keep it out of `up -d` by using a profile.
-  # migrate:
-  #   image: ${BACKEND_IMAGE:-kudadalje-backend:local}
-  #   build:
-  #     context: ./backend
-  #     dockerfile: Dockerfile
-  #   profiles: ["tools"]
-  #   restart: "no"
-  #   environment:
-  #     NODE_ENV: production
-  #     DATABASE_URL: postgres://${POSTGRES_USER:-kudadalje}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kudadalje}
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   command: ["npm", "run", "db:migrate"]
+  seed:
+    # Local-only profile; the staging workflow can invoke it only through an
+    # explicit manual-dispatch opt-in. Production never starts this service.
+    image: ${MIGRATION_IMAGE:-kudadalje-backend-migration:local}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: migration
+    profiles: ["local"]
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL with postgres service DNS in .env}
+      SEED_TEST_USERS: ${SEED_TEST_USERS:-false}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["npm", "run", "db:seed-sql"]
+    logging: *logging
+
+  backend:
+    image: ${BACKEND_IMAGE:-kudadalje-backend:local}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: runtime
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL with postgres service DNS in .env}
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL with redis service DNS in .env}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-sid}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:${BACKEND_LOCAL_PORT:-3001}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *logging
 
   # Local-only (`--profile local`): plain HTTP on :8080 for developing with a
   # Caddy in front. It is NOT part of the `prod` profile — on the VPSes the
@@ -131,7 +174,10 @@ services:
     depends_on:
       frontend:
         condition: service_healthy
+      backend:
+        condition: service_healthy
     logging: *logging
 
 volumes:
   pgdata:
+  redis-data:

@@ -1,3 +1,5 @@
+-- LEGACY DESIGN REFERENCE ONLY. Deploy exclusively with prisma migrate deploy.
+-- This SQL diverges from the canonical Prisma migration history; do not apply it.
 -- KudaDalje.info: initial schema for an empty PostgreSQL 18+ database.
 -- If the migration tool opens its own transaction, remove BEGIN and COMMIT.
 --

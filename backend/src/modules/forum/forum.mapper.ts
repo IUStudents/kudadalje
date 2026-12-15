@@ -7,27 +7,25 @@ import type { Question, Reply, User } from "../../generated/prisma/client.js";
 
 export const DELETED_USER: QuestionAuthor = {
 	id: null,
-	displayName: "Deleted user",
 	role: "user",
 };
 
 export function toAuthor(
-	user: Pick<User, "id" | "displayName" | "role"> | null,
+	user: Pick<User, "id" | "role"> | null,
 ): QuestionAuthor {
 	if (!user) return DELETED_USER;
 	return {
 		id: user.id,
-		displayName: user.displayName,
 		role: user.role as QuestionAuthor["role"],
 	};
 }
 
 type QuestionWithAuthor = Question & {
-	author: Pick<User, "id" | "displayName" | "role"> | null;
+	author: Pick<User, "id" | "role"> | null;
 };
 
 type ReplyWithAuthor = Reply & {
-	author: Pick<User, "id" | "displayName" | "role"> | null;
+	author: Pick<User, "id" | "role"> | null;
 };
 
 export function toQuestion(q: QuestionWithAuthor): QuestionDto {

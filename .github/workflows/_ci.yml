@@ -3,7 +3,7 @@
 #
 # Runs lint (biome) and typecheck (tsc --noEmit) for the frontend. A failure
 # here fails the caller's `deploy` job, so nothing reaches the server.
-# Backend checks are added once ./backend has a project file.
+# Backend typecheck and unit tests run when backend source/config changes.
 #
 # `npm run build` is deliberately NOT duplicated here: the Dockerfile runs it
 # inside the image (see _image.yml), which is the one build that actually ships.
@@ -49,13 +49,30 @@ jobs:
         run: npm run check
 
   backend:
-    name: Backend (lint, typecheck, build)
+    name: Backend (typecheck, unit tests)
     if: ${{ inputs.backend_changed }}
     runs-on: ubuntu-latest
     steps:
-      # Backend has no buildable project yet (see docker-compose.yml — the
-      # backend service is commented out). Keep this job so the gate exists;
-      # replace the step body once ./backend has source + a package manifest.
+      # Prisma config requires a syntactically valid URL during client generation;
+      # this build-only URL is never used to open a connection.
       - uses: actions/checkout@v6
-      - name: No backend project yet
-        run: echo "backend/** changed but ./backend has no project yet - skipping checks"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies and generate Prisma client
+        run: npm ci
+        env:
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+
+      - name: Backend typecheck
+        run: npm run typecheck
+        env:
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+
+      - name: Backend unit tests
+        run: npm test -- --project unit --reporter=dot
+        env:
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build

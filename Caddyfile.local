@@ -2,9 +2,9 @@
 #
 #   docker compose --profile local up --build
 #
-#   http://localhost        -> frontend
-#   http://localhost/api/*  -> backend (once it exists)
-{$DOMAIN:localhost} {
+#   http://localhost:8080   -> frontend
+#   http://localhost:8080/api/* -> backend
+http://{$DOMAIN:localhost} {
 	encode zstd gzip
 
 	handle /api/* {

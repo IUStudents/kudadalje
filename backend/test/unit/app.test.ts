@@ -1,0 +1,90 @@
+import Fastify from "fastify";
+import { sessionPlugin } from "../../src/plugins/session.js";
+import fp from "fastify-plugin";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadEnv } from "../../src/config/env.js";
+
+const dependencies = vi.hoisted(() => ({
+	query: vi.fn(),
+	ping: vi.fn(),
+}));
+vi.mock("../../src/plugins/prisma.js", () => ({
+	prismaPlugin: fp(async (app) => {
+		app.decorate("prisma", { $queryRaw: dependencies.query } as never);
+	}),
+}));
+vi.mock("../../src/plugins/redis.js", () => ({
+	redisPlugin: fp(async (app) => {
+		app.decorate("redis", { ping: dependencies.ping } as never);
+	}),
+}));
+import { buildApp } from "../../src/app.js";
+
+const env = {
+	NODE_ENV: "test",
+	DATABASE_URL: "postgresql://test:test@localhost:5432/test",
+	REDIS_URL: "redis://localhost:6379",
+};
+let app: Awaited<ReturnType<typeof buildApp>> | undefined;
+beforeEach(() => {
+	dependencies.query.mockReset().mockResolvedValue([{ "?column?": 1 }]);
+	dependencies.ping.mockReset().mockResolvedValue("PONG");
+});
+afterEach(async () => { await app?.close(); });
+
+describe("deployment bootstrap", () => {
+	it("registers a readiness endpoint backed by both dependencies", async () => {
+		app = await buildApp(env);
+		const response = await app.inject("/health");
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toEqual({ status: "ok" });
+		expect(dependencies.query).toHaveBeenCalledOnce();
+		expect(dependencies.ping).toHaveBeenCalledOnce();
+	});
+
+	it.each(["query", "ping"] as const)("returns 503 without leaking %s failures", async (dependency) => {
+		dependencies[dependency].mockRejectedValue(new Error("secret connection string"));
+		app = await buildApp(env);
+		const response = await app.inject({ url: "/health", headers: { cookie: "sid=opaque-cookie" } });
+		expect(response.statusCode).toBe(503);
+		expect(response.json()).toEqual({ status: "unavailable" });
+		expect(response.body).not.toContain("secret");
+	});
+
+	it("mounts every existing module under /api/v1", async () => {
+		app = await buildApp(env);
+		for (const [method, url] of [
+			["POST", "/api/v1/auth/login"],
+			["GET", "/api/v1/users/me"],
+			["GET", "/api/v1/universities"],
+			["GET", "/api/v1/compare"],
+			["GET", "/api/v1/universities/:slug/questions"],
+		] as const) expect(app.hasRoute({ method, url })).toBe(true);
+		const response = await app.inject("/api/v1/auth/me");
+		expect(response.statusCode).toBe(401);
+	});
+
+	it.each([
+		["production", undefined, true],
+		["production", "false", false],
+		["test", undefined, false],
+		["test", "true", true],
+	] as const)("uses the configured cookie security for %s / %s", async (mode, secure, expected) => {
+		app = Fastify({ logger: false });
+		app.decorate("env", loadEnv({ ...env, NODE_ENV: mode, ...(secure ? { SESSION_COOKIE_SECURE: secure } : {}) }));
+		app.decorate("redis", {} as never);
+		await app.register(sessionPlugin);
+		app.get("/cookie-test", async (_request, reply) => {
+			reply.setSessionCookie("opaque-test-token", 60);
+			return { ok: true };
+		});
+		const response = await app.inject("/cookie-test");
+		const cookie = response.cookies.find((value) => value.name === "sid");
+		expect(cookie?.secure ?? false).toBe(expected);
+	});
+
+	it("rejects missing credentials before connecting", () => {
+		expect(() => loadEnv({})).toThrow("DATABASE_URL");
+		expect(() => loadEnv({ ...env, SESSION_COOKIE_SECURE: "no" })).toThrow("SESSION_COOKIE_SECURE");
+	});
+});

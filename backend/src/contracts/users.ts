@@ -5,7 +5,6 @@ export const profileSchema = z.object({
 	id: uuidSchema,
 	username: z.string(),
 	email: z.string().email(),
-	displayName: z.string(),
 	firstName: z.string(),
 	lastName: z.string(),
 	role: z.enum(["user", "student", "alumni", "eif", "moderator", "admin"]),
@@ -23,7 +22,6 @@ export const profileSchema = z.object({
 export type Profile = z.infer<typeof profileSchema>;
 
 export const updateProfileBodySchema = z.object({
-	displayName: z.string().min(1).max(101).optional(),
 	avatarUrl: z.string().url().nullable().optional(),
 	bio: z.string().max(500).nullable().optional(),
 	locale: localeSchema.optional(),

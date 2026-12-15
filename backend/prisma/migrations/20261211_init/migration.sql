@@ -206,7 +206,6 @@ CREATE INDEX users_faculty_idx ON users (faculty_id) WHERE faculty_id IS NOT NUL
 CREATE INDEX users_program_idx ON users (program_id) WHERE program_id IS NOT NULL;
 
 CREATE TABLE user_degrees (
-    id uuid PRIMARY KEY DEFAULT uuidv7(),
     user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     degree text NOT NULL CONSTRAINT user_degrees_degree_check CHECK (degree IN (
         'bachelor', 'master', 'master_of_science', 'specialist',

@@ -1,13 +1,14 @@
 # Redis key layout
 
 Redis has no schema to deploy. There are no tables or migrations; keys are created
-on first write. This file is the contract the code in `session-store.ts` follows.
+on first write. This file is the contract the runtime code in `../src/lib/session-store.ts` follows.
+The neighboring `session-store.ts` is a legacy reference, not the runtime implementation.
 
 ## Keys
 
 | Key                      | Type | TTL                      | Purpose                                 |
 | ------------------------ | ---- | ------------------------ | --------------------------------------- |
-| `sess:<sha256(token)>`   | hash | idle timeout (sliding)   | One session                             |
+| `sess:<sha256(token)>`   | hash | 7 or 30 days; capped by absExp   | One session                             |
 | `user_sessions:<userId>` | zset | longest session lifetime | Index of a user's sessions for revoking |
 
 ### `sess:<sha256(token)>` (hash)
@@ -20,11 +21,15 @@ SHA-256 hex of it, so a Redis dump can't be used to hijack sessions.
 | `userId`    | `0192f0c2-...`    | uuid from `users.id`                   |
 | `createdAt` | `1765411200`      | unix seconds                           |
 | `absExp`    | `1768003200`      | unix seconds, hard cap, never extended |
+| `ttlS`      | `604800`          | 7 days normally; 30 days with rememberMe |
+| `authHash`  | SHA-256 hex       | hash of the separate access cookie     |
+| `authExp`   | unix seconds      | access cookie expires after 30 minutes |
 | `ip`        | `203.0.113.7`     | optional, for the devices list         |
 | `ua`        | `Mozilla/5.0 ...` | optional, for the devices list         |
 
-TTL is the idle timeout (default 7 days), refreshed on use but never past `absExp`
-(default 30 days).
+TTL is capped by `absExp`: 7 days normally or 30 days with `rememberMe`.
+Validation refreshes the TTL without extending that hard cap. The `auth_token`
+cookie is rotated after 30 minutes (or when missing); Redis stores only its hash.
 
 ### `user_sessions:<userId>` (sorted set)
 
@@ -56,14 +61,26 @@ Call "logout everywhere" after a password reset or password change.
 
 ## Deploying via Docker
 
-There is nothing to "apply". Start the container and the app creates keys itself:
+The repository-root Compose is canonical for the full stack (see
+`../../backend-docker-deployment.md`). PostgreSQL and Redis are not published to
+the host by that stack; backend containers use the `postgres` and `redis` DNS names.
 
-    cp .env.example .env        # set REDIS_PASSWORD=<long random string>
-    docker compose up -d
-    docker compose exec redis redis-cli -a "$REDIS_PASSWORD" ping    # PONG
+From the repository root, after copying and configuring `.env.example`:
 
-Your Fastify app then connects with `REDIS_URL=redis://:<password>@127.0.0.1:6379`
-(or `redis://:<password>@redis:6379` if the app runs in the same compose network).
+```sh
+docker compose up --build -d
+docker compose exec redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping'
+```
 
-If you want the layout documented in code, `session-store.ts` is the single place
-that knows the key names. Don't build keys anywhere else.
+For Redis-only host-side backend development, keep the independent helper:
+
+```sh
+# From the repository root; no backend/redis/.env.example is required.
+REDIS_PASSWORD='<strong-password>' docker compose -f backend/redis/docker-compose.yml up -d
+```
+
+That helper publishes only `127.0.0.1:6379`. Use a URL-encoded password in
+`REDIS_URL=redis://:<encoded-password>@127.0.0.1:6379` for a host-side backend.
+It has a separate data volume; do not treat it as the root stack's Redis instance.
+
+Only `backend/src/lib/session-store.ts` defines runtime key names.

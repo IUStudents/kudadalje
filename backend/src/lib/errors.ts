@@ -32,14 +32,20 @@ export class UnauthorizedError extends AppError {
 }
 
 export class ForbiddenError extends AppError {
-	constructor(message = "Insufficient permissions") {
-		super(message, 403, "forbidden");
+	constructor(message = "Insufficient permissions", code = "forbidden") {
+		super(message, 403, code);
+	}
+}
+
+export class LockedError extends AppError {
+	constructor(message = "Account is suspended", code = "account_suspended") {
+		super(message, 423, code);
 	}
 }
 
 export class NotFoundError extends AppError {
-	constructor(message = "Not found") {
-		super(message, 404, "not_found");
+	constructor(message = "Not found", code = "not_found") {
+		super(message, 404, code);
 	}
 }
 

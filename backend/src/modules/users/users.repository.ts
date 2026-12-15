@@ -26,9 +26,6 @@ export class UsersRepository {
 			return await this.prisma.user.update({
 				where: { id: userId },
 				data: {
-					...(body.displayName !== undefined && {
-						displayName: body.displayName,
-					}),
 					...(body.avatarUrl !== undefined && { avatarUrl: body.avatarUrl }),
 					...(body.bio !== undefined && { bio: body.bio }),
 					...(body.locale !== undefined && { locale: body.locale }),

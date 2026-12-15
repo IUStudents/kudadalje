@@ -3,7 +3,6 @@ import { pageParamsSchema, slugSchema, uuidSchema } from "./common.js";
 
 export const questionAuthorSchema = z.object({
 	id: uuidSchema.nullable(),
-	displayName: z.string(),
 	role: z.enum(["user", "student", "alumni", "eif", "moderator", "admin"]),
 });
 

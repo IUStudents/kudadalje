@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+.git
+.junie
+ai
+redis
+schema.sql
+test
+*.log

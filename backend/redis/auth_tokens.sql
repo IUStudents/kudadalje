@@ -1,3 +1,5 @@
+-- REFERENCE ONLY: not in the Prisma migration chain; do not apply during deployment.
+-- The app currently stores access/refresh credentials in Redis, not this table.
 -- Sessions now live in Redis (see redis-schema.md). Remove the Postgres table.
 DROP TABLE IF EXISTS sessions;
 
