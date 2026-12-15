@@ -1,6 +1,7 @@
 #
 # Local, no Caddy:  docker compose up --build               -> http://localhost:3000
-# Local with Caddy: docker compose --profile local up -d    -> http://localhost:8080
+# Local with Caddy: docker compose --profile local up --build -d    -> http://localhost:8080
+#                   docker compose --profile local down --volumes --remove-orphans
 #                   (DOMAIN=localhost, plain HTTP on :8080, ./Caddyfile.local)
 # VPS:              docker compose --profile prod up -d     -> app containers only.
 #                   The system-wide host Caddy owns :80/:443 and proxies to
@@ -43,12 +44,21 @@ services:
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
-    command: ["sh", "-ec", 'exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"']
+    command:
+      [
+        "sh",
+        "-ec",
+        'exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"',
+      ]
     volumes:
       - ./backend/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
       - redis-data:/data
     healthcheck:
-      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      test:
+        [
+          "CMD-SHELL",
+          'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG',
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
