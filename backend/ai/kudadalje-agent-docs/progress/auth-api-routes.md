@@ -1,6 +1,6 @@
 # Authentication API Routes
 
-This document describes the four endpoints registered by `authRoutes` in `auth.routes.ts`, including their validation, service and repository work, session effects, and response behavior.
+This document describes the four endpoints registered by `authRoutes` in `../../../src/modules/auth/auth.routes.ts`, including their validation, service and repository work, session effects, and response behavior.
 
 ## Shared behavior and data flow
 
@@ -123,14 +123,14 @@ The auth service throws shared application errors. Relevant mappings are: `Unaut
 
 ## Supporting implementation map
 
-- `auth.routes.ts`: endpoint paths, schemas, auth pre-handlers, cookie setting/clearing, and HTTP response codes.
-- `auth.service.ts`: registration role checks, login verification and audit events, session creation/revocation, and public-user mapping.
-- `auth.repository.ts`: Prisma reads/writes; lowercases email lookups and creation; hashes registration passwords; records login events and `lastLoginAt`.
-- `auth.mapper.ts`: projects a Prisma user to `SessionUser` and re-exports `PUBLIC_SIGNUP_ROLES`.
-- `../../contracts/auth.ts`: Zod request and response schemas described above.
-- `../../lib/password.ts`: Argon2id hashing and password verification (verification errors return `false`).
-- `../../lib/session-store.ts`: Redis session creation, validation/idle refresh, and token revocation.
-- `../../lib/errors.ts` and `../../lib/prisma-errors.ts`: application HTTP errors and Prisma uniqueness/not-found translation.
+- `../../../src/modules/auth/auth.routes.ts`: endpoint paths, schemas, auth pre-handlers, cookie setting/clearing, and HTTP response codes.
+- `../../../src/modules/auth/auth.service.ts`: registration role checks, login verification and audit events, session creation/revocation, and public-user mapping.
+- `../../../src/modules/auth/auth.repository.ts`: Prisma reads/writes; lowercases email lookups and creation; hashes registration passwords; records login events and `lastLoginAt`.
+- `../../../src/modules/auth/auth.mapper.ts`: projects a Prisma user to `SessionUser` and re-exports `PUBLIC_SIGNUP_ROLES`.
+- `../../../src/contracts/auth.ts`: Zod request and response schemas described above.
+- `../../../src/lib/password.ts`: Argon2id hashing and password verification (verification errors return `false`).
+- `../../../src/lib/session-store.ts`: Redis session creation, validation/idle refresh, and token revocation.
+- `../../../src/lib/errors.ts` and `../../lib/prisma-errors.ts`: application HTTP errors and Prisma uniqueness/not-found translation.
 
 ## File-by-file change map
 
@@ -159,8 +159,8 @@ Change this file when adjusting authentication business rules or orchestration:
 - **Login lookup and decisions:** determine how missing credentials, inactive accounts, and incorrect passwords are handled, including which errors are returned.
 - **Login audit flow:** choose when success/failure events are recorded and which failure reasons are supplied to the repository.
 - **Last-login and session lifecycle:** change when `lastLoginAt` is updated, when a new session is created, or how logout revokes a session. Session storage mechanics live in `lib/session-store.ts`.
-- **User response mapping:** change when service results are converted to public user data by `toSessionUser`; change the actual projected fields in `auth.mapper.ts`.
-- **Current-user lookup:** change how `me(userId)` retrieves a user. It currently calls `findByIdentifier` even though its argument is a session user ID; coordinate any correction with a suitable ID lookup in `auth.repository.ts`.
+- **User response mapping:** change when service results are converted to public user data by `toSessionUser`; change the actual projected fields in `../../../src/modules/auth/auth.mapper.ts`.
+- **Current-user lookup:** change how `me(userId)` retrieves a user. It currently calls `findByIdentifier` even though its argument is a session user ID; coordinate any correction with a suitable ID lookup in `../../../src/modules/auth/auth.repository.ts`.
 
 #### `modules/auth/auth.repository.ts`
 

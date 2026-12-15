@@ -19,10 +19,17 @@ import { swaggerPlugin } from "./plugins/swagger.js";
 export async function buildApp(source: NodeJS.ProcessEnv = process.env) {
 	const env = loadEnv(source);
 	const app = Fastify({
-		logger: env.NODE_ENV === "test" ? false : {
-			level: env.LOG_LEVEL,
-			redact: ["req.headers.cookie", "req.headers.authorization", "res.headers.set-cookie"],
-		},
+		logger:
+			env.NODE_ENV === "test"
+				? false
+				: {
+						level: env.LOG_LEVEL,
+						redact: [
+							"req.headers.cookie",
+							"req.headers.authorization",
+							"res.headers.set-cookie",
+						],
+					},
 	});
 	app.decorate("env", env);
 
@@ -37,18 +44,28 @@ export async function buildApp(source: NodeJS.ProcessEnv = process.env) {
 		await app.register(sessionPlugin);
 		await app.register(authGuardsPlugin);
 
-		app.get("/health", { config: { rateLimit: false } }, async (request, reply) => {
-			try {
-				await Promise.all([app.prisma.$queryRaw`SELECT 1`, app.redis.ping()]);
-				return { status: "ok" };
-			} catch (err) {
-				request.log.error({ err }, "readiness check failed");
-				return reply.code(503).send({ status: "unavailable" });
-			}
-		});
+		app.get(
+			"/health",
+			{ config: { rateLimit: false } },
+			async (request, reply) => {
+				try {
+					await Promise.all([app.prisma.$queryRaw`SELECT 1`, app.redis.ping()]);
+					return { status: "ok" };
+				} catch (err) {
+					request.log.error({ err }, "readiness check failed");
+					return reply.code(503).send({ status: "unavailable" });
+				}
+			},
+		);
 
-		for (const routes of [authRoutes, catalogRoutes, compareRoutes, forumRoutes, usersRoutes]) {
-			await app.register(routes, { prefix: "/api/v1" });
+		for (const routes of [
+			authRoutes,
+			catalogRoutes,
+			compareRoutes,
+			forumRoutes,
+			usersRoutes,
+		]) {
+			await app.register(routes, { prefix: "/api" });
 		}
 		await app.ready();
 		return app;
