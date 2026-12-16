@@ -26,10 +26,8 @@ const details = [
 	{ name: "username", autoComplete: "username" },
 	{ name: "email", autoComplete: "email" },
 ] as const;
-type TextField =
-	| (typeof details)[number]["name"]
-	| "password"
-	| "confirmPassword";
+type DetailField = (typeof details)[number]["name"];
+type TextField = DetailField | "password" | "confirmPassword";
 type RegisterField = TextField | "role" | "terms";
 type RegisterErrors = Partial<Record<RegisterField, string>>;
 

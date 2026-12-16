@@ -51,3 +51,7 @@
 2026-12-15 18:21 CET | Codex | Increased the fade to 13.5vw capped at 12rem | The fade is 50% wider on both sides at every viewport width.
 2026-12-15 18:21 CET | Codex | Ran Biome CI, npm run check and git diff --check | All passed with the existing Biome schema notice.
 2026-12-15 18:21 CET | Codex | Ran npm run build | Client and SSR production builds passed.
+2026-12-16 16:34 CET | Codex | Checked the branch, signup type declaration and installed formatters | Clean worktree on feat/dashboard-edit. Biome 2.6.10 and 2.6.11 are available.
+2026-12-16 16:35 CET | Codex | Extracted DetailField from the RegisterForm TextField union | The shorter declaration preserves the same field names and runtime behavior.
+2026-12-16 16:37 CET | Codex | Ran Biome CI with 2.6.10, 2.6.11 and npx @biomejs/biome ci . plus npm run check and git diff --check | All passed. Biome 2.6.11 reported the existing schema notice.
+2026-12-16 16:37 CET | Codex | Ran npm run build and reviewed the working diff | Production client and SSR builds passed. Only the signup type aliases and this tracker changed.
