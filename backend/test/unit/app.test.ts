@@ -62,17 +62,17 @@ describe("deployment bootstrap", () => {
 		},
 	);
 
-	it("mounts every existing module under /api/v1", async () => {
+	it("mounts every existing module under /api", async () => {
 		app = await buildApp(env);
 		for (const [method, url] of [
-			["POST", "/api/v1/auth/login"],
-			["GET", "/api/v1/users/me"],
-			["GET", "/api/v1/universities"],
-			["GET", "/api/v1/compare"],
-			["GET", "/api/v1/universities/:slug/questions"],
+			["POST", "/api/auth/login"],
+			["GET", "/api/users/me"],
+			["GET", "/api/universities"],
+			["GET", "/api/compare"],
+			["GET", "/api/universities/:slug/questions"],
 		] as const)
 			expect(app.hasRoute({ method, url })).toBe(true);
-		const response = await app.inject("/api/v1/auth/me");
+		const response = await app.inject("/api/auth/me");
 		expect(response.statusCode).toBe(401);
 	});
 
