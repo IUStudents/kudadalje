@@ -115,13 +115,14 @@ export class AuthRepository {
 				? "mobile"
 				: ua
 					? "desktop"
-				: null;
+					: null;
 		await this.prisma.loginEvent.create({
 			data: {
 				userId,
 				attemptedIdentifier,
 				eventType,
-				failureReason: eventType === "login_failure" ? (failureReason ?? "other") : null,
+				failureReason:
+					eventType === "login_failure" ? (failureReason ?? "other") : null,
 				ip: meta.ip ?? null,
 				userAgent: meta.ua ?? null,
 				browser,
