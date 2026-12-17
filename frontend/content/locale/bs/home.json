@@ -1,0 +1,66 @@
+{
+	"title": "Početna",
+	"hero": {
+		"eyebrow": "Sarajevo · Javni i privatni",
+		"title": "Gdje studirati u Sarajevu, jasno upoređeno.",
+		"body": "Školarina, prednosti i mane za isti program na javnom i privatnim univerzitetima — uz odgovore provjerenih studenata.",
+		"searchPlaceholder": "Pretraži program ili univerzitet",
+		"primaryCta": "Pronađi svoj program (kviz od 2 min)",
+		"secondaryCta": "Uporedi programe"
+	},
+	"popular": {
+		"title": "Popularni programi",
+		"seeAll": "Pogledaj sve programe",
+		"seeAllHref": "/programs",
+		"allPrograms": "Svi programi",
+		"descriptionPlaceholder": "Kratak opis programa",
+		"programs": {
+			"engineering": {
+				"name": "Inženjerstvo",
+				"description": "Dizajn, jezici, historija"
+			},
+			"economics": {
+				"name": "Ekonomija",
+				"description": "Finansije, menadžment, marketing"
+			},
+			"medicine": {
+				"name": "Medicina",
+				"description": "Medicina, stomatologija, sestrinstvo"
+			},
+			"law": {
+				"name": "Pravo",
+				"description": "Pravo, politika, psihologija"
+			},
+			"psychology": {
+				"name": "Psihologija",
+				"description": "Savjetovanje, istraživanje, obrazovanje"
+			}
+		}
+	},
+	"howItWorks": {
+		"title": "Kako funkcioniše",
+		"steps": [
+			{
+				"number": "1",
+				"title": "Riješi kviz",
+				"body": "Odgovori na 5 kratkih pitanja i dobij svoja 3 najbolja programa."
+			},
+			{
+				"number": "2",
+				"title": "Uporedi školarinu i prednosti/mane",
+				"body": "Vidi isti smjer jedan pored drugog na javnim i privatnim univerzitetima."
+			},
+			{
+				"number": "3",
+				"title": "Pitaj provjerene studente",
+				"body": "Dobij iskrene odgovore od aktuelnih studenata i alumnija."
+			}
+		]
+	},
+	"beta": {
+		"title": "Pomozi da oblikujemo KudaDalje",
+		"body": "U beti smo. Reci nam šta funkcioniše, a šta ne — traje oko 3 minute.",
+		"link": "Popuni anketu o beti",
+		"href": "/survey"
+	}
+}

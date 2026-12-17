@@ -31,7 +31,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `/settings` | Profile, Account, Security and Notifications. Local JSON export and simulated account actions. Password and two-factor setup are previews. |
 | `/survey` | Local preview of the beta feedback form |
 
-Page components compose the header and footer explicitly. Use the [homepage](../src/routes/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
+Page components compose the header and footer explicitly. Use the [homepage](../src/routes/%7B-$locale%7D/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
 
 For signed-in navigation, public profiles, the dashboard and settings, read the [dashboard handoff](Dashboard.md). It links the Penpot boards and records where the current UI takes precedence. Follow the [university selector](../src/components/universities/UniversityDetail.tsx) for both account pages, with a dropdown below 1024px and tabs from 1024px.
 

@@ -1,0 +1,107 @@
+{
+	"mobileNavigation": {
+		"destinations": {
+			"about": "O nama",
+			"universities": "Univerziteti",
+			"programs": "Programi",
+			"contact": "Kontakt",
+			"quiz": "Kviz",
+			"login": "Prijava",
+			"signup": "Registracija"
+		},
+		"close": "Zatvori meni",
+		"comingSoon": "Ova stranica će uskoro biti dostupna.",
+		"home": "Povratak na početnu"
+	},
+	"notFound": {
+		"heading": "Stranica nije pronađena",
+		"body": "Stranica koju tražite ne postoji ili je premještena.",
+		"backLink": "Nazad na početnu"
+	},
+	"cookies": {
+		"title": "Ukratko o kolačićima",
+		"notice": "Pamtimo vašu temu i napredak u kvizu. Možete dozvoliti i analitičke i marketinške kolačiće ako postanu dostupni.",
+		"acceptAll": "Prihvati sve",
+		"accept": "Prihvati nužne",
+		"preferences": "Postavke",
+		"settings": "Postavke kolačića",
+		"description": "Odaberite koje ćete dodatne kolačiće dozvoliti ako postanu dostupni. Vaš izbor se čuva na ovom uređaju.",
+		"essential": "Nužni",
+		"alwaysOn": "Uvijek uključeni",
+		"analytics": "Analitički",
+		"marketing": "Marketinški",
+		"future": "Ostale kategorije",
+		"unavailable": "Još nisu dostupne",
+		"save": "Sačuvaj izbor"
+	},
+	"header": {
+		"primaryNavLabel": "Glavna navigacija",
+		"universities": "Univerziteti",
+		"programs": "Programi",
+		"compare": "Uporedi",
+		"quiz": "Kviz za smjer",
+		"login": "Prijava",
+		"signup": "Registracija",
+		"search": "Pretraga",
+		"account": "Otvori račun",
+		"menu": "Otvori meni",
+		"theme": "Promijeni temu"
+	},
+	"footer": {
+		"tagline": "Opće informacije o univerzitetima i fakultetima u Sarajevu.",
+		"exploreTitle": "Istraži",
+		"communityTitle": "Zajednica",
+		"explore": [
+			{
+				"label": "Univerziteti",
+				"href": "/universities"
+			},
+			{
+				"label": "Programi",
+				"href": "/programs"
+			},
+			{
+				"label": "Uporedi",
+				"href": "/compare"
+			},
+			{
+				"label": "Kviz za smjer",
+				"href": "/quiz"
+			},
+			{
+				"label": "O nama",
+				"href": "/about"
+			},
+			{
+				"label": "Kontakt",
+				"href": "/contact"
+			}
+		],
+		"community": [
+			{
+				"label": "Pitaj studenta",
+				"href": "/universities?view=forum"
+			},
+			{
+				"label": "Anketa o beti",
+				"href": "/survey"
+			}
+		],
+		"copyright": "© 2026 KudaDalje.info",
+		"copyrightLong": "© 2026 KudaDalje. Sva prava zadržana.",
+		"legal": [
+			{
+				"label": "Politika privatnosti",
+				"href": "/privacy"
+			},
+			{
+				"label": "Postavke kolačića",
+				"href": "/cookies"
+			},
+			{
+				"label": "Uslovi korištenja",
+				"href": "/terms"
+			}
+		]
+	}
+}

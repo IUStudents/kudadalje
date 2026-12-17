@@ -1,19 +1,17 @@
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import BaseLayout from "../../layouts/BaseLayout.tsx";
-import {
-	defaultLocale,
-	getTranslations,
-	type Translations,
-} from "../../lib/i18n.ts";
+import type { Translations } from "../../lib/locale.ts";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus.ts";
 import Container from "../ui/Container.tsx";
 
-type Destination = keyof Translations["mobileNavigation"]["destinations"];
+const localeRoute = getRouteApi("/{-$locale}");
+
+type Destination =
+	keyof Translations<"common">["common"]["mobileNavigation"]["destinations"];
 
 /** Page title for a destination route, shared by the route's `head` and the component. */
 export function destinationTitle(destination: Destination): string {
-	const { destinations } = getTranslations(defaultLocale).mobileNavigation;
-	return `${destinations[destination]} · KudaDalje.info`;
+	return `${destination} · KudaDalje.info`;
 }
 
 export default function DestinationPage({
@@ -21,7 +19,8 @@ export default function DestinationPage({
 }: {
 	destination: Destination;
 }) {
-	const t = getTranslations(defaultLocale).mobileNavigation;
+	const { common } = localeRoute.useLoaderData().t;
+	const t = common.mobileNavigation;
 	const heading = useRouteHeadingFocus();
 	const title = t.destinations[destination];
 	return (
@@ -36,7 +35,7 @@ export default function DestinationPage({
 				</h1>
 				<p className="my-4 text-muted">{t.comingSoon}</p>
 				<Link
-					to="/"
+					to="/{-$locale}"
 					className="inline-flex min-h-11 items-center font-bold underline"
 				>
 					{t.home}

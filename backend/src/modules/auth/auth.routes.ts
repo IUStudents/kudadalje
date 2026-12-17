@@ -15,7 +15,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	const typed = app.withTypeProvider<ZodTypeProvider>();
 
 	typed.post(
-		"/auth/register",
+		"/register",
 		{
 			schema: { body: registerBodySchema },
 		},
@@ -35,7 +35,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	);
 
 	typed.post(
-		"/auth/login",
+		"/login",
 		{
 			schema: {
 				body: loginBodySchema,
@@ -54,11 +54,12 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 					: {}),
 			});
 			reply.setSessionCookie(result.sessionToken, result.sessionMaxAgeS);
-			reply.setCookie("auth_token", result.sessionAuthToken, {
+			await reply.setCookie("auth_token", result.sessionAuthToken, {
 				httpOnly: true,
-				secure: req.server.env.SESSION_COOKIE_SECURE === undefined
-					? req.server.env.NODE_ENV === "production"
-					: req.server.env.SESSION_COOKIE_SECURE === "true",
+				secure:
+					req.server.env.SESSION_COOKIE_SECURE === undefined
+						? req.server.env.NODE_ENV === "production"
+						: req.server.env.SESSION_COOKIE_SECURE === "true",
 				sameSite: "lax",
 				path: "/",
 				maxAge: AUTH_TOKEN_TTL_S,
@@ -68,7 +69,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	);
 
 	typed.post(
-		"/auth/logout",
+		"/logout",
 		{
 			preHandler: [app.requireAuth],
 		},
@@ -81,14 +82,16 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 				);
 				await svc.logout(token);
 			}
-			reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, { path: "/" });
-			reply.clearCookie("auth_token", { path: "/" });
+			await reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, {
+				path: "/",
+			});
+			await reply.clearCookie("auth_token", { path: "/" });
 			return reply.redirect("/", 303);
 		},
 	);
 
 	typed.get(
-		"/auth/me",
+		"/me",
 		{
 			schema: { response: { 200: meResponseSchema } },
 			preHandler: [app.requireAuth],

@@ -1,8 +1,10 @@
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { type FocusEvent, useEffect, useRef, useState } from "react";
 import { universitiesData } from "../../data/universities";
-import { getTranslations, type Locale } from "../../lib/i18n";
+import type { Locale } from "../../lib/locale.ts";
 
+const localeRoute = getRouteApi("/{-$locale}");
+const homeRoute = getRouteApi("/{-$locale}/");
 const pixelsPerSecond = 40;
 
 // The CSS animation supplies normal travel. Repay only the timeline milliseconds
@@ -106,7 +108,14 @@ function LogoPlaceholder() {
 	);
 }
 
-export default function UniversityStrip({ locale }: { locale: Locale }) {
+type UniversityStripProps = {
+	locale?: Locale;
+};
+
+export default function UniversityStrip(_props: UniversityStripProps) {
+	const { locale } = homeRoute.useRouteContext();
+	const { common } = localeRoute.useLoaderData().t;
+	const universitiesLabel = common.header.universities;
 	const viewport = useRef<HTMLElement>(null);
 	const track = useRef<HTMLDivElement>(null);
 	const [copies, setCopies] = useState(0);
@@ -166,7 +175,7 @@ export default function UniversityStrip({ locale }: { locale: Locale }) {
 	return (
 		<section
 			ref={viewport}
-			aria-label={getTranslations(locale).home.header.universities}
+			aria-label={universitiesLabel}
 			className="university-strip py-6 lg:py-8"
 			data-moving={copies > 0 || undefined}
 		>
@@ -186,8 +195,11 @@ export default function UniversityStrip({ locale }: { locale: Locale }) {
 								className="grid shrink-0 place-items-center px-6 sm:px-9 lg:px-12"
 							>
 								<Link
-									to="/universities/$uni"
-									params={{ uni: slug }}
+									to="/{-$locale}/universities/$uni"
+									params={{
+										locale: locale === "en" ? "en" : undefined,
+										uni: slug,
+									}}
 									aria-label={`${name[locale]} · ${fullName[locale]}`}
 									tabIndex={copy > 0 ? -1 : undefined}
 									onFocus={revealFocusedLink}

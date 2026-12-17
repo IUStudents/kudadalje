@@ -1,11 +1,14 @@
+import { getRouteApi } from "@tanstack/react-router";
 import { heroHrefs } from "../../data/hero";
-import type { Locale } from "../../lib/i18n";
-import { getTranslations } from "../../lib/i18n";
+import { localizeHref } from "../../data/navigation.ts";
+import type { Locale } from "../../lib/locale.ts";
 import Button from "../ui/Button";
 import Container from "../ui/Container";
 import SearchPill from "../ui/SearchPill";
 
 import HeroPattern from "./HeroPattern";
+
+const homeRoute = getRouteApi("/{-$locale}/");
 
 type HeroProps = {
 	locale?: Locale;
@@ -15,8 +18,10 @@ type HeroProps = {
  * Responsive hero — single column and centred below `lg`, two columns
  * (text block / CTAs column) from `lg` up. Copy comes from translations.
  */
-export default function Hero({ locale = "en" }: HeroProps) {
-	const t = getTranslations(locale).home.hero;
+export default function Hero(_props: HeroProps) {
+	const { locale } = homeRoute.useRouteContext();
+	const { t } = homeRoute.useLoaderData();
+	const hero = t.home.hero;
 
 	return (
 		<section
@@ -31,20 +36,26 @@ export default function Hero({ locale = "en" }: HeroProps) {
 						className="text-center font-display text-[34px] leading-[1.18] font-semibold text-text lg:max-w-200 lg:text-left lg:text-[56px] lg:leading-[1.107]"
 						style={{ fontVariationSettings: "'SOFT' 0, 'WONK' 1" }}
 					>
-						{t.title}
+						{hero.title}
 					</h1>
 					<p className="mx-auto mt-5 max-w-67.5 text-center font-sans text-[14px] leading-[1.57] text-muted lg:mx-0 lg:mt-6 lg:max-w-84 lg:text-left lg:text-[18px] lg:leading-[1.4]">
-						{t.body}
+						{hero.body}
 					</p>
 				</div>
 
 				<div className="mx-auto mt-7.25 flex w-full max-w-150 flex-col gap-3 lg:mx-0 lg:mt-0 lg:max-w-none lg:gap-3">
-					<SearchPill placeholder={t.searchPlaceholder} />
-					<Button variant="primary-dark" href={heroHrefs.primary}>
-						{t.primaryCta}
+					<SearchPill placeholder={hero.searchPlaceholder} />
+					<Button
+						variant="primary-dark"
+						href={localizeHref(heroHrefs.primary, locale)}
+					>
+						{hero.primaryCta}
 					</Button>
-					<Button variant="sage" href={heroHrefs.secondary}>
-						{t.secondaryCta}
+					<Button
+						variant="sage"
+						href={localizeHref(heroHrefs.secondary, locale)}
+					>
+						{hero.secondaryCta}
 					</Button>
 				</div>
 			</Container>

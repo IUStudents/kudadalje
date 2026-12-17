@@ -1,0 +1,15 @@
+{
+	"intro": "Explore campuses, accreditation and study options.",
+	"filter": "University type",
+	"all": "All universities",
+	"public": "Public",
+	"private": "Private",
+	"photo": "Campus photo",
+	"location": "Campus location",
+	"locationValue": "[City, campus]",
+	"accreditation": "Accreditation",
+	"accreditationValue": "[Accreditation status]",
+	"more": "View more",
+	"less": "View less",
+	"open": "Visit {name}"
+}

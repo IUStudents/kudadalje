@@ -1,15 +1,45 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { localizeHref } from "../../data/navigation";
 import { resolveBookmark } from "../../lib/activity";
 import { useDemoSession } from "../../lib/demoSession";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { Icon } from "../ui/Icon";
 import EmptyState from "./EmptyState";
 
+const localeRoute = getRouteApi("/{-$locale}");
+
 export default function ProfileBookmarks() {
-	const { profile: t, universityDetail } = getTranslations(defaultLocale);
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"profile" | "universityDetail">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile", "universityDetail"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error("Failed to load bookmark translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
 	const { account, toggleBookmark } = useDemoSession();
 	const [removed, setRemoved] = useState<string>();
+
+	if (loaded?.locale !== locale) return null;
+	const { profile: t, universityDetail } = loaded.t;
 	const items =
 		account?.bookmarks
 			.map(resolveBookmark)
@@ -50,8 +80,11 @@ export default function ProfileBookmarks() {
 									</button>
 								</div>
 								<Link
-									to="/universities/$uni"
-									params={{ uni }}
+									to="/{-$locale}/universities/$uni"
+									params={{
+										locale: locale === "en" ? "en" : undefined,
+										uni,
+									}}
 									search={{ faculty }}
 									hash={
 										program
@@ -82,7 +115,7 @@ export default function ProfileBookmarks() {
 					title={t.noBookmarks}
 					description={t.noBookmarksText}
 					action={t.programs}
-					href="/universities"
+					href={localizeHref("/universities", locale)}
 				/>
 			)}
 			<div role="status">

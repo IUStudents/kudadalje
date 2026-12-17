@@ -1,11 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
-import { authHrefs } from "../../data/navigation";
 
 export type Mode = "login" | "signup";
 
 const hrefOf = (mode: Mode) =>
-	mode === "signup" ? authHrefs.signup : authHrefs.login;
+	mode === "signup" ? "/{-$locale}/signup" : "/{-$locale}/login";
 
 /**
  * Switches between the login and signup routes.
@@ -22,7 +21,10 @@ export default function useAuthModeTransition({ mode }: { mode: Mode }) {
 	const switchTo = useCallback(
 		(next: Mode) => {
 			if (next === mode) return;
-			void navigate({ to: hrefOf(next) });
+			void navigate({
+				to: hrefOf(next),
+				params: (prev) => ({ ...prev }),
+			});
 		},
 		[mode, navigate],
 	);

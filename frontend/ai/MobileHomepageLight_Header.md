@@ -61,7 +61,7 @@ The frontend uses React, strict TypeScript, TanStack Start for SSR, TanStack Rou
 
 - [Header](../src/components/header/Header.tsx) composes the [logo](../src/components/header/Logo.tsx), [menu](../src/components/header/MenuButton.tsx), and theme control.
 - [IconButton](../src/components/ui/IconButton.tsx) provides the shared button styles. [Icon](../src/components/ui/Icon.tsx) renders symbols from the [SVG sprite](../public/assets/icons/sprite.svg).
-- The [homepage route](../src/routes/index.tsx) renders the header once. The [root document](../src/routes/__root.tsx) loads fonts and the global stylesheet.
+- The [homepage route](../src/routes/%7B-$locale%7D/index.tsx) renders the header once. The [root document](../src/routes/__root.tsx) loads fonts and the global stylesheet.
 
 ## 4. Reusable components and props
 

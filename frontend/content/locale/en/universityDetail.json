@@ -1,0 +1,29 @@
+{
+	"backToUniversities": "All universities",
+	"campusPhoto": "Campus photo",
+	"institutionType": {
+		"public": "Public university",
+		"private": "Private university"
+	},
+	"location": "Campus location",
+	"accreditation": "Accreditation",
+	"programsHeading": "Faculties and programs",
+	"programCountOne": "{count} program",
+	"programCountMany": "{count} programs",
+	"forum": {
+		"heading": "{university} Forum",
+		"intro": "Questions from future students and answers from the university community.",
+		"signIn": "Sign in to ask a question",
+		"empty": {
+			"heading": "No questions yet",
+			"body": "Be the first to ask about this university."
+		},
+		"replies": "{count} replies",
+		"noReplies": "No replies yet"
+	},
+	"notFound": {
+		"heading": "Page not found",
+		"body": "The page you are looking for doesn't exist or has been moved.",
+		"backLink": "Back to home"
+	}
+}

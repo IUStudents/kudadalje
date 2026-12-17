@@ -1,11 +1,7 @@
-import { Link } from "@tanstack/react-router";
-import {
-	authHrefs,
-	getHeaderActions,
-	getPrimaryNav,
-} from "../../data/navigation";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { getAuthHrefs, getPrimaryNav } from "../../data/navigation";
 import { useDemoSession } from "../../lib/demoSession";
-import type { Locale } from "../../lib/i18n";
+import type { Locale } from "../../lib/locale.ts";
 import { useTheme } from "../../lib/theme";
 import Container from "../ui/Container";
 import { Icon } from "../ui/Icon";
@@ -22,16 +18,19 @@ type HeaderProps = {
 	className?: string;
 };
 
+const rootRoute = getRouteApi("__root__");
+
 /** Fixed header, 64px on mobile and 72px from `lg`. */
 export default function Header({
-	locale = "en",
 	onMenuClick = () => {},
 	onAccountClick,
 	onSearchClick = () => {},
 	className = "",
 }: HeaderProps) {
-	const t = getHeaderActions(locale);
-	const nav = getPrimaryNav(locale);
+	const { locale, t: translations } = rootRoute.useLoaderData();
+	const t = translations.common.header;
+	const nav = getPrimaryNav(locale, t);
+	const authHrefs = getAuthHrefs(locale);
 	const { viewer } = useDemoSession();
 	const [theme, toggleTheme] = useTheme();
 

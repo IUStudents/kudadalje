@@ -4,10 +4,10 @@
 
 | Public route | Existing route file | Current behavior |
 | --- | --- | --- |
-| `/universities` | [University index](../src/routes/universities/index.tsx) | Lists the four Penpot universities with type filters and mobile card expansion. |
-| `/universities/$uni` | [University detail](../src/routes/universities/$uni.tsx) | Reads the `uni` parameter and renders `Hello {uni}!`. |
+| `/universities` | [University index](../src/routes/%7B-$locale%7D/universities/index.tsx) | Lists the four Penpot universities with type filters and mobile card expansion. |
+| `/universities/$uni` | [University detail](../src/routes/%7B-$locale%7D/universities/$uni.tsx) | Reads the `uni` parameter and renders `Hello {uni}!`. |
 
-Build the directory and detail in these two routes. Follow the [homepage](../src/routes/index.tsx) for composing the shared header, main content and footer. [BaseLayout](../src/layouts/BaseLayout.tsx) renders its children. The Fastify catalog API, PostgreSQL university records and university forums are planned dependencies.
+Build the directory and detail in these two routes. Follow the [homepage](../src/routes/%7B-$locale%7D/index.tsx) for composing the shared header, main content and footer. [BaseLayout](../src/layouts/BaseLayout.tsx) renders its children. The Fastify catalog API, PostgreSQL university records and university forums are planned dependencies.
 
 ## Penpot references
 

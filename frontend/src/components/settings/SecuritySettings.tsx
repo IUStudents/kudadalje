@@ -1,8 +1,12 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { type DemoAccount, day, devices } from "../../lib/demoAccounts";
 import { useDemoSession } from "../../lib/demoSession";
-import { defaultLocale } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format";
 import { Icon } from "../ui/Icon";
 import {
@@ -12,19 +16,38 @@ import {
 	grid,
 	outline,
 	Panel,
-	profile,
-	t,
 } from "./Controls";
+
+const localeRoute = getRouteApi("/{-$locale}");
 
 export default function SecuritySettings({
 	account,
 }: {
 	account: DemoAccount;
 }) {
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"settings" | "profile">;
+	} | null>(null);
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["settings", "profile"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error("Failed to load security translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
 	const { update, logout } = useDemoSession();
 	const navigate = useNavigate();
 	const [dialog, setDialog] = useState<DialogOptions>();
-	const date = new Intl.DateTimeFormat(defaultLocale, {
+	const date = new Intl.DateTimeFormat(locale, {
 		day: "numeric",
 		month: "short",
 		hour: "2-digit",
@@ -32,6 +55,9 @@ export default function SecuritySettings({
 		hourCycle: "h23",
 		timeZone: account.timeZone,
 	});
+	if (loaded?.locale !== locale) return null;
+	const { settings: t, profile } = loaded.t;
+
 	function end(id?: string) {
 		const device = devices.find((d) => d.id === id);
 		setDialog({
@@ -53,7 +79,11 @@ export default function SecuritySettings({
 					return;
 				}
 				logout(id ? "current" : "all");
-				void navigate({ to: "/login", replace: true });
+				void navigate({
+					to: "/{-$locale}/login",
+					params: { locale: locale === "en" ? "en" : undefined },
+					replace: true,
+				});
 			},
 		});
 	}

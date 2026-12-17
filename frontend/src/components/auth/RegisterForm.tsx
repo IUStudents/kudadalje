@@ -1,5 +1,5 @@
 import { type SubmitEvent, useRef, useState } from "react";
-import type { Translations } from "../../lib/i18n";
+import type { Translations } from "../../lib/locale.ts";
 import {
 	card,
 	checkbox,
@@ -12,7 +12,7 @@ import {
 import { Icon } from "../ui/Icon.tsx";
 import PasswordField from "./PasswordField";
 
-type Copy = Translations["auth"];
+type Copy = Translations<"auth">["auth"];
 const roleIcons = {
 	highSchool: "user-v1",
 	helpingOut: "student-v1",

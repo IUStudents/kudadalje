@@ -1,6 +1,11 @@
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import { getRouteApi } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import BaseLayout from "../../layouts/BaseLayout.tsx";
-import { defaultLocale, getTranslations } from "../../lib/i18n.ts";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import {
 	quizPrograms,
 	quizQuestions,
@@ -30,17 +35,36 @@ import {
 	stepHeadingClass,
 } from "./quizStyles.ts";
 
+const localeRoute = getRouteApi("/{-$locale}");
+
 function stepKey(step: QuizStep): string {
 	return step.kind === "question" ? `question-${step.index}` : step.kind;
 }
 
 export default function QuizPage() {
-	const locale = defaultLocale;
-	const t = getTranslations(locale).quiz;
+	const { locale } = localeRoute.useRouteContext();
+	const [translations, setTranslations] = useState<{
+		locale: Locale;
+		t: Translations<"quiz">;
+	} | null>(null);
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["quiz"])
+			.then((t) => {
+				if (active) setTranslations({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active) console.error("Failed to load quiz translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
 	const pageHeading = useRouteHeadingFocus();
 	const stepHeading = useRef<HTMLHeadingElement>(null);
 	const { state, goTo, answer, setPreferences, reset } = useQuizState();
 	const { step, answers, preferences } = state;
+	const t = translations?.t.quiz;
 	const total = quizQuestions.length;
 	// Steps after the 24 questions: preferences counts as one more.
 	const totalSteps = total + 1;
@@ -79,6 +103,8 @@ export default function QuizPage() {
 		(q) => answers[q.id] === undefined,
 	);
 	const hasProgress = Object.keys(answers).length > 0;
+
+	if (!t || translations.locale !== locale) return null;
 
 	let body: ReactNode;
 	if (step.kind === "intro") {

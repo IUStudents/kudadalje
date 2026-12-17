@@ -22,7 +22,7 @@ export default function Logo({
 			: "focus-visible:outline-text";
 	return (
 		<Link
-			to="/"
+			to="/{-$locale}"
 			onClick={onClick}
 			className={`inline-flex items-baseline gap-0.5 py-1.5 whitespace-nowrap no-underline hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${focusClass} ${className}`}
 		>

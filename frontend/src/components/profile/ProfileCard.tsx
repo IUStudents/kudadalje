@@ -1,7 +1,15 @@
+import { getRouteApi } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import type { PublicProfile } from "../../data/profiles";
-import { getTranslations, type Locale } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { Icon } from "../ui/Icon";
 import Avatar from "./Avatar";
+
+const localeRoute = getRouteApi("/{-$locale}");
 
 export default function ProfileCard({
 	profile,
@@ -10,7 +18,28 @@ export default function ProfileCard({
 	profile: PublicProfile;
 	locale: Locale;
 }) {
-	const t = getTranslations(locale).profile;
+	const { locale: routeLocale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"profile">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(routeLocale, ["profile"])
+			.then((t) => {
+				if (active) setLoaded({ locale: routeLocale, t });
+			})
+			.catch((error: unknown) => {
+				if (active) console.error("Failed to load profile translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [routeLocale]);
+
+	if (loaded?.locale !== routeLocale) return null;
+	const t = loaded.t.profile;
 	const {
 		prefix,
 		title,

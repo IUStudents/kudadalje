@@ -1,0 +1,107 @@
+{
+	"mobileNavigation": {
+		"destinations": {
+			"about": "About",
+			"universities": "Universities",
+			"programs": "Programs",
+			"contact": "Contact Us",
+			"quiz": "Quiz",
+			"login": "Login",
+			"signup": "Register"
+		},
+		"close": "Close menu",
+		"comingSoon": "This page is coming soon.",
+		"home": "Back to home"
+	},
+	"notFound": {
+		"heading": "Page not found",
+		"body": "The page you are looking for doesn't exist or has been moved.",
+		"backLink": "Back to home"
+	},
+	"cookies": {
+		"title": "Cookies, kept simple",
+		"notice": "We remember your theme and quiz progress. You can also allow optional analytics and marketing cookies if they become available.",
+		"acceptAll": "Accept all",
+		"accept": "Accept essential",
+		"preferences": "Preferences",
+		"settings": "Cookie settings",
+		"description": "Choose which optional cookies to allow if they become available. Your choices are saved on this device.",
+		"essential": "Essential",
+		"alwaysOn": "Always on",
+		"analytics": "Analytics",
+		"marketing": "Marketing",
+		"future": "Other categories",
+		"unavailable": "None available yet",
+		"save": "Save choices"
+	},
+	"header": {
+		"primaryNavLabel": "Primary",
+		"universities": "Universities",
+		"programs": "Programs",
+		"compare": "Compare",
+		"quiz": "Match quiz",
+		"login": "Log in",
+		"signup": "Sign up",
+		"search": "Search",
+		"account": "Open account",
+		"menu": "Open menu",
+		"theme": "Toggle theme"
+	},
+	"footer": {
+		"tagline": "General information about universities and faculties in Sarajevo.",
+		"exploreTitle": "Explore",
+		"communityTitle": "Community",
+		"explore": [
+			{
+				"label": "Universities",
+				"href": "/universities"
+			},
+			{
+				"label": "Programs",
+				"href": "/programs"
+			},
+			{
+				"label": "Compare",
+				"href": "/compare"
+			},
+			{
+				"label": "Match quiz",
+				"href": "/quiz"
+			},
+			{
+				"label": "About",
+				"href": "/about"
+			},
+			{
+				"label": "Contact Us",
+				"href": "/contact"
+			}
+		],
+		"community": [
+			{
+				"label": "Ask a student",
+				"href": "/universities?view=forum"
+			},
+			{
+				"label": "Beta survey",
+				"href": "/survey"
+			}
+		],
+		"copyright": "© 2026 KudaDalje.info",
+		"copyrightLong": "© 2026 KudaDalje. All Rights Reserved.",
+		"legal": [
+			{
+				"label": "Privacy Policy",
+				"href": "/privacy"
+			},
+			{
+				"label": "Cookie Settings",
+				"href": "/cookies"
+			},
+			{
+				"label": "Terms",
+				"href": "/terms"
+			}
+		]
+	}
+}

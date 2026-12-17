@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { type FormEvent, useRef, useState } from "react";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import {
 	type ProfileLink,
 	type PublicProfile,
@@ -12,7 +12,11 @@ import {
 	services,
 } from "../../lib/demoAccounts";
 import { useDemoSession } from "../../lib/demoSession";
-import { defaultLocale, type Locale } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import Avatar, { RoleBadge } from "../profile/Avatar";
 import { card, ErrorSlot, fieldClassName, submitButton } from "../ui/FormField";
 import { Icon } from "../ui/Icon";
@@ -23,11 +27,11 @@ import {
 	input,
 	outline,
 	Panel,
-	profile,
 	Save,
 	SettingsSelect,
-	t,
 } from "./Controls";
+
+const localeRoute = getRouteApi("/{-$locale}");
 
 async function resizePhoto(file: File) {
 	if (
@@ -62,13 +66,34 @@ async function resizePhoto(file: File) {
 const titles = ["Dr.", "Prof.", "Prof. Dr.", "Mr. sc.", "PhD"];
 type Field = "first" | "last" | `link${number}`;
 export default function ProfileSettings({ account }: { account: DemoAccount }) {
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"profile" | "settings">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile", "settings"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error("Failed to load profile settings translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
 	const { update } = useDemoSession();
 	const p = account.profile;
 	const [draft, setDraft] = useState(() => ({
 		first: p.firstName,
 		last: p.lastName,
-		bio: p.bio?.[defaultLocale] ?? "",
-		job: p.job?.[defaultLocale] ?? "",
+		bio: p.bio?.[locale] ?? "",
+		job: p.job?.[locale] ?? "",
 		workplace: p.workplace ?? "",
 		title: p.title ?? "",
 		prefix: p.prefix ?? "",
@@ -85,6 +110,10 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 	const [busy, setBusy] = useState(false);
 	const [photoError, setPhotoError] = useState(false);
 	const eligible = p.role === "expert" || p.role === "alumni";
+
+	if (loaded?.locale !== locale) return null;
+	const { profile, settings: t } = loaded.t;
+
 	function change(patch: Partial<typeof draft>) {
 		setDraft((d) => ({ ...d, ...patch }));
 		setSaved(false);
@@ -106,7 +135,7 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 			setBusy(false);
 		}
 	}
-	function save(event: FormEvent<HTMLFormElement>) {
+	function save(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (busy) return;
 		const issues: Partial<Record<Field, string>> = {};
@@ -129,7 +158,7 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 		}
 		function localized(key: "bio" | "job") {
 			const value = draft[key].trim();
-			return value === p[key]?.[defaultLocale]
+			return value === p[key]?.[locale]
 				? p[key]
 				: value
 					? { en: value, bs: value }
@@ -445,8 +474,11 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 					<p className="text-muted">{t.previewText}</p>
 					<Link
 						className={`${outline} self-start`}
-						to="/profile/$username"
-						params={{ username: p.username }}
+						to="/{-$locale}/profile/$username"
+						params={{
+							locale: locale === "en" ? "en" : undefined,
+							username: p.username,
+						}}
 					>
 						<Icon name="user-v1" className="size-5" />
 						{profile.viewPublic}

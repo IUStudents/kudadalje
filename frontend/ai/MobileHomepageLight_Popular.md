@@ -5,14 +5,14 @@
 Source design: figma/Popular_fields.png in the repo root, also attached as image 1 / image 2 in the requesting conversation (they are identical).
 Source SVG: user-pasted SVG in the requesting conversation, frame 390 x 620, viewBox 0 0 390 620. No Figma file URL or node-id was provided for this section — see Q1.
 Scope: ONLY the Popular programs section on the mobile light homepage. Do not build the rest of the homepage, a Programs listing page, a program detail page, comparison, quiz, or a dark-mode version in this task.
-The [homepage route](../src/routes/index.tsx) renders [PopularPrograms](../src/components/home/PopularPrograms.tsx) inside its main element.
+The [homepage route](../src/routes/%7B-$locale%7D/index.tsx) renders [PopularPrograms](../src/components/home/PopularPrograms.tsx) inside its main element.
 
 ## 0. Read first — project rules (.ai/AGENTS.md, non-negotiable)
 
 - Stack: TanStack Start, React, Tailwind CSS v4, and strict TypeScript. Tailwind uses CSS-first configuration in `frontend/src/styles/global.css`.
 - TypeScript strict everywhere, no any. tsconfig already has strict, noUncheckedIndexedAccess and verbatimModuleSyntax — use import type for types.
 - Mobile-first: must render cleanly at 360px, design target is 390px, minimum tap target 44 x 44px.
-- Bilingual bs / en: keep user-facing strings in both locale dictionaries. Use the existing i18n helper in `frontend/src/lib/i18n.ts`.
+- Bilingual bs / en: keep user-facing strings in both locale dictionaries. Use the existing i18n helper in `../src/lib/locale.ts`.
 - Shared types: AGENTS.md says shared/types.ts, but no shared/ folder and no types.ts exists anywhere in the repo yet. See Q10 — do not invent a location silently.
 - Optional modules in frontend/src/config/modules.ts: that file does NOT exist yet and Popular Programs is a CORE catalog feature, not an optional module. Do not gate this section behind a module flag unless the user says so in Q11.
 - Git: NEVER run git commit or git push.
@@ -107,7 +107,7 @@ Order top to bottom, left aligned:
 
 - frontend/package.json exists, name kudadalje-frontend, scripts: dev / build / preview / check (tsc --noEmit). Dependencies are installed (frontend/node_modules and frontend/dist exist, Header build passes per AGENTS.md).
 - `frontend/vite.config.ts` registers the TanStack Start, React, and Tailwind plugins.
-- `frontend/src/routes/__root.tsx` loads Crimson Text and Roboto and imports the global stylesheet.
+- `../src/routes/__root.tsx` loads Crimson Text and Roboto and imports the global stylesheet.
 - Fraunces variation settings for the heading: reuse the Logo pattern — style fontVariationSettings SOFT 0, WONK 1 — only if Q2 confirms the heading uses the same axis settings as the wordmark.
 - The section is an existing React component. It renders local content and links as part of the TanStack Start homepage.
 - No API call in this task. Programs data is a local typed array / content JSON for now (Task 3), shaped so the future Catalog API (Dev 2) can replace it without changing the components. Do not fetch from Fastify.
@@ -187,7 +187,7 @@ All components: TypeScript, default export, props type declared above the compon
 - Empty / odd states: if programs.length is 5 the See all card fills cell 6 (the design case). If Q5 returns a different count, do NOT force See all into a half-empty row without asking — handle 0 programs by rendering heading + See all only, and say so.
 - This component composition must work with 360px: titles and Bosnian descriptions wrap, cards grow, grid rows stay equal height per row.
 
-### 4.6 Page wiring — `frontend/src/routes/index.tsx`
+### 4.6 Page wiring — `../src/routes/{-$locale}/index.tsx`
 - The homepage renders the existing React `Header`. Its main element offsets the fixed header with `pt-16 lg:pt-18`.
 - The homepage renders `PopularPrograms` inside main and passes the configured locale. The component reads local data and copy through `getPopularSection(locale)`.
 - No other homepage sections in this task.
@@ -204,7 +204,7 @@ All components: TypeScript, default export, props type declared above the compon
 - 1.1 Add --color-accent: #C9CBA3 to @theme in frontend/src/styles/global.css, with a comment referencing this spec. Change no existing token value.
 - 1.2 The root document loads Roboto with the weights used by the program cards.
 - 1.3 i18n: create frontend/content/i18n/en.json and bs.json if missing, with at minimum these keys (nesting style per Q9 — flat default below): home.popular.title, home.popular.seeAll, and one title + description key per program OR program strings live with the data in Task 3 — Q5/Q9 decides, do not put program strings in BOTH places. Example en values: Popular programs / See all programs / Engineering / Economics / Medicine / Law / Psychology. bs values MUST come from the user / Dev 3 (Q8) — do not machine-guess formal Bosnian terms and ship them silently; placeholder bs values must be marked TODO in the handoff.
-- 1.4 If no i18n loader exists and Q9 says build the minimum: add a tiny typed helper (e.g. frontend/src/i18n.ts) that imports both JSONs and exports t(locale, key) with the locale type 'bs' | 'en'. Keep it minimal, no i18n library install.
+- 1.4 If no i18n loader exists and Q9 says build the minimum: add a tiny typed helper (e.g. frontend/src/locale.ts) that imports both JSONs and exports t(locale, key) with the locale type 'bs' | 'en'. Keep it minimal, no i18n library install.
 - Acceptance: bg-accent class generates, both JSON files parse, every key used in code exists in BOTH files.
 
 ### Task 2 — Icons and UI primitives

@@ -1,4 +1,3 @@
-import en from "../../../content/i18n/en.json";
 import { quizQuestions, quizSubjects } from "./content";
 import type { Likert, Preferences } from "./types.ts";
 
@@ -20,8 +19,8 @@ export const initialPreferences: Preferences = {
 	subjects: [],
 	institutionType: "any",
 	language: "any",
-	// Starting position configured alongside the slider bounds in the content.
-	budget: en.quiz.preferences.budget.options.default,
+	// Keep this in sync with the locale-independent quiz budget bounds.
+	budget: 7000,
 };
 
 export const initialState: QuizState = {

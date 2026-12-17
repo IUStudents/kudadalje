@@ -4,7 +4,7 @@ import {
 	universitiesData,
 } from "../data/universities";
 import type { DemoAccount } from "./demoAccounts";
-import { defaultLocale } from "./i18n";
+import { defaultLocale } from "./locale.ts";
 
 export function resolveBookmark(key: string) {
 	const [uni, facultyId, programId] = key.split("/");

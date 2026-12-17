@@ -1,9 +1,13 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { getActivity, resolveBookmark } from "../../lib/activity";
 import { type DemoAccount, visibilities } from "../../lib/demoAccounts";
 import { useDemoSession } from "../../lib/demoSession";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { ErrorSlot } from "../ui/FormField";
 import {
 	caption,
@@ -15,10 +19,31 @@ import {
 	outline,
 	Panel,
 	Save,
-	t,
 } from "./Controls";
 
+const localeRoute = getRouteApi("/{-$locale}");
+
 export default function AccountSettings({ account }: { account: DemoAccount }) {
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"settings" | "auth">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["settings", "auth"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active) console.error("Failed to load account translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
 	const { update, logout, accounts } = useDemoSession();
 	const navigate = useNavigate();
 	const [visibility, setVisibility] = useState(account.visibility);
@@ -27,6 +52,10 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 	const [invalid, setInvalid] = useState(false);
 	const [saved, setSaved] = useState(false);
 	const [dialog, setDialog] = useState<DialogOptions>();
+
+	if (loaded?.locale !== locale) return null;
+	const { settings: t, auth } = loaded.t;
+
 	function download() {
 		const { profile, language, timeZone, bookmarks, notifications, latest } =
 			account;
@@ -58,7 +87,11 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 			body: mode === "delete" ? t.deleteText : t.deactivateText,
 			onConfirm: () => {
 				logout(mode);
-				void navigate({ to: "/login", replace: true });
+				void navigate({
+					to: "/{-$locale}/login",
+					params: { locale: locale === "en" ? "en" : undefined },
+					replace: true,
+				});
 			},
 		});
 	}
@@ -133,9 +166,7 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 									/>
 								</label>
 								<ErrorSlot id="email-message">
-									{invalid
-										? getTranslations(defaultLocale).auth.emailError
-										: undefined}
+									{invalid ? auth.emailError : undefined}
 								</ErrorSlot>
 								<button
 									className={outline}

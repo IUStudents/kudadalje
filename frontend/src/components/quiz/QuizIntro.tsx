@@ -1,4 +1,4 @@
-import type { Translations } from "../../lib/i18n.ts";
+import type { Translations } from "../../lib/locale.ts";
 import {
 	primaryButtonClass,
 	primaryButtonClassInverse,
@@ -6,7 +6,7 @@ import {
 } from "./quizStyles.ts";
 
 type QuizIntroProps = {
-	t: Translations["quiz"];
+	t: Translations<"quiz">["quiz"];
 	hasProgress: boolean;
 	onStart: () => void;
 	onResume: () => void;

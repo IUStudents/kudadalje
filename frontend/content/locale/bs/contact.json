@@ -1,0 +1,16 @@
+{
+	"title": "Kontaktirajte nas",
+	"intro": "Imate pitanje? Pošaljite nam poruku.",
+	"desktopIntro": "Imate pitanje o KudaDalje? Pošaljite nam poruku.",
+	"formTitle": "Postavite pitanje",
+	"email": "Vaš email",
+	"emailPlaceholder": "vi@primjer.com",
+	"question": "Vaše pitanje",
+	"questionPlaceholder": "Šta biste željeli da znate?",
+	"openDraft": "Otvori nacrt emaila",
+	"hint": "Otvara se vaša email aplikacija s nacrtom poruke koju možete pregledati i poslati.",
+	"emailError": "Unesite ispravnu email adresu.",
+	"questionError": "Unesite svoje pitanje.",
+	"subject": "Pitanje o KudaDalje",
+	"replyAddress": "Email za odgovor"
+}

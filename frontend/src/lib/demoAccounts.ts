@@ -1,5 +1,5 @@
 import { type PublicProfile, profiles, profileUrl } from "../data/profiles";
-import type { Locale } from "./i18n";
+import type { Locale } from "./locale.ts";
 import {
 	initialState,
 	isQuizState,

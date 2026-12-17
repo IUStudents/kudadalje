@@ -1,15 +1,71 @@
+import { getRouteApi } from "@tanstack/react-router";
 import {
 	type ComponentPropsWithoutRef,
 	type ReactNode,
 	useEffect,
 	useId,
 	useRef,
+	useState,
 } from "react";
 import { useDemoSession } from "../../lib/demoSession";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { card, focus, submitButton } from "../ui/FormField";
 
-export const { settings: t, profile } = getTranslations(defaultLocale);
+const localeRoute = getRouteApi("/{-$locale}");
+
+export function useSettingsTranslations() {
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"settings">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["settings"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error("Failed to load settings control translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
+	return loaded?.locale === locale ? loaded.t.settings : null;
+}
+
+function useSaveTranslations() {
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"profile" | "settings">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile", "settings"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active) console.error("Failed to load save translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
+	return loaded?.locale === locale ? loaded.t : null;
+}
+
 export const grid = "grid gap-5 lg:grid-cols-2 lg:gap-6";
 export const outline = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-leaf border-[1.5px] border-muted px-4 py-2 text-sm font-bold text-muted hover:bg-alt ${focus}`;
 export const danger = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-leaf bg-danger px-5 py-2 font-bold text-surface hover:brightness-95 ${focus}`;
@@ -66,7 +122,10 @@ export function Save({
 	saved: boolean;
 	disabled?: boolean;
 }) {
+	const translations = useSaveTranslations();
 	const { memoryOnly } = useDemoSession();
+	if (!translations) return null;
+	const { profile, settings: t } = translations;
 	return (
 		<div className="mt-6 flex flex-col gap-3 lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
 			<p role="status" className="text-sm text-muted">
@@ -96,9 +155,12 @@ export function Dialog({
 	options: DialogOptions;
 	onClose: () => void;
 }) {
+	const translations = useSettingsTranslations();
+	const translationsReady = translations !== null;
 	const ref = useRef<HTMLDialogElement>(null);
 	const id = useId();
 	useEffect(() => {
+		if (!translationsReady) return;
 		const dialog = ref.current;
 		if (!dialog) return;
 		const trigger = document.activeElement;
@@ -112,7 +174,9 @@ export function Dialog({
 			if (trigger instanceof HTMLElement && trigger.isConnected)
 				trigger.focus();
 		};
-	}, []);
+	}, [translationsReady]);
+	if (!translations) return null;
+	const t = translations;
 	return (
 		<dialog
 			ref={ref}

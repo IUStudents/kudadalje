@@ -1,0 +1,13 @@
+{
+	"title": "Anketa o beti",
+	"preview": "Anketu možeš isprobati. Odgovore još ne prikupljamo.",
+	"rating": "Kako ocjenjuješ svoje iskustvo na stranici KudaDalje?",
+	"required": "Obavezno",
+	"starLabel": "{rating} od 5",
+	"ratingError": "Odaberi ocjenu od 1 do 5 zvjezdica.",
+	"comment": "Šta ti se svidjelo, šta ti nije odgovaralo i šta bismo trebali promijeniti?",
+	"commentError": "Napiši komentar prije provjere odgovora.",
+	"name": "Ime ili korisničko ime (neobavezno)",
+	"check": "Provjeri odgovor",
+	"ready": "Tvoj odgovor je spreman. Još nije poslan."
+}

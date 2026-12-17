@@ -58,15 +58,12 @@ export async function buildApp(source: NodeJS.ProcessEnv = process.env) {
 			},
 		);
 
-		for (const routes of [
-			authRoutes,
-			catalogRoutes,
-			compareRoutes,
-			forumRoutes,
-			usersRoutes,
-		]) {
-			await app.register(routes, { prefix: "/api" });
-		}
+		await app.register(authRoutes, { prefix: "/api/auth" });
+		await app.register(catalogRoutes, { prefix: "/api/catalog" });
+		await app.register(compareRoutes, { prefix: "/api/compare" });
+		await app.register(forumRoutes, { prefix: "/api/forum" });
+		await app.register(usersRoutes, { prefix: "/api/users" });
+
 		await app.ready();
 		return app;
 	} catch (error) {

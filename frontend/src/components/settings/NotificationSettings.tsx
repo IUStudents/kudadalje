@@ -2,17 +2,28 @@ import { useState } from "react";
 import { categories, type DemoAccount } from "../../lib/demoAccounts";
 import { useDemoSession } from "../../lib/demoSession";
 import { ErrorSlot } from "../ui/FormField";
-import { caption, grid, input, Panel, Save, t } from "./Controls";
+import {
+	caption,
+	grid,
+	input,
+	Panel,
+	Save,
+	useSettingsTranslations,
+} from "./Controls";
 
 export default function NotificationSettings({
 	account,
 }: {
 	account: DemoAccount;
 }) {
+	const translations = useSettingsTranslations();
 	const [draft, setDraft] = useState(account.notifications);
 	const [saved, setSaved] = useState(false);
 	const [invalid, setInvalid] = useState(false);
 	const { update } = useDemoSession();
+	if (!translations) return null;
+	const t = translations;
+
 	function change(patch: Partial<typeof draft>) {
 		setDraft({ ...draft, ...patch });
 		setSaved(false);

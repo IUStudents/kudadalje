@@ -1,7 +1,12 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { localizeHref } from "../../data/navigation";
 import { useDemoSession } from "../../lib/demoSession";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { quizPrograms, quizQuestions } from "../../lib/quiz/content";
 import { formatMessage } from "../../lib/quiz/format";
 import {
@@ -19,11 +24,33 @@ const buttonClass =
 const cardClass =
 	"rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text lg:p-7";
 
+const localeRoute = getRouteApi("/{-$locale}");
+
 export default function ProfileQuizResults() {
-	const { profile: t, quiz } = getTranslations(defaultLocale);
+	const { locale } = localeRoute.useRouteContext();
+	const [translations, setTranslations] = useState<{
+		locale: Locale;
+		t: Translations<"profile" | "quiz">;
+	} | null>(null);
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile", "quiz"])
+			.then((t) => {
+				if (active) setTranslations({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error("Failed to load quiz result translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
 	const { state, reset } = useQuizState();
 	const { account } = useDemoSession();
 	const [review, setReview] = useState(false);
+	if (translations?.locale !== locale) return null;
+	const { profile: t, quiz } = translations.t;
 	const result = account?.latest?.quiz;
 	const inProgress =
 		state.step.kind !== "results" &&
@@ -33,7 +60,7 @@ export default function ProfileQuizResults() {
 			<EmptyState
 				title={t.noResults}
 				description={t.noQuiz}
-				href="/quiz"
+				href={localizeHref("/quiz", locale)}
 				action={inProgress ? quiz.intro.resume : t.take}
 			/>
 		);
@@ -60,7 +87,7 @@ export default function ProfileQuizResults() {
 			<p className="text-sm font-bold text-muted">
 				{t.latest} ·{" "}
 				{account?.latest &&
-					new Date(account.latest.time).toLocaleDateString(defaultLocale, {
+					new Date(account.latest.time).toLocaleDateString(locale, {
 						dateStyle: "medium",
 						timeZone: account.timeZone,
 					})}
@@ -89,7 +116,8 @@ export default function ProfileQuizResults() {
 				</button>
 				<ShareResults label={t.share} text={text} className={buttonClass} />
 				<Link
-					to="/quiz"
+					to="/{-$locale}/quiz"
+					params={{ locale: locale === "en" ? "en" : undefined }}
 					onClick={(event) => {
 						if (
 							!inProgress &&

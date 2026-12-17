@@ -1,9 +1,14 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { getUniversityBySlug } from "../../data/universities";
 import BaseLayout from "../../layouts/BaseLayout";
 import { discussions } from "../../lib/activity";
 import { useDemoSession } from "../../lib/demoSession";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
@@ -14,6 +19,8 @@ import BookmarkButton from "./BookmarkButton";
 import ForumAuthor from "./ForumAuthor";
 import ForumThreadReply from "./ForumThreadReply";
 
+const localeRoute = getRouteApi("/{-$locale}");
+
 type UniversityDetailProps = {
 	uni: string;
 	facultyId?: string;
@@ -23,28 +30,47 @@ export default function UniversityDetail({
 	uni: slug,
 	facultyId,
 }: UniversityDetailProps) {
-	const university = getUniversityBySlug(slug);
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"profile" | "universityDetail">;
+	} | null>(null);
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile", "universityDetail"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error("Failed to load university detail translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
 
+	const university = getUniversityBySlug(slug);
 	const { accounts, viewer, ready } = useDemoSession();
 	const threads = discussions(accounts).filter((t) => t.uni === slug);
 	const navigate = useNavigate();
 	function setActiveFacultyId(faculty: string) {
 		void navigate({
-			to: "/universities/$uni",
-			params: { uni: slug },
+			to: "/{-$locale}/universities/$uni",
+			params: { locale: locale === "en" ? "en" : undefined, uni: slug },
 			search: { faculty },
 			resetScroll: false,
 			replace: true,
 		});
 	}
-	const t = getTranslations(defaultLocale);
-	const detailCopy = t.universityDetail;
 	const heading = useRouteHeadingFocus();
+	if (loaded?.locale !== locale) return null;
+	const { profile, universityDetail: detailCopy } = loaded.t;
 
 	if (!university) {
 		return (
 			<BaseLayout>
-				<Header locale={defaultLocale} />
+				<Header locale={locale} />
 				<main className="min-h-dvh pt-[80px] pb-16 lg:pt-[96px] lg:pb-24">
 					<Container>
 						<h1
@@ -59,7 +85,7 @@ export default function UniversityDetail({
 						</p>
 						<div className="mt-8">
 							<Link
-								to="/universities"
+								to="/{-$locale}/universities"
 								className="inline-flex min-h-11 items-center gap-2 rounded-leaf bg-btn-primary-bg px-5 font-bold text-btn-primary-text hover:underline"
 							>
 								<Icon
@@ -73,7 +99,7 @@ export default function UniversityDetail({
 						</div>
 					</Container>
 				</main>
-				<Footer locale={defaultLocale} />
+				<Footer locale={locale} />
 			</BaseLayout>
 		);
 	}
@@ -86,7 +112,6 @@ export default function UniversityDetail({
 			programs: [],
 		};
 
-	const locale = defaultLocale;
 	const uniName = university.name[locale] || university.name.en;
 	const uniFullName = university.fullName[locale] || university.fullName.en;
 	const uniLocation = university.location[locale] || university.location.en;
@@ -107,13 +132,13 @@ export default function UniversityDetail({
 
 	return (
 		<BaseLayout>
-			<Header locale={defaultLocale} />
+			<Header locale={locale} />
 			<main className="flex min-h-dvh flex-col pt-[80px] lg:pt-[96px]">
 				<Container>
 					{/* Back link */}
 					<div className="pt-6">
 						<Link
-							to="/universities"
+							to="/{-$locale}/universities"
 							className="inline-flex min-h-11 items-center gap-2 rounded-leaf px-3 font-sans text-base font-bold text-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 						>
 							<span aria-hidden="true">‹</span> {detailCopy.backToUniversities}
@@ -293,8 +318,11 @@ export default function UniversityDetail({
 										className="flex min-h-[76px] scroll-mt-28 flex-col items-start justify-between gap-1 rounded-campus border-[1.5px] border-sage bg-surface p-3 text-text sm:flex-row sm:items-center"
 									>
 										<Link
-											to="/programs/$program"
-											params={{ program: program.slug }}
+											to="/{-$locale}/programs/$program"
+											params={{
+												locale: locale === "en" ? "en" : undefined,
+												program: program.slug,
+											}}
 											className="flex min-h-11 min-w-0 items-center text-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 lg:text-base"
 										>
 											{programName}
@@ -328,7 +356,7 @@ export default function UniversityDetail({
 							</div>
 							{!viewer && (
 								<Link
-									to="/login"
+									to="/{-$locale}/login"
 									className="inline-flex min-h-11 items-center justify-center rounded-[6px_18px] bg-btn-primary-bg px-5 font-sans text-base font-bold text-btn-primary-text border-2 border-btn-primary-border shadow-sm transition-transform hover:scale-101 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text self-start lg:self-auto"
 								>
 									{detailCopy.forum.signIn}
@@ -364,7 +392,7 @@ export default function UniversityDetail({
 										<span className="mt-3 inline-block font-sans text-sm font-bold text-muted">
 											{thread.replies.length > 0
 												? thread.replies.length === 1
-													? t.profile.oneReply
+													? profile.oneReply
 													: formatMessage(detailCopy.forum.replies, {
 															count: thread.replies.length,
 														})
@@ -389,7 +417,7 @@ export default function UniversityDetail({
 					</Container>
 				</div>
 			</main>
-			<Footer locale={defaultLocale} />
+			<Footer locale={locale} />
 		</BaseLayout>
 	);
 }

@@ -11,7 +11,7 @@
 
 ## 1. What this is
 
-The original mobile-first hero design for **kudadalje**. The [homepage route](../src/routes/index.tsx) renders [Hero](../src/components/home/Hero.tsx) below the fixed header. The design shows these elements in order.
+The original mobile-first hero design for **kudadalje**. The [homepage route](../src/routes/%7B-$locale%7D/index.tsx) renders [Hero](../src/components/home/Hero.tsx) below the fixed header. The design shows these elements in order.
 
 1. H1 serif headline in ink: `Where to study in Sarajevo, compared clearly.`
 2. One burgundy body paragraph: `Side-by-side tuition, pros and cons for the same program at public and private universities — plus answers from verified students.`
@@ -29,7 +29,7 @@ No hero image, illustration, logo cloud, stats, cards, background pattern, quiz 
 ### 2.1 Canvas, gutters, responsive
 - Figma frame: `390 × 534`, content gutter `20px` left/right, all full-width elements `x=20, width=350`
 - Figma frame drop shadow (`filter0_d`) is a presentation shadow — **do not** reproduce on the page
-- The [homepage route](../src/routes/index.tsx) offsets the fixed header with `pt-16 lg:pt-18` on its main element.
+- The [homepage route](../src/routes/%7B-$locale%7D/index.tsx) offsets the fixed header with `pt-16 lg:pt-18` on its main element.
 - **Q8:** Above mobile, max content width is `1440px` (same as header). Do NOT keep the 350px column at desktop. Use `mx-auto w-full max-w-[1440px] px-5` for the section container. The 350px figure only describes the 390px mobile viewport; at wider widths text/controls may widen within the 1440px cap — use a readable measure (`max-w-prose` or `~65ch`) for paragraphs if QA shows uncomfortably long lines, but do not create a separate desktop layout.
 - **Mobile-first 360px (AGENTS.md §1):** all elements must render cleanly at 360px with ≥44px tap targets. All three controls are 52px tall.
 
@@ -136,7 +136,7 @@ Bosnian (`bs`) translations for all five keys MUST be added by Fable. If unsure 
 - [ ] 6.4 Exactly one `<h1>` on the page (Q5) — Header has none
 
 ### Task 7 — Page assembly
-**File:** [Homepage route](../src/routes/index.tsx)
+**File:** [Homepage route](../src/routes/%7B-$locale%7D/index.tsx)
 - [ ] 7.1 The homepage route composes `BaseLayout`, `Header`, its main section with `Hero`, and `Footer`.
 - [ ] 7.2 Use the homepage route metadata for the document title.
 

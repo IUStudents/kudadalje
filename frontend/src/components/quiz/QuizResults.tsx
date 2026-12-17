@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import type { Translations } from "../../lib/i18n.ts";
+import type { Translations } from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format.ts";
 import { rankTypes } from "../../lib/quiz/scoring.ts";
 import type { Profile, ProgramMatch, Scores } from "../../lib/quiz/types.ts";
@@ -11,21 +11,21 @@ import ShareResults from "./ShareResults";
 
 type QuizResultsProps = {
 	profileHeadingRef: Ref<HTMLHeadingElement>;
-	t: Translations["quiz"];
+	t: Translations<"quiz">["quiz"];
 	scores: Scores;
 	profile: Profile;
 	matches: readonly ProgramMatch[];
 	onRetake: () => void;
 };
 
-function programName(t: Translations["quiz"], slug: string): string {
+function programName(t: Translations<"quiz">["quiz"], slug: string): string {
 	return slug in t.programs
 		? t.programs[slug as keyof typeof t.programs]
 		: slug;
 }
 
 function reasonFor(
-	t: Translations["quiz"],
+	t: Translations<"quiz">["quiz"],
 	match: ProgramMatch,
 	scores: Scores,
 ) {

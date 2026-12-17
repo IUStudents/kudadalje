@@ -1,3 +1,4 @@
+import { getRouteApi } from "@tanstack/react-router";
 import {
 	createContext,
 	type ReactNode,
@@ -6,8 +7,8 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
 
+const localeRoute = getRouteApi("/{-$locale}");
 const categories = ["analytics", "marketing"] as const;
 type Choices = Record<(typeof categories)[number], boolean>;
 const essentialOnly: Choices = { analytics: false, marketing: false };
@@ -37,7 +38,7 @@ const primary = `${action} bg-btn-primary-bg text-btn-primary-text`;
 const secondary = `${action} border-2 border-muted text-text`;
 
 export function CookiePreferences({ children }: { children: ReactNode }) {
-	const t = getTranslations(defaultLocale).cookies;
+	const { t } = localeRoute.useLoaderData();
 	const [saved, setSaved] = useState<Choices | null>(null);
 	const [view, setView] = useState<"notice" | "settings" | null>(null);
 	const [draft, setDraft] = useState(essentialOnly);
@@ -87,8 +88,8 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 			{children}
 			<button
 				type="button"
-				aria-label={t.settings}
-				title={t.settings}
+				aria-label={t.common.cookies.settings}
+				title={t.common.cookies.settings}
 				aria-haspopup="dialog"
 				onClick={open}
 				className={`fixed right-4 bottom-4 z-40 hidden size-12 cursor-pointer place-items-center rounded-full border-2 border-muted bg-surface text-2xl shadow-section lg:grid ${focus}`}
@@ -106,28 +107,30 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 				onKeyDown={(event) => {
 					if (event.key === "Escape") event.preventDefault();
 				}}
-				className={`cookie-popup fixed inset-x-0 top-auto bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto mb-0 max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] overflow-y-auto overscroll-contain rounded-[8px_24px] border border-muted bg-surface p-4 text-text shadow-[0_12px_32px_rgba(0,0,0,0.24)] backdrop:bg-menu-backdrop backdrop:backdrop-blur-[2px] ${view === "settings" ? "max-w-lg lg:max-w-5xl" : "max-w-[340px] lg:mr-6"}`}
+				className={`cookie-popup fixed inset-x-0 top-auto bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto mb-0 max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] overflow-y-auto overscroll-contain rounded-campus border border-muted bg-surface p-4 text-text shadow-[0_12px_32px_rgba(0,0,0,0.24)] backdrop:bg-menu-backdrop backdrop:backdrop-blur-[2px] ${view === "settings" ? "max-w-lg lg:max-w-5xl" : "max-w-85 lg:mr-6"}`}
 			>
 				{view === "notice" ? (
 					<div className="grid gap-2.5">
 						<h2
 							id="cookie-heading"
 							tabIndex={-1}
-							className="text-[15px] font-bold leading-[18px]"
+							className="text-[15px] font-bold leading-4.5"
 						>
-							{t.title}
+							{t.common.cookies.title}
 						</h2>
-						<p className="text-[13px] leading-[18px] text-muted">{t.notice}</p>
+						<p className="text-[13px] leading-4.5 text-muted">
+							{t.common.cookies.notice}
+						</p>
 						<div className="grid grid-cols-2 gap-2">
 							<button
 								type="button"
 								className={primary}
 								onClick={() => save({ analytics: true, marketing: true })}
 							>
-								{t.acceptAll}
+								{t.common.cookies.acceptAll}
 							</button>
 							<button type="button" className={secondary} onClick={open}>
-								{t.preferences}
+								{t.common.cookies.preferences}
 							</button>
 						</div>
 					</div>
@@ -138,14 +141,14 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 							id="cookie-settings-title"
 							className="font-display text-2xl font-bold"
 						>
-							{t.settings}
+							{t.common.cookies.settings}
 						</h2>
-						<p className="text-sm text-muted">{t.description}</p>
+						<p className="text-sm text-muted">{t.common.cookies.description}</p>
 						<div className="grid gap-2 lg:grid-cols-4">
 							<label className="flex min-h-11 items-center justify-between gap-3 rounded-leaf bg-bg px-3 py-2 text-muted grayscale">
 								<span className="grid">
-									<strong>{t.essential}</strong>
-									<span className="text-sm">{t.alwaysOn}</span>
+									<strong>{t.common.cookies.essential}</strong>
+									<span className="text-sm">{t.common.cookies.alwaysOn}</span>
 								</span>
 								<input type="checkbox" className="size-5" checked disabled />
 							</label>
@@ -154,7 +157,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 									key={category}
 									className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-leaf border border-muted px-3 py-2 font-bold"
 								>
-									{t[category]}
+									{t.common.cookies[category]}
 									<input
 										type="checkbox"
 										className={`size-5 accent-muted ${focus}`}
@@ -169,8 +172,10 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 								</label>
 							))}
 							<div className="grid content-center rounded-leaf bg-bg px-3 py-2">
-								<strong>{t.future}</strong>
-								<span className="text-sm text-muted">{t.unavailable}</span>
+								<strong>{t.common.cookies.future}</strong>
+								<span className="text-sm text-muted">
+									{t.common.cookies.unavailable}
+								</span>
 							</div>
 						</div>
 						<div className="grid grid-cols-2 gap-2 lg:justify-self-end">
@@ -179,14 +184,14 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 								className={secondary}
 								onClick={() => save(essentialOnly)}
 							>
-								{t.accept}
+								{t.common.cookies.accept}
 							</button>
 							<button
 								type="button"
 								className={primary}
 								onClick={() => save(draft)}
 							>
-								{t.save}
+								{t.common.cookies.save}
 							</button>
 						</div>
 					</div>

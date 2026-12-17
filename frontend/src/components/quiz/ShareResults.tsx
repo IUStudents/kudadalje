@@ -1,5 +1,12 @@
-import { useState } from "react";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import { getRouteApi } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
+
+const localeRoute = getRouteApi("/{-$locale}");
 
 export default function ShareResults({
 	text,
@@ -10,8 +17,29 @@ export default function ShareResults({
 	className: string;
 	label: string;
 }) {
-	const t = getTranslations(defaultLocale).profile;
+	const { locale } = localeRoute.useRouteContext();
+	const [translations, setTranslations] = useState<{
+		locale: Locale;
+		t: Translations<"profile">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile"])
+			.then((t) => {
+				if (active) setTranslations({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active) console.error("Failed to load share translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
 	const [status, setStatus] = useState<"copied" | "manual">();
+
+	if (translations?.locale !== locale) return null;
+	const t = translations.t.profile;
 	async function share() {
 		setStatus(undefined);
 		if (navigator.share) {

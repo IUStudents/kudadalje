@@ -1,13 +1,22 @@
+import { getRouteApi } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { authHrefs } from "../../data/navigation";
+import { useEffect, useState } from "react";
+import { getAuthHrefs } from "../../data/navigation";
 import BaseLayout from "../../layouts/BaseLayout";
 import { useDemoSession } from "../../lib/demoSession";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
 import Button from "../ui/Button";
 import Container from "../ui/Container";
+
+const localeRoute = getRouteApi("/{-$locale}");
+
 export default function AccountPage({
 	title,
 	actions,
@@ -19,12 +28,36 @@ export default function AccountPage({
 	children: ReactNode;
 	publicView?: boolean;
 }) {
+	const { locale } = localeRoute.useRouteContext();
+	const { common } = localeRoute.useLoaderData().t;
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"profile">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active) console.error("Failed to load profile translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
 	const { viewer, ready, memoryOnly } = useDemoSession();
-	const { profile: t, home } = getTranslations(defaultLocale);
 	const heading = useRouteHeadingFocus();
+	const authHrefs = getAuthHrefs(locale);
+
+	if (loaded?.locale !== locale) return null;
+	const { profile: t } = loaded.t;
 	return (
 		<BaseLayout>
-			<Header locale={defaultLocale} />
+			<Header />
 			<main className="academic-pattern-page min-h-dvh pt-[98px] pb-11 lg:pt-[122px] lg:pb-16">
 				<Container>
 					<div className="mb-5 flex flex-wrap items-center justify-between gap-2 lg:mb-7">
@@ -53,13 +86,13 @@ export default function AccountPage({
 									variant="primary-dark"
 									className="sm:w-auto"
 								>
-									{home.header.login}
+									{common.header.login}
 								</Button>
 							</div>
 						))}
 				</Container>
 			</main>
-			<Footer locale={defaultLocale} />
+			<Footer />
 		</BaseLayout>
 	);
 }

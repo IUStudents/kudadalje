@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { getRouteApi } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import type { ForumReply } from "../../data/universities";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format";
 import { Icon } from "../ui/Icon";
 import ForumAuthor from "./ForumAuthor";
+
+const localeRoute = getRouteApi("/{-$locale}");
 
 type ForumThreadReplyProps = {
 	uni: string;
@@ -11,9 +18,32 @@ type ForumThreadReplyProps = {
 };
 
 function ForumThreadReply({ reply, uni }: ForumThreadReplyProps) {
-	const t = getTranslations(defaultLocale).profile;
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"profile">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error("Failed to load forum reply translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
 	const [expanded, setExpanded] = useState(false);
 	const hasNested = reply.nestedReplies && reply.nestedReplies.length > 0;
+
+	if (loaded?.locale !== locale) return null;
+	const t = loaded.t.profile;
 
 	return (
 		<li className="forum-reply">
@@ -21,9 +51,7 @@ function ForumThreadReply({ reply, uni }: ForumThreadReplyProps) {
 				<span className="font-sans text-sm leading-5 font-bold text-muted">
 					<ForumAuthor uni={uni} item={reply} />
 				</span>
-				<p className="font-sans text-base text-text">
-					{reply.content[defaultLocale]}
-				</p>
+				<p className="font-sans text-base text-text">{reply.content[locale]}</p>
 
 				{hasNested && (
 					<button

@@ -3,40 +3,40 @@ import {
 	HeadContent,
 	Outlet,
 	Scripts,
+	useParams,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import NotFound from "../components/NotFound";
+import NotFound from "../components/NotFound.tsx";
 import "../styles/global.css";
-import { CookiePreferences } from "../components/cookies/CookiePreferences";
-import { DemoSessionProvider } from "../lib/demoSession";
-import { defaultLocale, getTranslations } from "../lib/i18n.ts";
+import { DemoSessionProvider } from "../lib/demoSession.tsx";
+import { defaultLocale, getTranslations } from "../lib/locale.ts";
 
 export const Route = createRootRoute({
 	component: Root,
 	shellComponent: RootDocument,
 	notFoundComponent: NotFound,
+	loader: async ({ location }) => {
+		const locale =
+			location.pathname.split("/")[1] === "en" ? "en" : defaultLocale;
+		return { locale, t: await getTranslations(locale, ["common"]) };
+	},
 	head: () => ({
-		meta: [
-			{
-				title: `${getTranslations(defaultLocale).about.title} · KudaDalje.info`,
-			},
-		],
+		meta: [{ title: "KudaDalje.info" }],
 	}),
 });
 
 function Root() {
 	return (
-		<CookiePreferences>
-			<DemoSessionProvider>
-				<Outlet />
-			</DemoSessionProvider>
-		</CookiePreferences>
+		<DemoSessionProvider>
+			<Outlet />
+		</DemoSessionProvider>
 	);
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
+	const { locale } = useParams({ strict: false });
 	return (
-		<html lang="en">
+		<html lang={locale === "en" ? "en" : "bs"}>
 			<head>
 				<HeadContent />
 				<meta charSet="UTF-8" />
