@@ -4,9 +4,9 @@ import {
 	universitiesData,
 } from "../data/universities";
 import type { DemoAccount } from "./demoAccounts";
-import { defaultLocale } from "./locale.ts";
+import { defaultLocale, type Locale } from "./locale.ts";
 
-export function resolveBookmark(key: string) {
+export function resolveBookmark(key: string, locale: Locale = defaultLocale) {
 	const [uni, facultyId, programId] = key.split("/");
 	if (!uni) return;
 	const university = getUniversityBySlug(uni);
@@ -20,11 +20,10 @@ export function resolveBookmark(key: string) {
 		uni,
 		faculty: facultyId,
 		program: programId,
-		name: (program?.name ?? faculty?.name ?? university.fullName)[
-			defaultLocale
-		],
-		university: university.name[defaultLocale],
-		location: university.location[defaultLocale],
+		programSlug: program?.slug,
+		name: (program?.name ?? faculty?.name ?? university.fullName)[locale],
+		university: university.name[locale],
+		location: university.location[locale],
 		type: university.type,
 	} as const;
 }

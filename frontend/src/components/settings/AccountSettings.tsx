@@ -67,7 +67,7 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 			timeZone,
 			notifications,
 			latest,
-			bookmarks: bookmarks.map(resolveBookmark),
+			bookmarks: bookmarks.map((key) => resolveBookmark(key, locale)),
 			...getActivity(profile.username, accounts),
 		};
 		const url = URL.createObjectURL(

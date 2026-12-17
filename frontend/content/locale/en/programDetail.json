@@ -1,0 +1,31 @@
+{
+	"back": "Back to programs",
+	"fields": {
+		"general": "Study program",
+		"technical": "Technical sciences",
+		"social": "Social sciences",
+		"arts": "Arts",
+		"humanities": "Humanities",
+		"education": "Education",
+		"health": "Medical and health sciences"
+	},
+	"bookmark": {
+		"add": "Save program",
+		"saved": "Program saved",
+		"remove": "Remove program from bookmarks"
+	},
+	"study": "Study and admission",
+	"facts": {
+		"tuition": "Annual tuition",
+		"duration": "Study duration",
+		"language": "Teaching language",
+		"entranceExam": "Entrance exam"
+	},
+	"unavailable": "Not yet available",
+	"prosAndCons": "Advantages and disadvantages",
+	"pros": "Advantages",
+	"cons": "Disadvantages",
+	"pending": "We’re waiting for verified information about this program.",
+	"insight": "What nobody tells you!",
+	"source": "Source"
+}

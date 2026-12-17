@@ -37,7 +37,6 @@
 	"header": {
 		"primaryNavLabel": "Primary",
 		"universities": "Universities",
-		"programs": "Programs",
 		"compare": "Compare",
 		"quiz": "Match quiz",
 		"login": "Log in",
@@ -55,10 +54,6 @@
 			{
 				"label": "Universities",
 				"href": "/universities"
-			},
-			{
-				"label": "Programs",
-				"href": "/programs"
 			},
 			{
 				"label": "Compare",

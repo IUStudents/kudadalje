@@ -5,9 +5,9 @@
 | Public route | Existing route file | Current behavior |
 | --- | --- | --- |
 | `/universities` | [University index](../src/routes/%7B-$locale%7D/universities/index.tsx) | Lists the four Penpot universities with type filters and mobile card expansion. |
-| `/universities/$uni` | [University detail](../src/routes/%7B-$locale%7D/universities/$uni.tsx) | Reads the `uni` parameter and renders `Hello {uni}!`. |
+| `/universities/$uni` | [University detail](../src/routes/%7B-$locale%7D/universities/$uni.tsx) | Resolves the university, selected faculty, program cards and forum. |
 
-Build the directory and detail in these two routes. Follow the [homepage](../src/routes/%7B-$locale%7D/index.tsx) for composing the shared header, main content and footer. [BaseLayout](../src/layouts/BaseLayout.tsx) renders its children. The Fastify catalog API, PostgreSQL university records and university forums are planned dependencies.
+The directory and university detail use separate routes. Follow the [homepage](../src/routes/%7B-$locale%7D/index.tsx) for composing the shared header, main content and footer. [BaseLayout](../src/layouts/BaseLayout.tsx) renders its children. The Fastify catalog API, PostgreSQL university records and university forums are planned dependencies.
 
 ## Penpot references
 
@@ -24,6 +24,15 @@ The detail masters are linked to UNSA, IUS, SSST and IBU instances. For future P
 1. At `/universities`, render a card for each university with its campus image, institution type, location and accreditation. Keep the public/private filter and mobile card expansion from the [overview design](#penpot-references).
 2. Link each card to `/universities/$uni` with `params={{ uni: university.slug }}`. Read `uni` from the URL so a click, direct visit and refresh resolve the same university. Use its record for the heading, campus facts, faculties, programs and forum context. Show the university-not-found state for an unknown slug. When the catalog API is available, load the directory from it and include `uni` in the detail query key.
 3. On detail, keep the order shown in Penpot. Start with the back link and university name, then campus photo and facts, faculty tabs and programs, and finally that university’s forum. The guest forum action leads to sign-in. Use the designed placeholders where photos, addresses, accreditation sources or forum data are pending.
+
+## Program details
+
+The [program route](../src/routes/%7B-$locale%7D/programs/$uni.$faculty.$program.tsx) uses the university slug, faculty ID and program slug together. The [resolver](../src/data/programs.ts) checks the hierarchy before returning the selected offering. The same slug may exist at several universities. A mismatched path returns 404.
+
+- Open a program from a university card or saved bookmark. For example, `/en/programs/ius/fba/ekonomija` returns to `/en/universities/ius?faculty=fba#program-ekonomija`. The loader supplies translations before the router scrolls to the card. Keyboard focus resumes on its link.
+- Each program can override the faculty's academic field. Add verified localized values under `FacultyProgram.details.bs` and `.en`. Missing facts and lists use the corresponding `programDetail.json` placeholders. Only populate `verifiedInsight` with a verified observation, source name and link.
+- The [program view](../src/components/programs/ProgramDetail.tsx) stacks facts and cards below 1024px. Check light and dark themes at 360, 390, 768, 1024 and 1440px, including long names.
+- From `frontend/`, run `node --test tests/*.test.mjs` for catalog and bookmark coverage. After `npm run build`, run `node --test tests/programs.ssr.mjs` for concurrent SSR and legacy redirects.
 
 ## Faculty tabs and program grid
 

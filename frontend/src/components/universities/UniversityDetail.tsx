@@ -1,14 +1,11 @@
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { programLink } from "../../data/navigation";
 import { getUniversityBySlug } from "../../data/universities";
 import BaseLayout from "../../layouts/BaseLayout";
 import { discussions } from "../../lib/activity";
 import { useDemoSession } from "../../lib/demoSession";
-import {
-	getTranslations,
-	type Locale,
-	type Translations,
-} from "../../lib/locale.ts";
+import type { Locale, Translations } from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
@@ -19,37 +16,19 @@ import BookmarkButton from "./BookmarkButton";
 import ForumAuthor from "./ForumAuthor";
 import ForumThreadReply from "./ForumThreadReply";
 
-const localeRoute = getRouteApi("/{-$locale}");
-
 type UniversityDetailProps = {
 	uni: string;
 	facultyId?: string;
+	locale: Locale;
+	t: Translations<"profile" | "universityDetail">;
 };
 
 export default function UniversityDetail({
 	uni: slug,
 	facultyId,
+	locale,
+	t: { profile, universityDetail: detailCopy },
 }: UniversityDetailProps) {
-	const { locale } = localeRoute.useRouteContext();
-	const [loaded, setLoaded] = useState<{
-		locale: Locale;
-		t: Translations<"profile" | "universityDetail">;
-	} | null>(null);
-	useEffect(() => {
-		let active = true;
-		void getTranslations(locale, ["profile", "universityDetail"])
-			.then((t) => {
-				if (active) setLoaded({ locale, t });
-			})
-			.catch((error: unknown) => {
-				if (active)
-					console.error("Failed to load university detail translations", error);
-			});
-		return () => {
-			active = false;
-		};
-	}, [locale]);
-
 	const university = getUniversityBySlug(slug);
 	const { accounts, viewer, ready } = useDemoSession();
 	const threads = discussions(accounts).filter((t) => t.uni === slug);
@@ -64,8 +43,17 @@ export default function UniversityDetail({
 		});
 	}
 	const heading = useRouteHeadingFocus();
-	if (loaded?.locale !== locale) return null;
-	const { profile, universityDetail: detailCopy } = loaded.t;
+	const hash = useLocation({ select: (location) => location.hash });
+	const programAnchor = hash.startsWith("program-") ? hash : undefined;
+	useEffect(() => {
+		if (programAnchor) {
+			// The router handles scrolling. Resume keyboard navigation on the same card.
+			document
+				.getElementById(programAnchor)
+				?.querySelector("a")
+				?.focus({ preventScroll: true });
+		}
+	}, [programAnchor]);
 
 	if (!university) {
 		return (
@@ -148,13 +136,13 @@ export default function UniversityDetail({
 					{/* University Name */}
 					<div className="flex items-center justify-between gap-3">
 						<h1
-							ref={heading}
+							ref={programAnchor ? undefined : heading}
 							tabIndex={-1}
 							className="mt-4 font-display text-[32px] font-semibold leading-[38px] text-text lg:text-[48px] lg:leading-[56px]"
 						>
 							{uniFullName}
 						</h1>
-						<BookmarkButton id={slug} name={uniFullName} />
+						<BookmarkButton labels={profile} id={slug} name={uniFullName} />
 					</div>
 
 					{/* Campus photo & facts layout */}
@@ -299,6 +287,7 @@ export default function UniversityDetail({
 								{activeFaculty.name[locale] || activeFaculty.name.en}
 							</h3>
 							<BookmarkButton
+								labels={profile}
 								id={`${slug}/${activeFaculty.id}`}
 								name={activeFaculty.name[locale]}
 							/>
@@ -315,19 +304,21 @@ export default function UniversityDetail({
 									<div
 										key={program.id}
 										id={`program-${program.id}`}
-										className="flex min-h-[76px] scroll-mt-28 flex-col items-start justify-between gap-1 rounded-campus border-[1.5px] border-sage bg-surface p-3 text-text sm:flex-row sm:items-center"
+										className="relative flex min-h-[76px] scroll-mt-28 flex-col items-start justify-between gap-1 rounded-campus border-[1.5px] border-sage bg-surface p-3 text-text sm:flex-row sm:items-center"
 									>
 										<Link
-											to="/{-$locale}/programs/$program"
-											params={{
-												locale: locale === "en" ? "en" : undefined,
-												program: program.slug,
-											}}
-											className="flex min-h-11 min-w-0 items-center text-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 lg:text-base"
+											{...programLink(
+												locale,
+												slug,
+												activeFaculty.id,
+												program.slug,
+											)}
+											className="flex min-h-11 min-w-0 items-center text-sm font-medium wrap-anywhere after:absolute after:inset-0 after:rounded-campus hover:underline focus-visible:outline-none focus-visible:after:outline-2 lg:text-base"
 										>
 											{programName}
 										</Link>
 										<BookmarkButton
+											labels={profile}
 											id={`${slug}/${activeFaculty.id}/${program.id}`}
 											name={programName}
 										/>
