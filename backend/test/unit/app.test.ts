@@ -66,7 +66,7 @@ describe("deployment bootstrap", () => {
 		app = await buildApp(env);
 		for (const [method, url] of [["POST", "/api/auth/login"]] as const)
 			expect(app.hasRoute({ method, url })).toBe(true);
-		const response = await app.inject("/auth/me");
+		const response = await app.inject("/api/auth/me");
 		expect(response.statusCode).toBe(401);
 	});
 
