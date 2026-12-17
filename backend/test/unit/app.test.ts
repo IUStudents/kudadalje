@@ -72,7 +72,7 @@ describe("deployment bootstrap", () => {
 			["GET", "/api/universities/:slug/questions"],
 		] as const)
 			expect(app.hasRoute({ method, url })).toBe(true);
-		const response = await app.inject("/api/auth/me");
+		const response = await app.inject("/auth/me");
 		expect(response.statusCode).toBe(401);
 	});
 

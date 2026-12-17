@@ -17,7 +17,7 @@ export const swaggerPlugin = fp(async (app) => {
 				version: "0.1.0",
 				description: "Fastify API for the KudaDalje.info university catalog.",
 			},
-			servers: [{ url: "/api/v1" }],
+			servers: [{ url: "/api" }],
 		},
 	});
 });
