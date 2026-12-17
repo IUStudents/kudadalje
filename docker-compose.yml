@@ -28,6 +28,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       TZ: UTC
       PGTZ: UTC
+    ports:
+      # Host-only access for local Prisma commands; never bind PostgreSQL to a public interface.
+      - "127.0.0.1:${POSTGRES_LOCAL_PORT:-5432}:5432"
     volumes:
       # PostgreSQL 18 stores PGDATA under the versioned directory in this mount.
       - pgdata:/var/lib/postgresql
@@ -143,6 +146,8 @@ services:
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
+      # Host-side port can differ by environment (e.g. staging 7001, prod 3001);
+      # the container listens on 3000 in every environment.
       - "127.0.0.1:${BACKEND_LOCAL_PORT:-3001}:3000"
     depends_on:
       postgres:
