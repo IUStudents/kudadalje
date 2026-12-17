@@ -1,9 +1,7 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim AS base
+FROM node:24-alpine AS base
 WORKDIR /app
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates openssl \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache ca-certificates openssl
 
 FROM base AS build
 COPY package.json package-lock.json prisma.config.ts ./
@@ -12,7 +10,10 @@ COPY prisma ./prisma
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npm ci --no-audit --no-fund
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
-RUN npm run typecheck && npm run build
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npx prisma generate \
+    && npm run typecheck && npm run build
+# optional guard: fail the build if the bug comes back
+RUN ! grep -rq "enums.ts" dist/generated/prisma
 
 # The migration tool keeps the pinned Prisma CLI, not a runtime npx download.
 FROM build AS migration
@@ -21,7 +22,7 @@ USER node
 CMD ["npm", "run", "db:migrate"]
 
 FROM build AS production-dependencies
-RUN npm prune --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund
+RUN npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM base AS runtime
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000

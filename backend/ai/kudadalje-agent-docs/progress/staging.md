@@ -1,0 +1,5 @@
+2026-12-17 21:58 CET | Codex | Read backend area instructions, blueprint, docker-compose.yml, and backend/Dockerfile; checked current branch | Tracker did not exist; confirmed branch staging
+2026-12-17 21:59 CET | Codex | Updated docker-compose.yml | PostgreSQL published only on host loopback at configurable port (default 5432); documented backend host/container port mapping
+2026-12-17 21:59 CET | Codex | Fixed backend/Dockerfile base-image package installation | Replaced Debian apt-get commands with Alpine apk for node:24-alpine; no build run per backend area instruction
+2026-12-17 21:59 CET | Codex | Reviewed targeted git diff for docker-compose.yml and backend/Dockerfile | Confirmed Redis has no published port; PostgreSQL binds loopback; Dockerfile runtime remains port 3000 with Compose host-port mapping
+2026-12-17 22:06 CET | Codex | Checked backend/prisma.config.ts for host-run migration environment loading | Confirmed it loads dotenv/config and reads DATABASE_URL; use a backend-local .env for localhost URL, separate from root Compose .env
