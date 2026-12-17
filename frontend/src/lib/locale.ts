@@ -5,6 +5,7 @@ import type common from "../../content/locale/en/common.json";
 import type contact from "../../content/locale/en/contact.json";
 import type home from "../../content/locale/en/home.json";
 import type profile from "../../content/locale/en/profile.json";
+import type programDetail from "../../content/locale/en/programDetail.json";
 import type quiz from "../../content/locale/en/quiz.json";
 import type settings from "../../content/locale/en/settings.json";
 import type survey from "../../content/locale/en/survey.json";
@@ -23,6 +24,7 @@ type Namespaces = {
 	contact: typeof contact;
 	home: typeof home;
 	profile: typeof profile;
+	programDetail: typeof programDetail;
 	quiz: typeof quiz;
 	settings: typeof settings;
 	survey: typeof survey;

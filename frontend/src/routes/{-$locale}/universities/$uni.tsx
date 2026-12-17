@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import UniversityDetail from "../../../components/universities/UniversityDetail.tsx";
 import { getUniversityBySlug } from "../../../data/universities.ts";
+import { getTranslations } from "../../../lib/locale";
 
 export const Route = createFileRoute("/{-$locale}/universities/$uni")({
 	component: RouteComponent,
-	loader: ({ context }) => ({ locale: context.locale }),
+	loader: async ({ context: { locale } }) => ({
+		locale,
+		t: await getTranslations(locale, ["profile", "universityDetail"]),
+	}),
 	validateSearch: (search: Record<string, unknown>): { faculty?: string } =>
 		typeof search.faculty === "string" ? { faculty: search.faculty } : {},
 	head: ({ params, loaderData }) => {
@@ -28,5 +32,8 @@ export const Route = createFileRoute("/{-$locale}/universities/$uni")({
 function RouteComponent() {
 	const { uni } = Route.useParams();
 	const { faculty } = Route.useSearch();
-	return <UniversityDetail uni={uni} facultyId={faculty} />;
+	const { locale, t } = Route.useLoaderData();
+	return (
+		<UniversityDetail uni={uni} facultyId={faculty} locale={locale} t={t} />
+	);
 }

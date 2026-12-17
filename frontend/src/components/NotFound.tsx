@@ -1,44 +1,16 @@
-import { Link, useParams } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import BaseLayout from "../layouts/BaseLayout";
-import {
-	getTranslations,
-	type Locale,
-	type Translations,
-} from "../lib/locale.ts";
 import useRouteHeadingFocus from "../lib/useRouteHeadingFocus";
 import Footer from "./footer/Footer";
 import Header from "./header/Header";
 import Container from "./ui/Container";
 
-const fallbackCopy = {
-	heading: "Page not found",
-	body: "The page you are looking for doesn't exist or has been moved.",
-	backLink: "Back to home",
-};
-
-type NotFoundCopy = Translations<"common">["common"]["notFound"];
+const rootRoute = getRouteApi("__root__");
 
 export default function NotFound() {
-	const { locale: localeParam } = useParams({ strict: false });
-	const locale: Locale = localeParam === "en" ? "en" : "bs";
-	const [copy, setCopy] = useState<NotFoundCopy>(fallbackCopy);
+	const { locale, t } = rootRoute.useLoaderData();
+	const copy = t.common.notFound;
 	const heading = useRouteHeadingFocus();
-
-	useEffect(() => {
-		let active = true;
-		void getTranslations(locale, ["common"])
-			.then((t) => {
-				if (active) setCopy(t.common.notFound);
-			})
-			.catch((error: unknown) => {
-				if (active)
-					console.error("Failed to load not-found translations", error);
-			});
-		return () => {
-			active = false;
-		};
-	}, [locale]);
 
 	return (
 		<BaseLayout>

@@ -4,26 +4,21 @@ import { createRouter } from "@tanstack/react-router";
 import { captureInitialIndex } from "./lib/navigationHistory";
 import { routeTree } from "./routeTree.gen";
 
-const queryClient = new QueryClient();
-
-export const router = createRouter({
-	routeTree,
-	context: { queryClient },
-	defaultPreload: "intent",
-	scrollRestoration: true,
-});
-
-// Capture the load-time history index before any code-split route chunk is
-// evaluated. Client only: `window.history` does not exist during SSR, and
-// `router.state` cannot be read at module scope (stores not built yet).
+// Record the initial client history index before loading any route chunks.
 captureInitialIndex();
+
+// Each SSR request needs its own route matches, locale and query cache.
+export function getRouter() {
+	return createRouter({
+		routeTree,
+		context: { queryClient: new QueryClient() },
+		defaultPreload: "intent",
+		scrollRestoration: true,
+	});
+}
 
 declare module "@tanstack/react-router" {
 	interface Register {
-		router: typeof router;
+		router: ReturnType<typeof getRouter>;
 	}
-}
-
-export function getRouter() {
-	return router;
 }

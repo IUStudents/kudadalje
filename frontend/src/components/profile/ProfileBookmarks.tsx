@@ -1,6 +1,6 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { localizeHref } from "../../data/navigation";
+import { localizeHref, programLink } from "../../data/navigation";
 import { resolveBookmark } from "../../lib/activity";
 import { useDemoSession } from "../../lib/demoSession";
 import {
@@ -42,7 +42,7 @@ export default function ProfileBookmarks() {
 	const { profile: t, universityDetail } = loaded.t;
 	const items =
 		account?.bookmarks
-			.map(resolveBookmark)
+			.map((key) => resolveBookmark(key, locale))
 			.filter((item) => item !== undefined) ?? [];
 	return (
 		<>
@@ -55,7 +55,7 @@ export default function ProfileBookmarks() {
 							name,
 							uni,
 							faculty,
-							program,
+							programSlug,
 							university,
 							type,
 							location,
@@ -80,19 +80,17 @@ export default function ProfileBookmarks() {
 									</button>
 								</div>
 								<Link
-									to="/{-$locale}/universities/$uni"
-									params={{
-										locale: locale === "en" ? "en" : undefined,
-										uni,
-									}}
-									search={{ faculty }}
-									hash={
-										program
-											? `program-${program}`
-											: faculty
-												? "faculty"
-												: undefined
-									}
+									{...(faculty && programSlug
+										? programLink(locale, uni, faculty, programSlug)
+										: {
+												to: "/{-$locale}/universities/$uni" as const,
+												params: {
+													locale: locale === "en" ? "en" : undefined,
+													uni,
+												},
+												search: { faculty },
+												hash: faculty ? "faculty" : undefined,
+											})}
 									className="flex min-h-11 flex-col justify-center hover:underline focus-visible:outline-2"
 								>
 									<h2 className="font-display text-[25px] font-semibold leading-tight">

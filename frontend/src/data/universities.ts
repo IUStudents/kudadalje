@@ -1,11 +1,29 @@
+import type { Locale, Translations } from "../lib/locale";
 import type { PublicProfile } from "./profiles";
+
+export type ProgramDetails = {
+	tuition?: string;
+	duration?: string;
+	language?: string;
+	entranceExam?: string;
+	pros?: string[];
+	cons?: string[];
+	verifiedInsight?: { text: string; source: string; url: string };
+};
+
+type AcademicField =
+	keyof Translations<"programDetail">["programDetail"]["fields"];
+
 export type FacultyProgram = {
+	field?: AcademicField;
+	details?: Partial<Record<Locale, ProgramDetails>>;
 	id: string;
 	slug: string;
 	name: { en: string; bs: string };
 };
 
 export type Faculty = {
+	field?: AcademicField;
 	id: string;
 	name: { en: string; bs: string };
 	tabLabel: { en: string; bs: string };
@@ -63,6 +81,7 @@ export const universitiesData: University[] = [
 		faculties: [
 			{
 				id: "etf",
+				field: "technical",
 				tabLabel: { en: "ETF", bs: "ETF" },
 				name: {
 					en: "Faculty of Electrical Engineering",
@@ -104,6 +123,7 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "alu",
+				field: "arts",
 				tabLabel: { en: "ALU", bs: "ALU" },
 				name: {
 					en: "Academy of Fine Arts",
@@ -152,6 +172,7 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "efsa",
+				field: "social",
 				tabLabel: { en: "EFSA", bs: "EFSA" },
 				name: {
 					en: "School of Economics and Business",
@@ -193,7 +214,8 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "pravo",
-				tabLabel: { en: "Pravo", bs: "Pravo" },
+				field: "social",
+				tabLabel: { en: "Law", bs: "Pravo" },
 				name: {
 					en: "Faculty of Law",
 					bs: "Pravni fakultet",
@@ -309,6 +331,7 @@ export const universitiesData: University[] = [
 		faculties: [
 			{
 				id: "fens",
+				field: "technical",
 				tabLabel: { en: "FENS", bs: "FENS" },
 				name: {
 					en: "Faculty of Engineering and Natural Sciences",
@@ -369,6 +392,7 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "fass",
+				field: "social",
 				tabLabel: { en: "FASS", bs: "FASS" },
 				name: {
 					en: "Faculty of Arts and Social Sciences",
@@ -377,6 +401,7 @@ export const universitiesData: University[] = [
 				programs: [
 					{
 						id: "kulturoloske-studije",
+						field: "humanities",
 						slug: "kulturoloske-studije",
 						name: { en: "Cultural Studies", bs: "Kulturološke studije" },
 					},
@@ -390,6 +415,7 @@ export const universitiesData: University[] = [
 					},
 					{
 						id: "engleski-jezik-i-knjizevnost",
+						field: "humanities",
 						slug: "engleski-jezik-i-knjizevnost",
 						name: {
 							en: "English Language and Literature",
@@ -403,6 +429,7 @@ export const universitiesData: University[] = [
 					},
 					{
 						id: "vizualne-umjetnosti-i-dizajn-vizualnih-komunikacija-vacd",
+						field: "arts",
 						slug: "vizualne-umjetnosti-i-dizajn-vizualnih-komunikacija-vacd",
 						name: {
 							en: "Visual Arts and Visual Communication Design (VACD)",
@@ -413,6 +440,7 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "law",
+				field: "social",
 				tabLabel: { en: "LAW", bs: "LAW" },
 				name: {
 					en: "Faculty of Law",
@@ -428,6 +456,7 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "fba",
+				field: "social",
 				tabLabel: { en: "FBA", bs: "FBA" },
 				name: {
 					en: "Faculty of Business and Administration",
@@ -464,6 +493,7 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "fedu",
+				field: "education",
 				tabLabel: { en: "FEDU", bs: "FEDU" },
 				name: {
 					en: "Faculty of Education",
@@ -490,6 +520,7 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "fms",
+				field: "health",
 				tabLabel: { en: "FMS", bs: "FMS" },
 				name: {
 					en: "Faculty of Health Sciences",
@@ -597,7 +628,8 @@ export const universitiesData: University[] = [
 		faculties: [
 			{
 				id: "medicina",
-				tabLabel: { en: "Medicina", bs: "Medicina" },
+				field: "health",
+				tabLabel: { en: "Medicine", bs: "Medicina" },
 				name: {
 					en: "Sarajevo Medical School",
 					bs: "Sarajevo Medical School",
@@ -632,7 +664,8 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "racunarstvo",
-				tabLabel: { en: "Računarstvo", bs: "Računarstvo" },
+				field: "technical",
+				tabLabel: { en: "Computer Science", bs: "Računarstvo" },
 				name: {
 					en: "Faculty of Computer Science",
 					bs: "Fakultet računarskih nauka",
@@ -655,7 +688,8 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "ekonomija",
-				tabLabel: { en: "Ekonomija", bs: "Ekonomija" },
+				field: "social",
+				tabLabel: { en: "Economics", bs: "Ekonomija" },
 				name: {
 					en: "Economics and Management",
 					bs: "Ekonomski fakultet",
@@ -670,7 +704,8 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "politologija",
-				tabLabel: { en: "Politologija", bs: "Politologija" },
+				field: "social",
+				tabLabel: { en: "Political Science", bs: "Politologija" },
 				name: {
 					en: "Political Science and International Relations",
 					bs: "Političke nauke i međunarodni odnosi",
@@ -708,7 +743,8 @@ export const universitiesData: University[] = [
 		faculties: [
 			{
 				id: "inzenjerstvo",
-				tabLabel: { en: "Inženjerstvo", bs: "Inženjerstvo" },
+				field: "technical",
+				tabLabel: { en: "Engineering", bs: "Inženjerstvo" },
 				name: {
 					en: "Faculty of Engineering, Natural and Medical Sciences",
 					bs: "Fakultet inženjerstva, prirodnih i medicinskih nauka",
@@ -716,6 +752,7 @@ export const universitiesData: University[] = [
 				programs: [
 					{
 						id: "stomatologija",
+						field: "health",
 						slug: "stomatologija",
 						name: { en: "Dentistry", bs: "Stomatologija" },
 					},
@@ -757,7 +794,8 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "ekonomija",
-				tabLabel: { en: "Ekonomija", bs: "Ekonomija" },
+				field: "social",
+				tabLabel: { en: "Economics", bs: "Ekonomija" },
 				name: {
 					en: "Faculty of Economics and Social Sciences",
 					bs: "Fakultet ekonomskih i društvenih nauka",
@@ -788,7 +826,8 @@ export const universitiesData: University[] = [
 			},
 			{
 				id: "humanistika",
-				tabLabel: { en: "Humanistika", bs: "Humanistika" },
+				field: "arts",
+				tabLabel: { en: "Humanities", bs: "Humanistika" },
 				name: {
 					en: "Faculty of Education and Humanities",
 					bs: "Fakultet za edukaciju i humanističke nauke",
@@ -804,6 +843,7 @@ export const universitiesData: University[] = [
 					},
 					{
 						id: "digitalne-komunikacije-i-odnosi-s-javnoscu",
+						field: "social",
 						slug: "digitalne-komunikacije-i-odnosi-s-javnoscu",
 						name: {
 							en: "Digital Communications and Public Relations",

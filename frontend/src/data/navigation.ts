@@ -9,7 +9,6 @@ export type NavLink = {
 
 const NAV_HREFS = {
 	universities: "/universities",
-	programs: "/programs",
 	compare: "/compare",
 	quiz: "/quiz",
 } as const;
@@ -31,11 +30,24 @@ export function getPrimaryNav(locale: Locale, t: NavLabels): NavLink[] {
 			label: t.universities,
 			href: localizeHref(NAV_HREFS.universities, locale),
 		},
-		{
-			label: t.programs,
-			href: localizeHref(NAV_HREFS.programs, locale),
-		},
 		{ label: t.compare, href: localizeHref(NAV_HREFS.compare, locale) },
 		{ label: t.quiz, href: localizeHref(NAV_HREFS.quiz, locale) },
 	];
+}
+
+export function programLink(
+	locale: Locale,
+	uni: string,
+	faculty: string,
+	program: string,
+) {
+	return {
+		to: "/{-$locale}/programs/$uni/$faculty/$program",
+		params: {
+			locale: locale === "en" ? "en" : undefined,
+			uni,
+			faculty,
+			program,
+		},
+	} as const;
 }

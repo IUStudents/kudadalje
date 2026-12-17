@@ -32,6 +32,10 @@ const POPULAR_PROGRAM_ORDER: PopularProgramEntry[] = [
 	{ slug: "psychology", iconId: "psychology" },
 ];
 
+export function isPopularProgramCategory(slug: string) {
+	return POPULAR_PROGRAM_ORDER.some((entry) => entry.slug === slug);
+}
+
 export function getPopularPrograms(
 	locale: Locale,
 	translations: PopularTranslations,
