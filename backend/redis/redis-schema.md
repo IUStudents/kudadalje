@@ -62,7 +62,7 @@ Call "logout everywhere" after a password reset or password change.
 ## Deploying via Docker
 
 The repository-root Compose is canonical for the full stack (see
-`../../backend-docker-deployment.md`). PostgreSQL and Redis are not published to
+`../ai/kudadalje-agent-docs/backend-docker-deployment.md`). PostgreSQL and Redis are not published to
 the host by that stack; backend containers use the `postgres` and `redis` DNS names.
 
 From the repository root, after copying and configuring `.env.example`:
