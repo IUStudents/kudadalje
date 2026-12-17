@@ -1,4 +1,5 @@
-import type { Translations } from "../../lib/i18n.ts";
+import type { Ref } from "react";
+import type { Translations } from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format.ts";
 import { rankTypes } from "../../lib/quiz/scoring.ts";
 import type { Profile, ProgramMatch, Scores } from "../../lib/quiz/types.ts";
@@ -6,23 +7,25 @@ import {
 	primaryButtonClassInverse,
 	secondaryButtonClassInverse,
 } from "./quizStyles.ts";
+import ShareResults from "./ShareResults";
 
 type QuizResultsProps = {
-	t: Translations["quiz"];
+	profileHeadingRef: Ref<HTMLHeadingElement>;
+	t: Translations<"quiz">["quiz"];
 	scores: Scores;
 	profile: Profile;
 	matches: readonly ProgramMatch[];
 	onRetake: () => void;
 };
 
-function programName(t: Translations["quiz"], slug: string): string {
+function programName(t: Translations<"quiz">["quiz"], slug: string): string {
 	return slug in t.programs
 		? t.programs[slug as keyof typeof t.programs]
 		: slug;
 }
 
 function reasonFor(
-	t: Translations["quiz"],
+	t: Translations<"quiz">["quiz"],
 	match: ProgramMatch,
 	scores: Scores,
 ) {
@@ -45,6 +48,7 @@ function reasonFor(
 }
 
 export default function QuizResults({
+	profileHeadingRef,
 	t,
 	scores,
 	profile,
@@ -61,6 +65,8 @@ export default function QuizResults({
 			>
 				<h2
 					id="quiz-profile-heading"
+					ref={profileHeadingRef}
+					tabIndex={-1}
 					className="font-sans text-xs font-bold uppercase tracking-wide text-muted/80"
 				>
 					{t.results.profile}
@@ -158,7 +164,7 @@ export default function QuizResults({
 			</section>
 
 			<div className="flex flex-col gap-4">
-				<div className="flex w-full flex-row gap-4">
+				<div className="flex w-full flex-row flex-wrap gap-4">
 					<button
 						type="button"
 						className={`${secondaryButtonClassInverse} flex-1 py-3`}
@@ -166,13 +172,19 @@ export default function QuizResults({
 					>
 						{t.results.retake}
 					</button>
-					<button
-						type="button"
+					<ShareResults
 						className={`${primaryButtonClassInverse} flex-1 py-3`}
-						onClick={onRetake}
-					>
-						{t.results.share}
-					</button>
+						label={t.results.share}
+						text={[
+							profile.top.map((type) => t.types[type].name).join(" + "),
+							...matches.map(
+								(m) =>
+									programName(t, m.program.slug) +
+									" · " +
+									formatMessage(t.results.match, { percent: m.percent }),
+							),
+						].join("\n")}
+					/>
 				</div>
 				<p className="font-sans text-xs text-muted">{t.results.attribution}</p>
 			</div>

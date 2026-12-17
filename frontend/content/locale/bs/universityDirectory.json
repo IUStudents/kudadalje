@@ -1,0 +1,15 @@
+{
+	"intro": "Istražite kampuse, akreditaciju i mogućnosti studiranja.",
+	"filter": "Vrsta univerziteta",
+	"all": "Svi univerziteti",
+	"public": "Javni",
+	"private": "Privatni",
+	"photo": "Fotografija kampusa",
+	"location": "Lokacija kampusa",
+	"locationValue": "[Grad, kampus]",
+	"accreditation": "Akreditacija",
+	"accreditationValue": "[Status akreditacije]",
+	"more": "Prikaži više",
+	"less": "Prikaži manje",
+	"open": "Posjetite {name}"
+}

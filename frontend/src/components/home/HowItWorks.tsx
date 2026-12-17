@@ -1,14 +1,16 @@
-import type { Locale } from "../../lib/i18n";
-import { getTranslations } from "../../lib/i18n";
+import { getRouteApi } from "@tanstack/react-router";
+import type { Locale } from "../../lib/locale.ts";
 import Section from "../ui/Section";
 import SectionHeading from "../ui/SectionHeading";
+
+const homeRoute = getRouteApi("/{-$locale}/");
 
 type HowItWorksProps = {
 	locale?: Locale;
 };
 
-export default function HowItWorks({ locale = "en" }: HowItWorksProps) {
-	const t = getTranslations(locale).home.howItWorks;
+export default function HowItWorks(_props: HowItWorksProps) {
+	const t = homeRoute.useLoaderData().t.home.howItWorks;
 
 	return (
 		<Section
@@ -27,7 +29,7 @@ export default function HowItWorks({ locale = "en" }: HowItWorksProps) {
 				{t.steps.map((step) => (
 					<li
 						key={step.number}
-						className="flex items-start gap-4 rounded-[8px_24px] border border-text bg-surface p-4"
+						className="flex items-start gap-4 rounded-campus border border-text bg-surface p-4"
 					>
 						<span
 							aria-hidden="true"

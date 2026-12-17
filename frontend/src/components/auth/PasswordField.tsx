@@ -75,7 +75,7 @@ export default function PasswordField({
 				{eye && (
 					<button
 						type="button"
-						className={`absolute inset-y-1 right-1 grid size-11 cursor-pointer place-items-center rounded-xl text-text ${focus}`}
+						className={`absolute top-1/2 right-1 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-xl text-text ${focus}`}
 						onClick={onToggleShow}
 						aria-label={show ? hideLabel : showLabel}
 						aria-controls={id}

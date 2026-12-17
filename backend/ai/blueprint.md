@@ -4,7 +4,7 @@ This checkout contains the backend area guide and blueprint. The Fastify service
 
 ## Planned catalog and services
 
-Serve catalog data for UNSA, IUS, SSST and IBU through Fastify under `/api/v1`, backed by PostgreSQL. University detail requests should resolve a university by its slug and return the corresponding faculties and programs. Each university owns its forum threads. Show the author’s display name and role on questions and replies, with one list of replies per thread.
+Serve catalog data for UNSA, IUS, SSST and IBU through Fastify, backed by PostgreSQL. University detail requests should resolve a university by its slug and return the corresponding faculties and programs. Each university owns its forum threads. Show the author’s display name and role on questions and replies, with one list of replies per thread.
 
 Support program comparison, saved quiz results and anonymous survey feedback. The planned Q&A service uses catalog entries to answer questions in the chosen language and link to relevant pages. Keep model credentials on the backend and chat history in the open session only.
 

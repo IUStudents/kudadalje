@@ -1,0 +1,539 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Base columns only. Generated columns, CHECKs, triggers and partial/GIN
+// indexes live in prisma/migrations/20261211_init/migration.sql-DONT-USE as raw SQL.
+// Enum-like columns stay String; the CHECK constraint is preserved in SQL.
+
+model Locale {
+  code      String  @id
+  name      String
+  isEnabled Boolean @default(true) @map("is_enabled")
+  sortOrder Int     @map("sort_order") @db.SmallInt
+
+  universityTranslations UniversityTranslation[]
+  facultyTranslations    FacultyTranslation[]
+  programTranslations    ProgramTranslation[]
+  occupationTranslations OccupationTranslation[]
+  users                  User[]
+
+  @@map("locales")
+}
+
+model University {
+  id           String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  code         String   @unique
+  slug         String   @unique
+  sector       String
+  status       String   @default("draft")
+  address      String
+  latitude     Float
+  longitude    Float
+  placeId      String?  @map("place_id")
+  logoUrl      String   @unique @map("logo_url")
+  backdropUrl  String   @unique @map("backdrop_url")
+  websiteUrl   String   @unique @map("website_url")
+  contactEmail String?  @map("contact_email")
+  contactPhone String?  @map("contact_phone")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+  deleted      Boolean  @default(false)
+
+  faculty                Faculty[]
+  universityTranslations UniversityTranslation[]
+  universityBookmarks    UniversityBookmark[]
+  questions              Question[]
+  auditLog               AuditLog[]
+  users                  User[]
+
+  @@map("universities")
+}
+
+model UniversityTranslation {
+  universityId String  @map("university_id") @db.Uuid
+  locale       String
+  name         String
+  about        String?
+  // Generated column, declared so Prisma knows the column exists.
+  nameSearch   String? @map("name_search") @db.Text
+
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  localeRow  Locale     @relation(fields: [locale], references: [code])
+
+  @@id([universityId, locale])
+  @@unique([locale, name])
+  @@map("university_translations")
+}
+
+model Faculty {
+  id           String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  universityId String   @map("university_id") @db.Uuid
+  slug         String
+  status       String   @default("draft")
+  latitude     Float
+  longitude    Float
+  placeId      String?  @map("place_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+  deleted      Boolean  @default(false)
+
+  university          University           @relation(fields: [universityId], references: [id], onDelete: Restrict)
+  facultyTranslations FacultyTranslation[]
+  programs            Program[]
+  facultyBookmarks    FacultyBookmark[]
+  users               User[]
+
+  @@unique([universityId, id])
+  @@unique([universityId, slug])
+  @@map("faculties")
+}
+
+model FacultyTranslation {
+  facultyId  String  @map("faculty_id") @db.Uuid
+  locale     String
+  name       String
+  nameSearch String? @map("name_search") @db.Text
+
+  faculty   Faculty @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  localeRow Locale  @relation(fields: [locale], references: [code])
+
+  @@id([facultyId, locale])
+  @@map("faculty_translations")
+}
+
+model Program {
+  id                String                   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  facultyId         String                   @map("faculty_id") @db.Uuid
+  slug              String
+  level             String
+  durationSemesters Int?                     @map("duration_semesters") @db.SmallInt
+  ects              Int?                     @db.SmallInt
+  hasEntranceExam   Boolean?                 @map("has_entrance_exam")
+  teachingLanguage  String                   @map("teaching_language")
+  status            String                   @default("draft")
+  createdAt         DateTime                 @default(now()) @map("created_at")
+  updatedAt         DateTime                 @default(now()) @updatedAt @map("updated_at")
+  deleted           Boolean                  @default(false)
+  // Generated columns: programs.content_tsv references translated text.
+  contentTsv        Unsupported("tsvector")? @map("content_tsv")
+
+  faculty             Faculty              @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  programTranslations ProgramTranslation[]
+  programOfferings    ProgramOffering[]
+  programBookmarks    ProgramBookmark[]
+  users               User[]
+
+  @@unique([facultyId, slug])
+  @@unique([facultyId, id])
+  @@map("programs")
+}
+
+model ProgramTranslation {
+  programId  String                   @map("program_id") @db.Uuid
+  locale     String
+  name       String
+  content    String
+  nameSearch String?                  @map("name_search") @db.Text
+  contentTsv Unsupported("tsvector")? @map("content_tsv")
+
+  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  localeRow Locale  @relation(fields: [locale], references: [code])
+
+  @@id([programId, locale])
+  @@map("program_translations")
+}
+
+model ProgramOffering {
+  id                       String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  programId                String   @map("program_id") @db.Uuid
+  academicYearStart        Int      @map("academic_year_start") @db.SmallInt
+  studyMode                String   @map("study_mode")
+  fundingType              String   @map("funding_type")
+  quota                    Int?
+  annualTuitionDomesticBam Decimal? @map("annual_tuition_domestic_bam") @db.Decimal(10, 2)
+  annualTuitionForeignBam  Decimal? @map("annual_tuition_foreign_bam") @db.Decimal(10, 2)
+  updatedBy                String?  @map("updated_by") @db.Uuid
+  updatedAt                DateTime @default(now()) @updatedAt @map("updated_at")
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user    User?   @relation("programOfferingsUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@unique([programId, academicYearStart, studyMode, fundingType])
+  @@map("program_offerings")
+}
+
+model User {
+  id                String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  username          String    @unique
+  locale            String    @default("bs")
+  email             String    @unique
+  emailVerified     Boolean   @default(false) @map("email_verified")
+  firstName         String    @map("first_name")
+  lastName          String    @map("last_name")
+  displayName       String    @map("display_name")
+  birthday          DateTime? @db.Date
+  avatarUrl         String?   @map("avatar_url")
+  bio               String?
+  universityId      String?   @map("university_id") @db.Uuid
+  facultyId         String?   @map("faculty_id") @db.Uuid
+  programId         String?   @map("program_id") @db.Uuid
+  graduationYear    Int?      @map("graduation_year") @db.SmallInt
+  role              String    @default("user")
+  roleVerified      Boolean   @default(false) @map("role_verified")
+  job               String?
+  employer          String?
+  namePrefix        String?   @map("name_prefix")
+  professionalTitle String?   @map("professional_title")
+  status            String    @default("pending")
+  isDeactivated     Boolean   @default(false) @map("is_deactivated")
+  deactivatedDate   DateTime? @map("deactivated_date")
+  lastLoginAt       DateTime? @map("last_login_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  localeRow               Locale               @relation(fields: [locale], references: [code])
+  university              University?          @relation(fields: [universityId], references: [id])
+  faculty                 Faculty?             @relation(fields: [facultyId], references: [id])
+  program                 Program?             @relation(fields: [programId], references: [id])
+  userDegrees             UserDegree[]
+  userCredentials         UserCredential?
+  universityBookmarks     UniversityBookmark[]
+  facultyBookmarks        FacultyBookmark[]
+  programBookmarks        ProgramBookmark[]
+  questions               Question[]
+  replies                 Reply[]
+  questionVotes           QuestionVote[]
+  replyVotes              ReplyVote[]
+  moderationActions       ModerationAction[]
+  postReports             PostReport[]         @relation("postReportsReporter")
+  resolvedReports         PostReport[]         @relation("postReportsResolvedBy")
+  auditLog                AuditLog[]
+  loginEvents             LoginEvent[]
+  quizResults             QuizResult[]
+  programOfferingsUpdated ProgramOffering[]    @relation("programOfferingsUpdatedBy")
+
+  @@index([facultyId], map: "users_faculty_idx")
+  @@index([programId], map: "users_program_idx")
+  @@map("users")
+}
+
+model UserDegree {
+  userId      String @map("user_id") @db.Uuid
+  degree      String
+  awardedYear Int?   @map("awarded_year") @db.SmallInt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, degree])
+  @@index([userId], map: "user_degrees_user_idx")
+  @@map("user_degrees")
+}
+
+model UserCredential {
+  userId       String @id @map("user_id") @db.Uuid
+  passwordHash String @map("password_hash")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_credentials")
+}
+
+model Occupation {
+  id       String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  slug     String  @unique
+  onetCode String? @unique @map("onet_code")
+  source   String
+  r        Int     @db.SmallInt
+  i        Int     @db.SmallInt
+  a        Int     @db.SmallInt
+  s        Int     @db.SmallInt
+  e        Int     @db.SmallInt
+  c        Int     @db.SmallInt
+
+  occupationTranslations OccupationTranslation[]
+
+  @@map("occupations")
+}
+
+model OccupationTranslation {
+  occupationId String  @map("occupation_id") @db.Uuid
+  locale       String
+  name         String
+  description  String?
+
+  occupation Occupation @relation(fields: [occupationId], references: [id], onDelete: Cascade)
+  localeRow  Locale     @relation(fields: [locale], references: [code])
+
+  @@id([occupationId, locale])
+  @@map("occupation_translations")
+}
+
+model QuizResult {
+  id              String    @id
+  userId          String?   @map("user_id") @db.Uuid
+  r               Int       @db.SmallInt
+  i               Int       @db.SmallInt
+  a               Int       @db.SmallInt
+  s               Int       @db.SmallInt
+  e               Int       @db.SmallInt
+  c               Int       @db.SmallInt
+  hollandCode     String    @map("holland_code")
+  subjects        String[]  @default([])
+  institutionType String    @map("institution_type")
+  language        String
+  budget          Int
+  quizVersion     Int       @map("quiz_version") @db.SmallInt
+  createdAt       DateTime  @default(now()) @map("created_at")
+  expiresAt       DateTime? @map("expires_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("quiz_results")
+}
+
+model UniversityBookmark {
+  userId       String   @map("user_id") @db.Uuid
+  universityId String   @map("university_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, universityId])
+  @@index([universityId], map: "university_bookmarks_idx")
+  @@map("university_bookmarks")
+}
+
+model FacultyBookmark {
+  userId    String   @map("user_id") @db.Uuid
+  facultyId String   @map("faculty_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  faculty Faculty @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, facultyId])
+  @@index([facultyId], map: "faculty_bookmarks_idx")
+  @@map("faculty_bookmarks")
+}
+
+model ProgramBookmark {
+  userId    String   @map("user_id") @db.Uuid
+  programId String   @map("program_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@id([userId, programId])
+  @@index([programId], map: "program_bookmarks_idx")
+  @@map("program_bookmarks")
+}
+
+model Question {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  universityId    String    @map("university_id") @db.Uuid
+  authorId        String?   @map("author_id") @db.Uuid
+  title           String
+  body            String
+  status          String    @default("visible")
+  replyCount      Int       @default(0) @map("reply_count")
+  score           Int       @default(0)
+  lastActivityAt  DateTime  @default(now()) @map("last_activity_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+  lockedAt        DateTime? @map("locked_at")
+  pinnedAt        DateTime? @map("pinned_at")
+  acceptedReplyId String?   @map("accepted_reply_id") @db.Uuid
+
+  university        University         @relation(fields: [universityId], references: [id])
+  author            User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  replies           Reply[]
+  questionVotes     QuestionVote[]
+  moderationActions ModerationAction[]
+  postReports       PostReport[]
+
+  @@index([universityId, status], map: "questions_feed_idx")
+  @@index([authorId], map: "questions_author_idx")
+  @@index([universityId, pinnedAt], map: "questions_pinned_idx")
+  @@index([status], map: "questions_moderation_idx")
+  @@index([universityId, lastActivityAt], map: "questions_active_idx")
+  @@map("questions")
+}
+
+model Reply {
+  id         String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  parentId   String?  @map("parent_id") @db.Uuid
+  depth      Int      @default(0) @db.SmallInt
+  authorId   String?  @map("author_id") @db.Uuid
+  body       String
+  status     String   @default("visible")
+  score      Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
+
+  question          Question           @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  author            User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  parent            Reply?             @relation("replyParent", fields: [questionId, parentId], references: [questionId, id], onDelete: Cascade)
+  children          Reply[]            @relation("replyParent")
+  replyVotes        ReplyVote[]
+  moderationActions ModerationAction[]
+  postReports       PostReport[]
+
+  @@unique([questionId, id])
+  @@index([questionId, createdAt], map: "replies_question_idx")
+  @@index([authorId], map: "replies_author_idx")
+  @@index([parentId], map: "replies_parent_idx")
+  @@index([status], map: "replies_moderation_idx")
+  @@map("replies")
+}
+
+model QuestionVote {
+  questionId String   @map("question_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  voteValue  Int      @map("vote_value") @db.SmallInt
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, userId])
+  @@index([userId], map: "question_votes_user_idx")
+  @@map("question_votes")
+}
+
+model ReplyVote {
+  replyId   String   @map("reply_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  voteValue Int      @map("vote_value") @db.SmallInt
+  createdAt DateTime @default(now()) @map("created_at")
+
+  reply Reply @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([replyId, userId])
+  @@index([userId], map: "reply_votes_user_idx")
+  @@map("reply_votes")
+}
+
+model ModerationAction {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  questionId  String?  @map("question_id") @db.Uuid
+  replyId     String?  @map("reply_id") @db.Uuid
+  moderatorId String?  @map("moderator_id") @db.Uuid
+  action      String
+  reason      String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  question  Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  reply     Reply?    @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  moderator User?     @relation(fields: [moderatorId], references: [id], onDelete: SetNull)
+
+  @@index([questionId], map: "moderation_actions_question_idx")
+  @@index([replyId], map: "moderation_actions_reply_idx")
+  @@index([moderatorId], map: "moderation_actions_moderator_idx")
+  @@map("moderation_actions")
+}
+
+model PostReport {
+  id             String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  questionId     String?   @map("question_id") @db.Uuid
+  replyId        String?   @map("reply_id") @db.Uuid
+  reporterId     String?   @map("reporter_id") @db.Uuid
+  reason         String
+  details        String?
+  status         String    @default("open")
+  resolvedBy     String?   @map("resolved_by") @db.Uuid
+  resolvedAt     DateTime? @map("resolved_at")
+  resolutionNote String?   @map("resolution_note")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  question Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  reply    Reply?    @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  reporter User?     @relation("postReportsReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  resolver User?     @relation("postReportsResolvedBy", fields: [resolvedBy], references: [id], onDelete: SetNull)
+
+  @@unique([questionId, reporterId])
+  @@unique([replyId, reporterId])
+  @@index([status], map: "post_reports_open_idx")
+  @@index([reporterId], map: "post_reports_reporter_idx")
+  @@index([resolvedBy], map: "post_reports_resolver_idx")
+  @@map("post_reports")
+}
+
+model SurveyResponse {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  surveyAuthor  String?  @map("survey_author")
+  rating        Int      @db.SmallInt
+  surveyComment String   @map("survey_comment")
+  submittedOn   DateTime @default(now()) @map("submitted_on")
+
+  @@index([submittedOn], map: "survey_responses_submitted_idx")
+  @@map("survey_responses")
+}
+
+model AuditLog {
+  id               String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  actorId          String?  @map("actor_id") @db.Uuid
+  actorType        String   @default("user") @map("actor_type")
+  actorRole        String?  @map("actor_role")
+  action           String
+  entityType       String   @map("entity_type")
+  entityId         String   @map("entity_id") @db.Uuid
+  universityId     String?  @map("university_id") @db.Uuid
+  parentEntityType String?  @map("parent_entity_type")
+  parentEntityId   String?  @map("parent_entity_id") @db.Uuid
+  changes          Json     @default("{}")
+  reason           String?
+  metadata         Json     @default("{}")
+  requestId        String?  @map("request_id")
+  ip               String?
+  userAgent        String?  @map("user_agent")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  actor      User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId], map: "audit_log_entity_idx")
+  @@index([actorId], map: "audit_log_actor_idx")
+  @@index([universityId], map: "audit_log_university_idx")
+  @@index([action], map: "audit_log_action_idx")
+  @@index([createdAt], map: "audit_log_created_idx")
+  @@map("audit_log")
+}
+
+model LoginEvent {
+  id                  String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId              String?   @map("user_id") @db.Uuid
+  attemptedIdentifier String?   @map("attempted_identifier")
+  eventType           String    @map("event_type")
+  failureReason       String?   @map("failure_reason")
+  ip                  String?
+  userAgent           String?   @map("user_agent")
+  browser             String?
+  os                  String?
+  deviceType          String?   @map("device_type")
+  countryCode         String?   @map("country_code") @db.Char(2)
+  city                String?
+  sessionIdHash       String?   @map("session_id_hash")
+  isNewDevice         Boolean   @default(false) @map("is_new_device")
+  notifiedAt          DateTime? @map("notified_at")
+  requestId           String?   @map("request_id")
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId], map: "login_events_user_idx")
+  @@index([ip], map: "login_events_ip_idx")
+  @@index([attemptedIdentifier], map: "login_events_failed_idx")
+  @@index([createdAt], map: "login_events_created_idx")
+  @@map("login_events")
+}

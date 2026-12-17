@@ -1,0 +1,16 @@
+{
+	"title": "Contact us",
+	"intro": "Have a question? Send us a message.",
+	"desktopIntro": "Have a question about KudaDalje? Send us a message.",
+	"formTitle": "Ask a question",
+	"email": "Your email",
+	"emailPlaceholder": "you@example.com",
+	"question": "Your question",
+	"questionPlaceholder": "What would you like to know?",
+	"openDraft": "Open email draft",
+	"hint": "Your email app opens a draft for you to review and send.",
+	"emailError": "Enter a valid email address.",
+	"questionError": "Enter your question.",
+	"subject": "Question about KudaDalje",
+	"replyAddress": "Reply email"
+}

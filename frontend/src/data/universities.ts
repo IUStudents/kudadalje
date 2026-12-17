@@ -1,3 +1,4 @@
+import type { PublicProfile } from "./profiles";
 export type FacultyProgram = {
 	id: string;
 	slug: string;
@@ -14,7 +15,9 @@ export type Faculty = {
 export type ForumReply = {
 	id: string;
 	author: string;
-	role: string;
+	username?: string;
+	date?: string;
+	role: PublicProfile["role"];
 	content: { en: string; bs: string };
 	nestedReplies?: ForumReply[];
 };
@@ -22,7 +25,9 @@ export type ForumReply = {
 export type ForumThread = {
 	id: string;
 	author: string;
-	role: string;
+	username?: string;
+	date?: string;
+	role: PublicProfile["role"];
 	title: { en: string; bs: string };
 	replies: ForumReply[];
 };
@@ -206,7 +211,9 @@ export const universitiesData: University[] = [
 			{
 				id: "thread-1",
 				author: "Ema K.",
-				role: "Srednjoškolka",
+				username: "emak",
+				date: "2026-11-28",
+				role: "highSchool",
 				title: {
 					en: "What should I ask during my campus visit?",
 					bs: "Šta da pitam tokom posjete kampusu?",
@@ -214,8 +221,10 @@ export const universitiesData: University[] = [
 				replies: [
 					{
 						id: "reply-1",
-						author: "Adnan M.",
-						role: "Student",
+						author: "Adnan H.",
+						username: "adnanh",
+						date: "2026-12-09",
+						role: "university",
 						content: {
 							en: "Ask students how much time they have for practical assignments.",
 							bs: "Pitaj studente koliko vremena imaju za praktične zadatke.",
@@ -224,7 +233,9 @@ export const universitiesData: University[] = [
 							{
 								id: "reply-1-1",
 								author: "Lejla B.",
-								role: "Alumna",
+								username: "lejlabb",
+								date: "2026-12-10",
+								role: "expert",
 								content: {
 									en: "That's especially important for lab work at ETF!",
 									bs: "To je posebno važno za laboratorijske vježbe na ETF-u!",
@@ -233,7 +244,7 @@ export const universitiesData: University[] = [
 							{
 								id: "reply-1-2",
 								author: "Tarik D.",
-								role: "Student",
+								role: "university",
 								content: {
 									en: "Yes! Also ask about access to equipment after hours.",
 									bs: "Da! Također pitajte za pristup opremi van radnog vremena.",
@@ -243,8 +254,10 @@ export const universitiesData: University[] = [
 					},
 					{
 						id: "reply-2",
-						author: "Nina H.",
-						role: "Alumna",
+						author: "Nina M.",
+						username: "ninamaric",
+						date: "2026-12-02",
+						role: "alumni",
 						content: {
 							en: "It helped me to ask what a typical week looks like.",
 							bs: "Meni je pomoglo da pitam kako izgleda tipična sedmica na studiju.",
@@ -255,12 +268,25 @@ export const universitiesData: University[] = [
 			{
 				id: "thread-2",
 				author: "Amar S.",
-				role: "Srednjoškolac",
+				date: "2026-12-02",
+				role: "highSchool",
 				title: {
 					en: "How to prepare for the first semester?",
 					bs: "Kako se pripremiti za prvi semestar?",
 				},
-				replies: [],
+				replies: [
+					{
+						id: "reply-3",
+						username: "lejlabb",
+						date: "2026-12-03",
+						author: "Lejla B.",
+						role: "expert",
+						content: {
+							en: "Try a small programming exercise each week. Keep notes on what you find difficult.",
+							bs: "Svake sedmice uradite malu vježbu iz programiranja. Zapišite šta vam je teško.",
+						},
+					},
+				],
 			},
 		],
 	},
@@ -478,7 +504,79 @@ export const universitiesData: University[] = [
 				],
 			},
 		],
-		forumThreads: [],
+		forumThreads: [
+			{
+				id: "entrance",
+				author: "Ema K.",
+				username: "emak",
+				role: "highSchool",
+				date: "2026-12-08",
+				title: {
+					en: "How did you prepare for the entrance exam?",
+					bs: "Kako ste se pripremali za prijemni ispit?",
+				},
+				replies: [
+					{
+						id: "past",
+						username: "adnanh",
+						author: "Adnan H.",
+						role: "university",
+						date: "2026-12-09",
+						content: {
+							en: "I started with past papers and timed myself once a week.",
+							bs: "Počeo sam sa starim ispitima i jednom sedmično mjerio vrijeme.",
+						},
+					},
+					{
+						id: "review",
+						username: "lejlabb",
+						author: "Lejla B.",
+						role: "expert",
+						date: "2026-12-10",
+						content: {
+							en: "Review the questions you missed with a friend.",
+							bs: "S prijateljem pregledajte pitanja na koja ste pogrešno odgovorili.",
+						},
+					},
+				],
+			},
+			{
+				id: "projects",
+				username: "lejlabb",
+				author: "Lejla B.",
+				role: "expert",
+				date: "2026-12-08",
+				title: {
+					en: "What would you like to build in your first semester?",
+					bs: "Šta biste željeli napraviti u prvom semestru?",
+				},
+				replies: [
+					{
+						id: "map",
+						username: "adnanh",
+						author: "Adnan H.",
+						role: "university",
+						date: "2026-12-09",
+						content: {
+							en: "A live map of free study rooms would save me a lot of time.",
+							bs: "Mapa slobodnih učionica u stvarnom vremenu bi mi uštedjela mnogo vremena.",
+						},
+					},
+				],
+			},
+			{
+				id: "portfolio",
+				username: "ninamaric",
+				author: "Nina M.",
+				role: "alumni",
+				date: "2026-11-28",
+				title: {
+					en: "What should you include in a portfolio?",
+					bs: "Šta treba uključiti u portfolio?",
+				},
+				replies: [],
+			},
+		],
 	},
 	{
 		slug: "ssst",

@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
 
 type IconButtonProps = Pick<
 	ComponentPropsWithRef<"button">,
-	"aria-haspopup" | "aria-controls" | "aria-expanded" | "ref"
+	"aria-haspopup" | "aria-controls" | "aria-expanded" | "disabled" | "ref"
 > & {
 	"aria-label": string;
 	"aria-pressed"?: boolean;

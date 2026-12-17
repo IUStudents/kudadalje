@@ -1,0 +1,67 @@
+import type { FastifyPluginAsync } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
+import {
+	programListQuerySchema,
+	programSummarySchema,
+	universityBySlugParamsSchema,
+	universityDetailSchema,
+	universityListQuerySchema,
+	universitySummarySchema,
+} from "../../contracts/catalog.js";
+import { CatalogRepository } from "./catalog.repository.js";
+import { CatalogService } from "./catalog.service.js";
+
+const paginated = <T extends z.ZodTypeAny>(item: T) =>
+	z.object({
+		items: z.array(item),
+		page: z.number().int(),
+		pageSize: z.number().int(),
+		total: z.number().int(),
+	});
+
+export const catalogRoutes: FastifyPluginAsync = async (app) => {
+	const typed = app.withTypeProvider<ZodTypeProvider>();
+
+	typed.get(
+		"/universities",
+		{
+			schema: {
+				querystring: universityListQuerySchema,
+				response: { 200: paginated(universitySummarySchema) },
+			},
+		},
+		async (req) => {
+			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
+			return svc.listUniversities(req.query);
+		},
+	);
+
+	typed.get(
+		"/universities/:slug",
+		{
+			schema: {
+				params: universityBySlugParamsSchema,
+				response: { 200: universityDetailSchema },
+			},
+		},
+		async (req) => {
+			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
+			return svc.getUniversityBySlug(req.params.slug);
+		},
+	);
+
+	typed.get(
+		"/programs",
+		{
+			schema: {
+				querystring: programListQuerySchema,
+				response: { 200: paginated(programSummarySchema) },
+			},
+		},
+		async (req) => {
+			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
+			return svc.listPrograms(req.query);
+		},
+	);
+};

@@ -272,7 +272,7 @@ At 390px the page has 20px gutters, a 38px Fraunces heading, a 350 × 219px illu
 
 ### Structure
 ```
-content/i18n/en.json  →  src/lib/i18n.ts (getTranslations)  →  components (props)
+content/i18n/en.json  →  src/lib/locale.ts (getTranslations)  →  components (props)
 content/i18n/bs.json  ↗
 ```
 

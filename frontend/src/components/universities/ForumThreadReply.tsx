@@ -1,22 +1,57 @@
-import { useState } from "react";
+import { getRouteApi } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import type { ForumReply } from "../../data/universities";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
+import { formatMessage } from "../../lib/quiz/format";
 import { Icon } from "../ui/Icon";
+import ForumAuthor from "./ForumAuthor";
+
+const localeRoute = getRouteApi("/{-$locale}");
 
 type ForumThreadReplyProps = {
+	uni: string;
 	reply: ForumReply;
 };
 
-function ForumThreadReply({ reply }: ForumThreadReplyProps) {
+function ForumThreadReply({ reply, uni }: ForumThreadReplyProps) {
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"profile">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["profile"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error("Failed to load forum reply translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
 	const [expanded, setExpanded] = useState(false);
 	const hasNested = reply.nestedReplies && reply.nestedReplies.length > 0;
+
+	if (loaded?.locale !== locale) return null;
+	const t = loaded.t.profile;
 
 	return (
 		<li className="forum-reply">
 			<div className="flex flex-col gap-1">
 				<span className="font-sans text-sm leading-5 font-bold text-muted">
-					{reply.author} · {reply.role}
+					<ForumAuthor uni={uni} item={reply} />
 				</span>
-				<p className="font-sans text-base text-text">{reply.content.en}</p>
+				<p className="font-sans text-base text-text">{reply.content[locale]}</p>
 
 				{hasNested && (
 					<button
@@ -32,15 +67,17 @@ function ForumThreadReply({ reply }: ForumThreadReplyProps) {
 							className={expanded ? "-rotate-90" : "rotate-90"}
 						/>
 						{expanded
-							? "Hide replies"
-							: `${reply.nestedReplies?.length} more replies`}
+							? t.hide
+							: formatMessage(t.more, {
+									count: reply.nestedReplies?.length ?? 0,
+								})}
 					</button>
 				)}
 
 				{expanded && hasNested && (
 					<ul>
 						{reply.nestedReplies?.map((nested) => (
-							<ForumThreadReply key={nested.id} reply={nested} />
+							<ForumThreadReply uni={uni} key={nested.id} reply={nested} />
 						))}
 					</ul>
 				)}

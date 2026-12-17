@@ -1,8 +1,12 @@
-import { Link } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { authHrefs } from "../../data/navigation";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import BaseLayout from "../../layouts/BaseLayout";
-import { defaultLocale, getTranslations } from "../../lib/i18n";
+import { useDemoSession } from "../../lib/demoSession";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
@@ -10,7 +14,9 @@ import Container from "../ui/Container";
 import { link } from "../ui/FormField";
 import LoginForm from "./LoginForm";
 import RegisterForm from "./RegisterForm";
-import useAuthModeTransition, { type Mode } from "./useAuthModeTransition";
+import type { Mode } from "./useAuthModeTransition";
+
+const localeRoute = getRouteApi("/{-$locale}");
 
 /** Where focus goes once the incoming form has landed. */
 const focusTargetId = (mode: Mode) =>
@@ -29,17 +35,51 @@ const takePendingFocus = () => {
 };
 
 export default function AuthPage({ mode }: { mode: Mode }) {
-	const t = getTranslations(defaultLocale).auth;
+	const { locale } = localeRoute.useRouteContext();
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"auth" | "profile">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["auth", "profile"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active) console.error("Failed to load auth translations", error);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
+	if (loaded?.locale !== locale) return null;
+	return <AuthPageContent key={`${locale}-${mode}`} mode={mode} t={loaded.t} />;
+}
+
+function AuthPageContent({
+	mode,
+	t: { auth: t, profile },
+}: {
+	mode: Mode;
+	t: Translations<"auth" | "profile">;
+}) {
+	const { viewer, accounts, login, ready } = useDemoSession();
+	const [selected, setSelected] = useState("");
+	const demo =
+		accounts.find((a) => a.profile.username === selected) ?? accounts[0];
+	const navigate = useNavigate();
 	const heading = useRouteHeadingFocus();
-	const { switchTo } = useAuthModeTransition({ mode });
 
 	const signup = mode === "signup";
 	const copy = t[mode];
 	const nextMode: Mode = signup ? "login" : "signup";
 
 	// A switch remounts the page, so focus the incoming form's first field on
-	// mount only when the previous page was the partner route (the store is
-	// left behind by useAuthModeTransition). Header links and history land on
+	// mount only when the previous page was the partner route.
+	// Header links and history land on
 	// the page heading instead, via the route focus hook above.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: mount only
 	useEffect(() => {
@@ -52,7 +92,10 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 
 	function switchModes() {
 		requestPendingFocus();
-		switchTo(nextMode);
+		void navigate({
+			to: nextMode === "signup" ? "/{-$locale}/signup" : "/{-$locale}/login",
+			params: (prev) => ({ ...prev }),
+		});
 	}
 
 	// Account access is not wired up yet, so the forms only validate on this
@@ -61,14 +104,14 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 
 	return (
 		<BaseLayout>
-			<Header locale={defaultLocale} />
+			<Header />
 			<section
 				aria-labelledby="auth-title"
-				className="flex min-h-dvh flex-col justify-center pt-16 lg:px-5 lg:pt-18"
+				className="academic-pattern-page flex min-h-dvh flex-col justify-center pt-16 lg:px-5 lg:pt-18"
 			>
 				<Container
 					data-layout={mode}
-					className="auth-layout grid items-center gap-5 py-7 lg:gap-12 lg:px-0 lg:py-10"
+					className={`auth-layout grid items-center gap-5 py-7 lg:gap-12 lg:px-0 ${signup ? "lg:py-4" : "lg:py-10"}`}
 				>
 					<div className="auth-column hidden lg:block">
 						<h1
@@ -105,11 +148,53 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 						) : (
 							<LoginForm className="auth-form" t={t} onSubmit={handleSubmit} />
 						)}
+						{!signup &&
+							!viewer &&
+							ready &&
+							(demo ? (
+								<div className="mt-5 rounded-campus border-[1.5px] border-sage bg-surface p-5">
+									<label className="block font-bold text-text">
+										{profile.demoRole}
+										<select
+											value={demo.profile.username}
+											onChange={(e) => setSelected(e.target.value)}
+											className="mt-2 min-h-11 w-full rounded-leaf border border-muted bg-bg px-3 font-normal text-text"
+										>
+											{accounts.map((a) => (
+												<option
+													key={a.profile.username}
+													value={a.profile.username}
+												>
+													{profile.roles[a.profile.role]} · @
+													{a.profile.username}
+												</option>
+											))}
+										</select>
+									</label>
+									<p className="mt-2 text-sm text-muted">{profile.demoInfo}</p>
+									<button
+										type="button"
+										className="mt-4 min-h-11 w-full cursor-pointer rounded-leaf border-2 border-muted bg-surface px-4 py-2 font-bold text-text transition-colors hover:bg-alt focus-visible:outline-2 focus-visible:outline-offset-2"
+										onClick={() => {
+											login(demo.profile.username);
+											void navigate({
+												to: "/{-$locale}/dashboard",
+												params: (prev) => ({ ...prev }),
+											});
+										}}
+									>
+										{demo.inactive ? profile.reactivate : t.login.demo}
+									</button>
+								</div>
+							) : (
+								<p className="mt-4 text-muted">{profile.noAccounts}</p>
+							))}
 						<p className="mt-5 border-t border-sage pt-3 text-center text-muted">
 							{copy.switchPrompt}{" "}
 							<Link
 								className={link}
-								to={signup ? authHrefs.login : authHrefs.signup}
+								to={signup ? "/{-$locale}/login" : "/{-$locale}/signup"}
+								params={(prev) => ({ ...prev })}
 								onClick={(event) => {
 									event.preventDefault();
 									switchModes();
@@ -124,7 +209,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 					{`${copy.title} ${copy.formTitle}`}
 				</p>
 			</section>
-			<Footer locale={defaultLocale} />
+			<Footer />
 		</BaseLayout>
 	);
 }

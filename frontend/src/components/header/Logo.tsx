@@ -1,12 +1,15 @@
+import { Link } from "@tanstack/react-router";
+import type { MouseEventHandler } from "react";
+
 type LogoProps = {
-	href?: string;
+	onClick?: MouseEventHandler<HTMLAnchorElement>;
 	className?: string;
 	/** Overrides the wordmark / `.info` colours — used by the dark footer. */
 	tone?: "default" | "inverted";
 };
 
 export default function Logo({
-	href = "/",
+	onClick,
 	className = "",
 	tone = "default",
 }: LogoProps) {
@@ -18,8 +21,9 @@ export default function Logo({
 			? "focus-visible:outline-on-inverse"
 			: "focus-visible:outline-text";
 	return (
-		<a
-			href={href}
+		<Link
+			to="/{-$locale}"
+			onClick={onClick}
 			className={`inline-flex items-baseline gap-0.5 py-1.5 whitespace-nowrap no-underline hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${focusClass} ${className}`}
 		>
 			<span
@@ -34,6 +38,6 @@ export default function Logo({
 			>
 				.info
 			</span>
-		</a>
+		</Link>
 	);
 }

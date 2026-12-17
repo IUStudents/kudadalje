@@ -38,7 +38,7 @@ Follow the [install guide](Install.md) for Node 24 and the root and frontend loc
 
 ## Choosing SSR or CSR per route
 
-SSR is the default, including on the [quiz route](../src/routes/quiz.tsx). A route can explicitly set its `ssr` option when it needs different behavior.
+SSR is the default, including on the [quiz route](../src/routes/%7B-$locale%7D/quiz.tsx). A route can explicitly set its `ssr` option when it needs different behavior.
 
 Valid values:
 

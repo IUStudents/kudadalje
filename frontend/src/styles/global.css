@@ -95,12 +95,80 @@
   --color-icon-btn-icon: #ffe1a8;
 }
 
+/* The theme toggle crossfades the page in place. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-in-out;
+}
+
 @layer base {
   body {
+    --pattern-ink: var(--color-muted);
+    --academic-pattern-mask: url("/assets/patterns/kudadalje-academic-pattern.svg") 0 0 / 320px 216px repeat;
+    --academic-pattern-opacity: 0;
+    --plus-pattern-opacity: 1;
+    --academic-pattern-offset: calc(var(--spacing) * 16);
+    position: relative;
+    isolation: isolate;
+    min-height: 100dvh;
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans), system-ui;
     -webkit-font-smoothing: antialiased;
+  }
+
+  :root.dark body {
+    --pattern-ink: var(--color-text);
+  }
+
+  body:has(.hero-pattern) {
+    --academic-pattern-opacity: 0.03;
+    --plus-pattern-opacity: 0;
+  }
+
+  body:has(.academic-pattern-page) {
+    --academic-pattern-opacity: 0.06;
+    --plus-pattern-opacity: 0;
+  }
+
+  /* Both layers survive route changes so the browser can crossfade their ink. */
+  body::before,
+  body::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--pattern-ink);
+  }
+
+  body::before {
+    opacity: var(--academic-pattern-opacity);
+    mask: var(--academic-pattern-mask);
+    mask-position: 0 var(--academic-pattern-offset);
+  }
+
+  body::after {
+    opacity: var(--plus-pattern-opacity);
+    /* The SVG supplies the 6% ink. */
+    mask: url("/assets/patterns/plus.svg") 0 0 / 60px 60px repeat;
+  }
+
+  @media (width >= 64rem) {
+    body {
+      --academic-pattern-offset: calc(var(--spacing) * 18);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body::before,
+    body::after {
+      transition: opacity 260ms ease-in-out;
+    }
   }
 }
 
@@ -149,6 +217,114 @@
  * changes the route and the new card eases in.
  */
 @layer components {
+  .hero-pattern {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    pointer-events: none;
+    mask: var(--academic-pattern-mask);
+  }
+
+  .hero-pattern-glow {
+    position: absolute;
+    inset: 0;
+    /* Composite the spotlight over the current base opacity to reach 25% ink. */
+    opacity: calc((0.25 - var(--academic-pattern-opacity)) / (1 - var(--academic-pattern-opacity)));
+  }
+
+  .hero-pattern-glow > span {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    translate: -50% -50%;
+    opacity: 0;
+    background: radial-gradient(circle closest-side, var(--pattern-ink) 25%, transparent);
+  }
+
+  /* Static links remain scrollable before hydration and with reduced motion. */
+  .university-strip {
+    overflow-x: auto;
+    scroll-padding-inline: 1rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .university-strip[data-moving] {
+      --strip-fade: min(13.5vw, 12rem);
+      overflow: clip;
+      mask-image: linear-gradient(to right, transparent, black var(--strip-fade),
+        black calc(100% - var(--strip-fade)), transparent);
+    }
+
+    .university-strip[data-moving] .university-strip-track {
+      animation: university-scroll var(--strip-duration) linear infinite paused;
+    }
+
+    .university-strip[data-moving][data-playing] .university-strip-track {
+      animation-play-state: running;
+    }
+
+    .university-strip[data-moving]:has(a:focus-visible) {
+      mask-image: none;
+    }
+
+    .university-strip[data-moving]:has(a:focus-visible, a:active) .university-strip-track {
+      animation-play-state: paused;
+    }
+
+    @media (hover: hover) {
+      .university-strip[data-moving]:has(a:hover) .university-strip-track {
+        animation-play-state: paused;
+      }
+
+      /* Keep the link's hit area still while its contents bounce. */
+      .university-strip[data-moving] a:hover > span {
+        animation: university-bounce 250ms ease-out;
+      }
+    }
+  }
+
+  @keyframes university-scroll {
+    to { transform: translateX(calc(-1 * var(--strip-distance))); }
+  }
+
+  @keyframes university-bounce {
+    42% { transform: translateY(-6px); }
+    74% { transform: translateY(1px); }
+    100% { transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-pattern-glow {
+      visibility: hidden;
+    }
+  }
+
+  .quiz-layout {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .quiz-layout::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(to right, transparent, var(--color-bg) 50%, transparent);
+  }
+
+  .quiz-layout[data-quiz-active]::before {
+    opacity: calc(5 / 6);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .quiz-layout::before {
+      transition: opacity 260ms ease-in-out;
+    }
+  }
+
   .forum-reply {
     /* The branch meets the midpoint of the author's first 1.25rem line. */
     --branch-height: calc(1rem + 0.625rem);

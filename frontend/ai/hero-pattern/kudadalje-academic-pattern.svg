@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="216" viewBox="0 0 320 216">
+  <defs>
+    <g id="cap">
+      <path d="m-20-4 20-8 20 8L0 4Z M-12-1v9q12 9 24 0V-1 M20-4V8m0 0-2 4m2-4 2 4"/>
+    </g>
+    <g id="book">
+      <path d="M0-8c-5-4-11-5-17-3v23c6-2 12-1 17 3 5-4 11-5 17-3v-23C11-13 5-12 0-8Zm0 0v23"/>
+      <path d="M-12-6q4-.5 8 2m-8 4q4-.5 8 2M4-4q4-2.5 8-2M4 2q4-2.5 8-2"/>
+    </g>
+    <g id="pencil">
+      <path d="M-12-4h24a4 4 0 0 1 0 8h-24l-7-4Z M-12-4v8M8-4v8"/>
+    </g>
+    <g id="campus">
+      <path d="m-18-6 18-10L18-6Z M-15 10h30m-34 4h38M-11-6v16M0-6v16M11-6v16"/>
+    </g>
+    <g id="notebook">
+      <rect x="-11" y="-15" width="23" height="30" rx="2.5"/>
+      <path d="M-6-15v30m4-22h8m-8 5h5"/>
+    </g>
+    <g id="compass">
+      <circle r="14"/>
+      <path d="m6-7-3 10-9 4 3-10Z M0-14v3m0 22v3m-14-14h3m22 0h3"/>
+    </g>
+  </defs>
+
+  <g fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#cap" transform="translate(33 32) rotate(-13)"/>
+    <use href="#pencil" transform="translate(112 29) rotate(-41)"/>
+    <use href="#book" transform="translate(191 43) rotate(12)"/>
+    <use href="#compass" transform="translate(273 26) rotate(14)"/>
+
+    <use href="#notebook" transform="translate(58 104) rotate(13)"/>
+    <use href="#campus" transform="translate(132 95) rotate(-7)"/>
+    <use href="#pencil" transform="translate(222 117) rotate(36)"/>
+    <use href="#cap" transform="translate(289 91) rotate(9)"/>
+
+    <use href="#book" transform="translate(32 174) rotate(-12)"/>
+    <use href="#compass" transform="translate(108 151) rotate(-21)"/>
+    <use href="#cap" transform="translate(175 183) rotate(10)"/>
+    <use href="#notebook" transform="translate(252 179) rotate(-15)"/>
+    <use href="#pencil" transform="translate(296 152) rotate(-48)"/>
+  </g>
+
+  <g fill="#000" opacity=".58">
+    <circle cx="76" cy="59" r="1.5"/>
+    <circle cx="151" cy="17" r="1.5"/>
+    <circle cx="230" cy="67" r="1.5"/>
+    <circle cx="308" cy="51" r="1.5"/>
+    <circle cx="18" cy="114" r="1.5"/>
+    <circle cx="169" cy="129" r="1.5"/>
+    <circle cx="266" cy="130" r="1.5"/>
+    <circle cx="75" cy="186" r="1.5"/>
+    <circle cx="211" cy="158" r="1.5"/>
+    <circle cx="287" cy="196" r="1.5"/>
+  </g>
+</svg>

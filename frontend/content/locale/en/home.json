@@ -1,0 +1,66 @@
+{
+	"title": "Home",
+	"hero": {
+		"eyebrow": "Sarajevo · Public & private",
+		"title": "Where to study in Sarajevo, compared clearly.",
+		"body": "Side-by-side tuition, pros and cons for the same program at public and private universities — plus answers from verified students.",
+		"searchPlaceholder": "Search a program or university",
+		"primaryCta": "Find your program (2-min quiz)",
+		"secondaryCta": "Compare programs"
+	},
+	"popular": {
+		"title": "Popular programs",
+		"seeAll": "View all programs",
+		"seeAllHref": "/programs",
+		"allPrograms": "All programs",
+		"descriptionPlaceholder": "Short description of programs",
+		"programs": {
+			"engineering": {
+				"name": "Engineering",
+				"description": "Computer Sciences, Electrical, Mechanical and Bioengineering"
+			},
+			"economics": {
+				"name": "Economics",
+				"description": "Finance, management, marketing"
+			},
+			"medicine": {
+				"name": "Medicine",
+				"description": "Medicine, dentistry, nursing"
+			},
+			"law": {
+				"name": "Law",
+				"description": "Law, politics, psychology"
+			},
+			"psychology": {
+				"name": "Psychology",
+				"description": "Counselling, research, education"
+			}
+		}
+	},
+	"howItWorks": {
+		"title": "How it works",
+		"steps": [
+			{
+				"number": "1",
+				"title": "Take the quiz",
+				"body": "Answer 5 quick questions and get your top 3 program matches."
+			},
+			{
+				"number": "2",
+				"title": "Compare tuition & pros/cons",
+				"body": "See the same major side by side across public and private universities."
+			},
+			{
+				"number": "3",
+				"title": "Ask verified students",
+				"body": "Get honest answers from current students and alumni."
+			}
+		]
+	},
+	"beta": {
+		"title": "Help shape KudaDalje",
+		"body": "We are in beta. Tell us what works and what does not — it takes about 3 minutes.",
+		"link": "Take the beta survey",
+		"href": "/survey"
+	}
+}

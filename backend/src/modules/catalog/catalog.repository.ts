@@ -1,0 +1,93 @@
+import type {
+	ProgramListQuery,
+	UniversityListQuery,
+} from "../../contracts/catalog.js";
+import type { PrismaClient } from "../../generated/prisma/client.js";
+import type { ProgramRow, UniversityRow } from "./catalog.mapper.js";
+
+/** The only place that touches Prisma for the catalog module. */
+export class CatalogRepository {
+	constructor(private prisma: PrismaClient) {}
+
+	async searchUniversities(
+		query: UniversityListQuery,
+	): Promise<{ items: UniversityRow[]; total: number }> {
+		const { search, sector, page = 1, pageSize = 20 } = query;
+		const skip = (page - 1) * pageSize;
+
+		// Raw SQL: search on the generated name_search column via pg_trgm.
+		const rows = await this.prisma.$queryRaw<UniversityRow[]>`
+      SELECT u.id, u.code, u.slug, ut.name, u.sector, u.status, u.address,
+             u.website_url, u.logo_url
+      FROM universities u
+      JOIN university_translations ut ON ut.university_id = u.id AND ut.locale = 'bs'
+      WHERE u.deleted = false
+        AND (${sector ?? null}::text IS NULL OR u.sector = ${sector ?? null})
+        AND (${search ?? null}::text IS NULL OR ut.name_search ILIKE '%' || ${search ?? null} || '%')
+      ORDER BY ut.name
+      LIMIT ${pageSize} OFFSET ${skip}
+    `;
+
+		const totalRows = await this.prisma.$queryRaw<Array<{ count: bigint }>>`
+      SELECT count(*)::bigint AS count
+      FROM universities u
+      JOIN university_translations ut ON ut.university_id = u.id AND ut.locale = 'bs'
+      WHERE u.deleted = false
+        AND (${sector ?? null}::text IS NULL OR u.sector = ${sector ?? null})
+        AND (${search ?? null}::text IS NULL OR ut.name_search ILIKE '%' || ${search ?? null} || '%')
+    `;
+
+		return { items: rows, total: Number(totalRows[0]?.count ?? 0) };
+	}
+
+	async findUniversityDetail(slug: string) {
+		return this.prisma.university.findFirst({
+			where: { slug, deleted: false },
+			include: {
+				universityTranslations: { where: { locale: "bs" }, take: 1 },
+				faculty: {
+					where: { deleted: false },
+					include: {
+						facultyTranslations: { where: { locale: "bs" }, take: 1 },
+					},
+					orderBy: { slug: "asc" },
+				},
+			},
+		});
+	}
+
+	async searchPrograms(
+		query: ProgramListQuery,
+	): Promise<{ items: ProgramRow[]; total: number }> {
+		const { search, level, universitySlug, page = 1, pageSize = 20 } = query;
+		const skip = (page - 1) * pageSize;
+
+		const rows = await this.prisma.$queryRaw<ProgramRow[]>`
+      SELECT p.id, p.slug, pt.name, p.level, p.ects, p.teaching_language, p.status
+      FROM programs p
+      JOIN faculties fa ON fa.id = p.faculty_id
+      JOIN universities u ON u.id = fa.university_id
+      JOIN program_translations pt ON pt.program_id = p.id AND pt.locale = 'bs'
+      WHERE p.deleted = false
+        AND (${level ?? null}::text IS NULL OR p.level = ${level ?? null})
+        AND (${universitySlug ?? null}::text IS NULL OR u.slug = ${universitySlug ?? null})
+        AND (${search ?? null}::text IS NULL OR pt.name_search ILIKE '%' || ${search ?? null} || '%')
+      ORDER BY pt.name
+      LIMIT ${pageSize} OFFSET ${skip}
+    `;
+
+		const totalRows = await this.prisma.$queryRaw<Array<{ count: bigint }>>`
+      SELECT count(*)::bigint AS count
+      FROM programs p
+      JOIN faculties fa ON fa.id = p.faculty_id
+      JOIN universities u ON u.id = fa.university_id
+      JOIN program_translations pt ON pt.program_id = p.id AND pt.locale = 'bs'
+      WHERE p.deleted = false
+        AND (${level ?? null}::text IS NULL OR p.level = ${level ?? null})
+        AND (${universitySlug ?? null}::text IS NULL OR u.slug = ${universitySlug ?? null})
+        AND (${search ?? null}::text IS NULL OR pt.name_search ILIKE '%' || ${search ?? null} || '%')
+    `;
+
+		return { items: rows, total: Number(totalRows[0]?.count ?? 0) };
+	}
+}

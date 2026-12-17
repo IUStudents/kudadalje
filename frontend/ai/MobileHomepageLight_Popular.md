@@ -5,14 +5,14 @@
 Source design: figma/Popular_fields.png in the repo root, also attached as image 1 / image 2 in the requesting conversation (they are identical).
 Source SVG: user-pasted SVG in the requesting conversation, frame 390 x 620, viewBox 0 0 390 620. No Figma file URL or node-id was provided for this section — see Q1.
 Scope: ONLY the Popular programs section on the mobile light homepage. Do not build the rest of the homepage, a Programs listing page, a program detail page, comparison, quiz, or a dark-mode version in this task.
-Existing work to reuse, do not redo: Header from .ai/MobileHomepageLight_Header.md is already built in frontend/. Header is fixed, 64px high, max-w 1440px, and frontend/src/pages/index.astro already renders it with <main class='pt-16'>. This section goes inside that main.
+The [homepage route](../src/routes/%7B-$locale%7D/index.tsx) renders [PopularPrograms](../src/components/home/PopularPrograms.tsx) inside its main element.
 
 ## 0. Read first — project rules (.ai/AGENTS.md, non-negotiable)
 
-- Stack: Astro + React islands (.tsx) + Tailwind CSS v4 + TypeScript strict, app code in frontend/. No Tailwind v3, no tailwind.config.js, Tailwind v4 is CSS-first via @theme in frontend/src/styles/global.css.
+- Stack: TanStack Start, React, Tailwind CSS v4, and strict TypeScript. Tailwind uses CSS-first configuration in `frontend/src/styles/global.css`.
 - TypeScript strict everywhere, no any. tsconfig already has strict, noUncheckedIndexedAccess and verbatimModuleSyntax — use import type for types.
 - Mobile-first: must render cleanly at 360px, design target is 390px, minimum tap target 44 x 44px.
-- Bilingual bs / en: NEVER hardcode user-facing strings in .astro or .tsx. Add every string to both frontend/content/i18n/bs.json and frontend/content/i18n/en.json. NOTE: frontend/content/i18n/ currently exists but is EMPTY — there are no bs.json / en.json files yet, and no i18n loader exists in frontend/src yet. See Q9 and Task 1.
+- Bilingual bs / en: keep user-facing strings in both locale dictionaries. Use the existing i18n helper in `../src/lib/locale.ts`.
 - Shared types: AGENTS.md says shared/types.ts, but no shared/ folder and no types.ts exists anywhere in the repo yet. See Q10 — do not invent a location silently.
 - Optional modules in frontend/src/config/modules.ts: that file does NOT exist yet and Popular Programs is a CORE catalog feature, not an optional module. Do not gate this section behind a module flag unless the user says so in Q11.
 - Git: NEVER run git commit or git push.
@@ -106,10 +106,10 @@ Order top to bottom, left aligned:
 ## 2. Tech stack and existing setup — verify, do not reinstall
 
 - frontend/package.json exists, name kudadalje-frontend, scripts: dev / build / preview / check (tsc --noEmit). Dependencies are installed (frontend/node_modules and frontend/dist exist, Header build passes per AGENTS.md).
-- frontend/astro.config.mjs already has @astrojs/react and @tailwindcss/vite — do not change it for this task.
-- frontend/src/layouts/BaseLayout.astro already loads Fraunces 600 (SOFT 0, WONK 1) and Roboto 400 from Google Fonts and imports global.css. NOTE: Roboto 700 (bold, used by card titles) and Roboto 500 are NOT in that Google Fonts URL — card titles need weight 700. See Q9 / Task 1: either extend the font link to Roboto wght 400;700 or accept faux-bold. Do not silently ship faux-bold.
+- `frontend/vite.config.ts` registers the TanStack Start, React, and Tailwind plugins.
+- `../src/routes/__root.tsx` loads Crimson Text and Roboto and imports the global stylesheet.
 - Fraunces variation settings for the heading: reuse the Logo pattern — style fontVariationSettings SOFT 0, WONK 1 — only if Q2 confirms the heading uses the same axis settings as the wordmark.
-- This section is static content. Default: build it as an Astro component with NO client JS (no island) if cards are plain links — that is faster and matches Astro best practice. Make it a React island (PopularPrograms.tsx with client:load / client:visible) ONLY if Q6 adds interaction (e.g. expand, filter, carousel). The component shapes in section 4 are written as .tsx so they work either way; if the answer is static-only, Fable may implement the same components as .astro with identical props — say which was chosen in the handoff log. Do not make the whole page an island.
+- The section is an existing React component. It renders local content and links as part of the TanStack Start homepage.
 - No API call in this task. Programs data is a local typed array / content JSON for now (Task 3), shaped so the future Catalog API (Dev 2) can replace it without changing the components. Do not fetch from Fastify.
 
 ## 3. Directory tree — create exactly this, inside frontend/
@@ -124,10 +124,10 @@ frontend/
     styles/
       global.css              (EDIT: add --color-accent only)
     layouts/
-      BaseLayout.astro        (EDIT only if Q9 font answer requires it)
+      BaseLayout.tsx          (shared page wrapper)
     components/
       home/
-        PopularPrograms.tsx   (or .astro per section 2 decision)
+        PopularPrograms.tsx
       programs/
         ProgramCard.tsx
         SeeAllProgramsCard.tsx
@@ -140,13 +140,14 @@ frontend/
         IconMoon.tsx / IconSun.tsx / IconMenu.tsx  (EXIST — do not touch)
     data/
       popularPrograms.ts      (typed local data, Task 3 — location subject to Q10)
-    pages/
-      index.astro             (EDIT: render PopularPrograms inside existing <main class='pt-16'>)
+    routes/
+      __root.tsx             (HTML document and fonts)
+      index.tsx              (homepage composition)
 ```
 Notes:
 - src/components/programs/ is the reusable home for catalog cards — ProgramCard will be reused on the future Programs page, so no homepage-only hacks, no hardcoded program names inside it.
 - src/components/home/ holds homepage section compositions only.
-- Do not put this section code directly in index.astro, do not put icons in public/, do not copy any SVG path data for TEXT from the pasted SVG (all title / description text in the SVG is vectorised glyph paths — retype it as real text from section 1).
+- Keep the section in its own component. The SVG text outlines are design reference. Render the titles and descriptions as live text.
 - The only SVG paths to reuse from the pasted SVG are the two icons: the chevron pair (chip icon) and the 2x2 squares (See all icon). Recreate them cleanly as in section 4.4, do not paste the whole SVG file into the project.
 
 ## 4. Reusable components and props
@@ -186,9 +187,9 @@ All components: TypeScript, default export, props type declared above the compon
 - Empty / odd states: if programs.length is 5 the See all card fills cell 6 (the design case). If Q5 returns a different count, do NOT force See all into a half-empty row without asking — handle 0 programs by rendering heading + See all only, and say so.
 - This component composition must work with 360px: titles and Bosnian descriptions wrap, cards grow, grid rows stay equal height per row.
 
-### 4.6 Page wiring — frontend/src/pages/index.astro
-- Keep existing Header island and <main class='pt-16'> (pt-16 offsets the fixed header — do not remove it).
-- Inside main, render PopularPrograms with the data from Task 3 and strings from the i18n files for the current locale. Locale source: BaseLayout html lang is currently hardcoded en — do not build a locale switcher in this task (Q8 / Q9).
+### 4.6 Page wiring — `../src/routes/{-$locale}/index.tsx`
+- The homepage renders the existing React `Header`. Its main element offsets the fixed header with `pt-16 lg:pt-18`.
+- The homepage renders `PopularPrograms` inside main and passes the configured locale. The component reads local data and copy through `getPopularSection(locale)`.
 - No other homepage sections in this task.
 
 ## 5. Tasks and subtasks
@@ -196,14 +197,14 @@ All components: TypeScript, default export, props type declared above the compon
 ### Task 0 — Pre-flight, STOP and verify
 - 0.1 Ask all questions in section 9 in one message and WAIT. Do not start Task 1-7 until the user answers or says use the defaults in brackets.
 - 0.2 Verify the existing build still passes before touching anything: in frontend/ run npm run check and npm run build. If it already fails, report it, do not fix Header code in this task.
-- 0.3 Confirm global.css tokens, BaseLayout font link and index.astro match section 2. If they differ from this spec, list the difference instead of overwriting.
+- 0.3 Review the current tokens, root document font links, and homepage composition alongside the original design.
 - Acceptance: questions answered / defaults confirmed, baseline build green.
 
 ### Task 1 — Tokens, fonts and i18n keys
 - 1.1 Add --color-accent: #C9CBA3 to @theme in frontend/src/styles/global.css, with a comment referencing this spec. Change no existing token value.
-- 1.2 Fonts per Q9: if approved, extend the BaseLayout Google Fonts link to include Roboto 700 (family=Roboto:wght@400;700). Keep Fraunces as is. Verify card titles render real bold, not faux-bold.
+- 1.2 The root document loads Roboto with the weights used by the program cards.
 - 1.3 i18n: create frontend/content/i18n/en.json and bs.json if missing, with at minimum these keys (nesting style per Q9 — flat default below): home.popular.title, home.popular.seeAll, and one title + description key per program OR program strings live with the data in Task 3 — Q5/Q9 decides, do not put program strings in BOTH places. Example en values: Popular programs / See all programs / Engineering / Economics / Medicine / Law / Psychology. bs values MUST come from the user / Dev 3 (Q8) — do not machine-guess formal Bosnian terms and ship them silently; placeholder bs values must be marked TODO in the handoff.
-- 1.4 If no i18n loader exists and Q9 says build the minimum: add a tiny typed helper (e.g. frontend/src/i18n.ts) that imports both JSONs and exports t(locale, key) with the locale type 'bs' | 'en'. Keep it minimal, no i18n library install.
+- 1.4 If no i18n loader exists and Q9 says build the minimum: add a tiny typed helper (e.g. frontend/src/locale.ts) that imports both JSONs and exports t(locale, key) with the locale type 'bs' | 'en'. Keep it minimal, no i18n library install.
 - Acceptance: bg-accent class generates, both JSON files parse, every key used in code exists in BOTH files.
 
 ### Task 2 — Icons and UI primitives
@@ -226,14 +227,14 @@ All components: TypeScript, default export, props type declared above the compon
 
 ### Task 5 — PopularPrograms section and page integration
 - 5.1 Build PopularPrograms per 4.5.
-- 5.2 Wire into frontend/src/pages/index.astro per 4.6, inside the existing main, below the fixed header.
+- 5.2 The homepage route renders the section inside the existing main, below the fixed header.
 - 5.3 Confirm heading hierarchy and section aria-labelledby, and that Header is rendered exactly once.
 - Acceptance: localhost homepage shows header + Popular programs + 5 cards + See all card, nothing else new.
 
 ### Task 6 — Content and language pass
 - 6.1 Swap placeholder strings for the approved en / bs strings from Q5 / Q8. Check Bosnian titles (likely longer) wrap without overflowing the chip row or the 360px grid.
 - 6.2 No hardcoded string remains in PopularPrograms.tsx, ProgramCard.tsx or SeeAllProgramsCard.tsx — grep for the English strings in src/ to prove it.
-- Acceptance: switching the locale value used by index.astro changes ALL section text including See all.
+- Acceptance: the locale passed to `PopularPrograms` controls the section copy, including the See all link.
 
 ### Task 7 — Responsive, visual and build QA
 - 7.1 Test 390px first, then 360px and 768px and 1440px. At 360px: no horizontal scroll, grid gap and padding still 15-20px, titles do not clip. Above 390px: behaviour per Q12 only (default until answered: same 2-column grid inside the 1440px cap — flag that this looks stretched on desktop, do not invent a desktop grid).
@@ -247,7 +248,7 @@ All components: TypeScript, default export, props type declared above the compon
 
 - No downloadable Figma assets were provided for this section (no figma.com URL, no node-id, no expiring asset links — unlike the Header task). Do NOT invent Figma API URLs and do NOT hotlink anything.
 - Reference files already in the repo: figma/Popular_fields.png (design screenshot). The full SVG source is in the requesting conversation — if Fable does not have that conversation, the PNG + section 1 of this file are sufficient; the only path data needed (the two icons) is fully described in 4.4.
-- Fonts are already loaded by BaseLayout (subject to Task 1.2). No new image files, no program photos — the design has none. Do not add stock photos to the cards.
+- The root document loads the fonts. No new image files, no program photos — the design has none. Do not add stock photos to the cards.
 - If the user later provides the Figma link / node-id (Q1), re-check section 1 values against get_design_context before coding and update this file first if any value differs.
 
 ## 7. Do NOT do
@@ -257,7 +258,7 @@ All components: TypeScript, default export, props type declared above the compon
 - Do not use uniform border-radius on the cards, do not drop the See all underline, do not give every card a different invented colour.
 - Do not hardcode English or Bosnian strings in components, do not hardcode hex colours in .tsx, do not use inline styles except fontVariationSettings.
 - Do not add lucide-react, shadcn, an i18n library, or any new dependency without approval in section 9 answers.
-- Do not fetch program data from an API / Fastify in this task, do not add client JS / an island if Q6 keeps the section static.
+- The section uses local data and standard links.
 - Do not modify Header components, do not re-scaffold the project, do not commit or push.
 - Do not ship the placeholder description Short description of programs as if it were real content without flagging it.
 
@@ -278,7 +279,7 @@ Fable: ask ALL of these in one message and wait. Do not start Task 1 to Task 7 u
 - Q3 Heading level: is there a hero with an h1 above this section on the final homepage, making this an h2? [Default: h2]
 - Q4 Card corners: the asymmetric / mirrored corner radius (8px + 24px diagonal) — intentional brand detail to keep per column, or a Figma artefact to simplify to one uniform radius for all cards? If uniform, which value? [Default: keep mirrored, as designed]
 - Q5 Program data and descriptions: (a) are these the real 5 popular programs and in this order — Engineering, Economics, Medicine, Law, Psychology? (b) where do real short descriptions come from — you provide them, Dev 3 content JSONs, or keep the placeholder for now? (c) how long may a description be — 2 lines max at 390px, truncate or let the card grow? (d) is Popular a fixed editorial list or should it later come from the Catalog API by popularity? [Default: fixed 5 in design order, placeholder descriptions flagged as TODO, cards grow, no truncation, static data shaped for a later API]
-- Q6 Links and interaction: (a) whole card clickable — to /programs/<slug>, to a filtered programs list, or not a link yet? (b) See all programs href — /programs? (c) any hover / press behaviour beyond the focus outline? (d) static Astro (no JS) ok, or do you need a React island for future interaction? [Default: whole-card links to /programs/<slug>, See all to /programs, focus outline only, static — components as .astro is acceptable and Fable states its choice]
+- Q6 Links and interaction: The original brief defaults to whole-card links to the program slug and a See all link to `/programs`. The section renders through the existing React components.
 - Q7 Icons: all 5 programs share the code << >> icon in the design — is that a placeholder? Do you want a distinct icon per program (e.g. gear / chart / medical cross / scales / brain), drawn as inline SVGs in src/components/icons/, from an icon set you provide, or keep IconCode for all for now? [Default: keep IconCode for all, iconId field in data so each program can get its own icon later without component changes]
 - Q8 Bosnian strings: provide the bs translations for the heading, See all, and the 5 program names (e.g. Popularni programi / Pogledaj sve programe — confirm exact wording, do not let Fable guess). Also: official program names in bs may differ from en faculty names — which source is correct? [Default: Fable uses your bs strings verbatim; until provided, bs.json gets the en values marked TODO and the handoff says so]
 - Q9 i18n and fonts mechanics: frontend/content/i18n/ is currently empty and there is no i18n loader. (a) Should Fable create bs.json / en.json + the minimal typed helper in Task 1.4, or is Dev 3 delivering the i18n setup on feat/content-seed first? (b) Key style: nested (home.popular.title) as in Task 1.3 — ok? (c) Extend the Google Fonts link with Roboto 700 for card titles — ok? [Default: Fable creates both JSONs + minimal helper, nested keys, yes extend fonts]

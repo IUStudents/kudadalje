@@ -1,5 +1,5 @@
 import { type SubmitEvent, useRef, useState } from "react";
-import type { Translations } from "../../lib/i18n";
+import type { Translations } from "../../lib/locale.ts";
 import {
 	authField,
 	card,
@@ -12,7 +12,7 @@ import {
 } from "../ui/FormField";
 import PasswordField from "./PasswordField";
 
-type Copy = Translations["auth"];
+type Copy = Translations<"auth">["auth"];
 type LoginField = "email" | "password";
 type LoginErrors = Partial<Record<LoginField, string>>;
 

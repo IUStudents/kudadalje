@@ -1,12 +1,12 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { type University, universitiesData } from "../../data/universities";
 import BaseLayout from "../../layouts/BaseLayout";
 import {
-	defaultLocale,
 	getTranslations,
+	type Locale,
 	type Translations,
-} from "../../lib/i18n";
+} from "../../lib/locale.ts";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
@@ -14,22 +14,33 @@ import Container from "../ui/Container";
 import { Icon } from "../ui/Icon";
 
 type Filter = "all" | University["type"];
-type Copy = Translations["universityDirectory"];
+type Copy = Translations<"universityDirectory">["universityDirectory"];
+const localeRoute = getRouteApi("/{-$locale}");
 
 function UniversityCard({
 	university,
 	copy,
+	locale,
+	openForum,
 	expanded,
 	onToggle,
 }: {
 	university: University;
 	copy: Copy;
+	locale: Locale;
+	openForum: boolean;
 	expanded: boolean;
 	onToggle: () => void;
 }) {
-	const params = { uni: university.slug };
+	const destination = {
+		to: "/{-$locale}/universities/$uni",
+		params: {
+			locale: locale === "en" ? "en" : undefined,
+			uni: university.slug,
+		},
+		hash: openForum ? "forum" : undefined,
+	} as const;
 	const panelId = `more-${university.slug}`;
-	const locale = defaultLocale;
 	const name = university.name[locale] || university.name.en;
 	const location = university.location[locale] || university.location.en;
 	const accreditation =
@@ -38,8 +49,7 @@ function UniversityCard({
 	return (
 		<article className="flex flex-col rounded-campus border-[1.5px] border-sage bg-surface px-4 py-3.5 lg:min-h-[431px] lg:px-[22px] lg:pt-[18px]">
 			<Link
-				to="/universities/$uni"
-				params={params}
+				{...destination}
 				className="group block rounded-campus focus-visible:outline-2 focus-visible:outline-offset-2"
 			>
 				<h2 className="font-display text-[28px] font-semibold leading-[34px] group-hover:underline lg:text-[32px] lg:leading-10">
@@ -85,8 +95,7 @@ function UniversityCard({
 				</dl>
 				<div className="pt-4 lg:hidden">
 					<Link
-						to="/universities/$uni"
-						params={params}
+						{...destination}
 						className="inline-flex min-h-11 items-center gap-2 font-bold text-muted underline"
 					>
 						{copy.open.replace("{name}", name)}{" "}
@@ -112,18 +121,47 @@ function UniversityCard({
 	);
 }
 
-export default function UniversityDirectory() {
-	const t = getTranslations(defaultLocale);
-	const copy = t.universityDirectory;
+export default function UniversityDirectory({
+	openForum,
+}: {
+	openForum: boolean;
+}) {
+	const { locale } = localeRoute.useRouteContext();
+	const { common } = localeRoute.useLoaderData().t;
+	const [loaded, setLoaded] = useState<{
+		locale: Locale;
+		t: Translations<"universityDirectory">;
+	} | null>(null);
+
+	useEffect(() => {
+		let active = true;
+		void getTranslations(locale, ["universityDirectory"])
+			.then((t) => {
+				if (active) setLoaded({ locale, t });
+			})
+			.catch((error: unknown) => {
+				if (active)
+					console.error(
+						"Failed to load university directory translations",
+						error,
+					);
+			});
+		return () => {
+			active = false;
+		};
+	}, [locale]);
+
 	const heading = useRouteHeadingFocus();
 	const [filter, setFilter] = useState<Filter>("all");
 	const [expanded, setExpanded] = useState<University["slug"] | null>(null);
+	if (loaded?.locale !== locale) return null;
+	const copy = loaded.t.universityDirectory;
 	const visible = universitiesData.filter(
 		(university) => filter === "all" || university.type === filter,
 	);
 	return (
 		<BaseLayout>
-			<Header locale={defaultLocale} />
+			<Header locale={locale} />
 			<main className="min-h-dvh pt-[98px] pb-11 lg:pt-[122px] lg:pb-24">
 				<Container>
 					<h1
@@ -131,7 +169,7 @@ export default function UniversityDirectory() {
 						tabIndex={-1}
 						className="w-fit font-display text-[40px] font-semibold leading-[47px] lg:text-[64px] lg:leading-[75px]"
 					>
-						{t.mobileNavigation.destinations.universities}
+						{common.mobileNavigation.destinations.universities}
 					</h1>
 					<p className="mt-3 max-w-[28ch] text-base leading-[25px] text-muted lg:mt-4 lg:max-w-none lg:text-xl lg:leading-[31px]">
 						{copy.intro}
@@ -159,6 +197,8 @@ export default function UniversityDirectory() {
 								<UniversityCard
 									university={university}
 									copy={copy}
+									locale={locale}
+									openForum={openForum}
 									expanded={expanded === university.slug}
 									onToggle={() =>
 										setExpanded((current) =>
@@ -171,7 +211,7 @@ export default function UniversityDirectory() {
 					</ul>
 				</Container>
 			</main>
-			<Footer locale={defaultLocale} />
+			<Footer locale={locale} />
 		</BaseLayout>
 	);
 }

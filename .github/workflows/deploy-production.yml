@@ -11,9 +11,11 @@ permissions:
 
 jobs:
   changes:
+    if: ${{ github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/_changes.yml
 
   ci:
+    if: ${{ github.ref == 'refs/heads/main' }}
     needs: changes
     uses: ./.github/workflows/_ci.yml
     with:
@@ -21,6 +23,7 @@ jobs:
       backend_changed: ${{ needs.changes.outputs.backend == 'true' }}
 
   deploy:
+    if: ${{ github.ref == 'refs/heads/main' }}
     needs: [changes, ci]
     uses: ./.github/workflows/_deploy.yml
     with:

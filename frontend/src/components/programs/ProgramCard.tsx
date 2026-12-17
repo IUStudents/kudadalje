@@ -1,8 +1,14 @@
+import { getRouteApi, Link } from "@tanstack/react-router";
 import type { ProgramSummary } from "../../data/popularPrograms";
-import { Icon } from "../ui/Icon.tsx";
+import type { Translations } from "../../lib/locale.ts";
+import { Icon, type IconName } from "../ui/Icon.tsx";
+
+const homeRoute = getRouteApi("/{-$locale}/");
+
+type ProgramKey = keyof Translations<"home">["home"]["popular"]["programs"];
 
 type ProgramCardProps = {
-	program: ProgramSummary & { name: string; description: string };
+	program: ProgramSummary & { nameKey: ProgramKey; iconId: IconName };
 	variant: "a" | "b" | "c";
 	className?: string;
 };
@@ -16,6 +22,8 @@ export default function ProgramCard({
 	variant,
 	className = "",
 }: ProgramCardProps) {
+	const programText =
+		homeRoute.useLoaderData().t.home.popular.programs[program.nameKey];
 	let radiusClass: string;
 	let iconBgClass: string;
 	if (variant === "c" || variant === "a") {
@@ -31,8 +39,8 @@ export default function ProgramCard({
 	}
 
 	return (
-		<a
-			href={program.href}
+		<Link
+			to={program.href}
 			className={`group flex min-h-39.5 flex-col border border-text bg-surface p-4 lg:p-5 shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text lg:hover:-translate-y-1 lg:hover:scale-102 lg:transition-transform lg:duration-300 lg:ease-in-out ${radiusClass} ${className}`}
 		>
 			<span className="flex items-center gap-3">
@@ -43,12 +51,12 @@ export default function ProgramCard({
 					<Icon name={program.iconId} className="size-5" />
 				</span>
 				<span className="min-w-0 flex-1 text-center font-sans text-[14px] lg:text-[16px] leading-tight font-bold text-text hover:underline decoration-1 underline-offset-2">
-					{program.name}
+					{programText.name}
 				</span>
 			</span>
 			<p className="my-auto text-center font-sans text-xs leading-snug text-text">
-				{program.description}
+				{programText.description}
 			</p>
-		</a>
+		</Link>
 	);
 }

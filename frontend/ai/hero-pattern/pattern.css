@@ -1,0 +1,25 @@
+.academic-pattern {
+    --pattern-ink: #723d46;
+    --pattern-opacity: 0.19;
+    position: relative;
+    isolation: isolate;
+}
+
+[data-theme="dark"] .academic-pattern,
+.academic-pattern[data-theme="dark"] {
+    --pattern-ink: #ffe1a8;
+    --pattern-opacity: 0.23;
+}
+
+.academic-pattern::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-color: var(--pattern-ink);
+    opacity: var(--pattern-opacity);
+    mask: url("/patterns/kudadalje-academic-pattern.svg")
+    0 0 / 320px 216px repeat;
+}

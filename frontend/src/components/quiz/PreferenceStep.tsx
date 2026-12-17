@@ -1,4 +1,4 @@
-import type { Translations } from "../../lib/i18n.ts";
+import type { Translations } from "../../lib/locale.ts";
 import type {
 	InstitutionPreference,
 	LanguagePreference,
@@ -15,7 +15,7 @@ const INSTITUTION: readonly InstitutionPreference[] = [
 const LANGUAGE: readonly LanguagePreference[] = ["bs", "en", "any"];
 
 type PreferenceStepProps = {
-	t: Translations["quiz"]["preferences"];
+	t: Translations<"quiz">["quiz"]["preferences"];
 	subjects: readonly Subject[];
 	value: Preferences;
 	onChange: (value: Preferences) => void;

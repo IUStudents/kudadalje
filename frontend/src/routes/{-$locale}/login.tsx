@@ -1,0 +1,16 @@
+import { createFileRoute } from "@tanstack/react-router";
+import AuthPage from "../../components/auth/AuthPage.tsx";
+import { getTranslations } from "../../lib/locale.ts";
+
+export const Route = createFileRoute("/{-$locale}/login")({
+	component: () => <AuthPage mode="login" />,
+	loader: async ({ context }) => ({
+		locale: context.locale,
+		t: await getTranslations(context.locale, ["auth"]),
+	}),
+	head: ({ loaderData }) => ({
+		meta: loaderData
+			? [{ title: `${loaderData.t.auth.login.title} · KudaDalje.info` }]
+			: [],
+	}),
+});

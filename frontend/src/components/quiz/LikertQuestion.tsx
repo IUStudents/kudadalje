@@ -1,11 +1,11 @@
-import type { Translations } from "../../lib/i18n.ts";
+import type { Translations } from "../../lib/locale.ts";
 import type { Likert } from "../../lib/quiz/types.ts";
 import { choiceClass } from "./quizStyles.ts";
 
 const VALUES: readonly Likert[] = [1, 2, 3, 4, 5];
 
 type LikertQuestionProps = {
-	t: Translations["quiz"]["likert"];
+	t: Translations<"quiz">["quiz"]["likert"];
 	questionId: string;
 	text: string;
 	value: Likert | undefined;
