@@ -10,7 +10,7 @@ execution; do not confuse a successful readiness probe with full API acceptance.
 
 ## Configuration
 
-Copy repository-root `.env.example` to `.env`; do not commit real secrets. Generate
+Copy repository-root `../../../.env.example` to `.env`; do not commit real secrets. Generate
 separate PostgreSQL and Redis passwords with `openssl rand -hex 32`, then update
 both the raw password and its matching connection URL.
 
@@ -105,7 +105,7 @@ Prisma and Redis; the shutdown deadline is shorter than Compose's grace period.
   this is not a backup. Take database backups separately.
 - Ordinary `docker compose down` preserves named volumes. Never add `--volumes`
   to commands against a real environment unless deliberately deleting its data.
-- A full-stack `.env` cannot be omitted even for frontend-only Compose rendering:
+- A full-stack `../../../.env` cannot be omitted even for frontend-only Compose rendering:
   required-variable checks reject missing backend/database credentials.
 - The Redis-only helper uses a separate Compose project/volume. It is not a second
   entry point into the full stack's Redis data.
@@ -114,20 +114,20 @@ Prisma and Redis; the shutdown deadline is shorter than Compose's grace period.
 
 | File / directory | Decision and evidence | Confidence |
 | --- | --- | --- |
-| `backend/package.json`, lockfile | Keep; authoritative reproducible dependency/start/build/migration commands. Directly declare the already-used `fastify-plugin`. | High |
+| `../../package.json`, lockfile | Keep; authoritative reproducible dependency/start/build/migration commands. Directly declare the already-used `fastify-plugin`. | High |
 | `backend/tsconfig*.json` | Keep; production build root corrected so the start command resolves to `dist/main.js`. | High |
-| `backend/prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/` | Keep as canonical database/tooling contract; runtime client is generated, not committed. | High |
-| `backend/src/main.ts`, `src/app.ts` | Added; listener/shutdown separated from testable plugin/route construction and readiness. | High |
-| `backend/Dockerfile`, `.dockerignore` | Added; production and migration targets, non-root runtime, secret/local-artifact exclusions. | High |
-| `backend/.env.example`, `.gitignore`, `vitest.config.ts` | Keep; host-side development configuration, generated/secret exclusions, test runner. | High |
-| `backend/node_modules/`, `dist/`, `src/generated/` | Generated local/build output; excluded from source control and Docker input where appropriate. | High |
-| `backend/ai/`, `.junie/` | Keep documentation/local agent metadata; excluded from image context. No unrelated documentation cleanup. | High |
-| `backend/redis/redis.conf` | Keep in place; canonical root Redis service now mounts it read-only. | High |
-| `backend/redis/docker-compose.yml` | Keep as separately documented Redis-only host-development utility with loopback port 6379; not required by root stack. | High |
-| `backend/redis/redis-schema.md` | Keep/update; points to integrated store, current session/access-token fields and TTLs, distinct deployment commands. | High |
-| `backend/redis/session-store.ts` | Stale standalone reference: no imports from app/Prisma source, misses integrated auth-token/remember-me behavior. Marked legacy; recommend developer-approved removal after any external consumers are checked. | High internally; external use unknown |
-| `backend/redis/auth_tokens.sql` | Keep as unshipped PostgreSQL design reference, not Redis configuration or a deployable Prisma migration. Its `auth_tokens` table and issue/consume functions exist in neither Prisma schema nor migration history and have no runtime references. Do not apply or delete blindly. | High |
-| `backend/schema.sql` | Keep/mark legacy design reference. It diverges from initial migration (slug domain, timestamp triggers, historical invalid references); migration history, not this file, owns deployment. Recommend eventual archival rather than applying alongside Prisma. | High |
+| `../../prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/` | Keep as canonical database/tooling contract; runtime client is generated, not committed. | High |
+| `../../src/main.ts`, `src/app.ts` | Added; listener/shutdown separated from testable plugin/route construction and readiness. | High |
+| `../../Dockerfile`, `.dockerignore` | Added; production and migration targets, non-root runtime, secret/local-artifact exclusions. | High |
+| `../../.env.example`, `.gitignore`, `vitest.config.ts` | Keep; host-side development configuration, generated/secret exclusions, test runner. | High |
+| `../../node_modules`, `dist/`, `src/generated/` | Generated local/build output; excluded from source control and Docker input where appropriate. | High |
+| `..`, `.junie/` | Keep documentation/local agent metadata; excluded from image context. No unrelated documentation cleanup. | High |
+| `../../redis/redis.conf` | Keep in place; canonical root Redis service now mounts it read-only. | High |
+| `../../redis/docker-compose.yml` | Keep as separately documented Redis-only host-development utility with loopback port 6379; not required by root stack. | High |
+| `../../redis/redis-schema.md` | Keep/update; points to integrated store, current session/access-token fields and TTLs, distinct deployment commands. | High |
+| `../../redis/session-store.ts` | Stale standalone reference: no imports from app/Prisma source, misses integrated auth-token/remember-me behavior. Marked legacy; recommend developer-approved removal after any external consumers are checked. | High internally; external use unknown |
+| `../../redis/auth_tokens.sql` | Keep as unshipped PostgreSQL design reference, not Redis configuration or a deployable Prisma migration. Its `auth_tokens` table and issue/consume functions exist in neither Prisma schema nor migration history and have no runtime references. Do not apply or delete blindly. | High |
+| `../../schema.sql` | Keep/mark legacy design reference. It diverges from initial migration (slug domain, timestamp triggers, historical invalid references); migration history, not this file, owns deployment. Recommend eventual archival rather than applying alongside Prisma. | High |
 
 No legacy artifacts were deleted. This avoids accidentally discarding unshipped SQL
 functionality or external development consumers.
@@ -151,7 +151,7 @@ from the existing initial migration. The forward migration
 checks with current auth-service event names. Readiness does not detect all feature-
 level schema drift, so keep schema and migration review/tests in the release gate.
 
-Synthetic fixture data lives in `backend/prisma/seed/seed.sql`; its runner checks
+Synthetic fixture data lives in `../../prisma/seed/seed.sql`; its runner checks
 `SEED_TEST_USERS=true` before invoking Prisma. It is separate from migrations and
 never runs during `migrate deploy`. The seed is local-profile only, with an explicit
 staging dispatch opt-in; production rejects the flag and does not invoke the service.
@@ -185,7 +185,7 @@ are stale; the files inspected in this checkout determine startup.
 - Backend registration/display-name and auth event constraints match the SQL
   migration contract; `program_offerings` exists after the forward migration.
 - Synthetic seed SQL is idempotent and protected by the opt-in runner; test-user
-  credentials are documented in `backend/prisma/seed/README.md`.
+  credentials are documented in `../../prisma/seed/README.md`.
 - Workflow source is wired to publish digest-pinned runtime and migration images
   together, wait for Postgres/Redis health, migrate on every deploy, guard dispatch
   refs, and enforce secure cookies remotely; GitHub Actions itself was not executed
