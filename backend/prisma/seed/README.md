@@ -11,11 +11,11 @@ All seeded accounts use this password:
 LocalDemo2026!
 ```
 
-| Role | Username | Email |
-| --- | --- | --- |
-| Student | `demo_student` | `demo.student@example.test` |
-| Alumni | `demo_alumni` | `demo.alumni@example.test` |
-| Admin/moderator fixture | `demo_admin` | `demo.admin@example.test` |
+| Role                    | Username       | Email                       |
+| ----------------------- | -------------- | --------------------------- |
+| Student                 | `demo_student` | `demo.student@example.test` |
+| Alumni                  | `demo_alumni`  | `demo.alumni@example.test`  |
+| Admin/moderator fixture | `demo_admin`   | `demo.admin@example.test`   |
 
 These accounts are active so they can log in without an email-verification flow.
 Treat `demo_admin` as privileged test data; never enable the fixture seed in

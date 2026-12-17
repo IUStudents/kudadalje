@@ -1,8 +1,8 @@
 import Fastify from "fastify";
-import { sessionPlugin } from "../../src/plugins/session.js";
 import fp from "fastify-plugin";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadEnv } from "../../src/config/env.js";
+import { sessionPlugin } from "../../src/plugins/session.js";
 
 const dependencies = vi.hoisted(() => ({
 	query: vi.fn(),
@@ -18,6 +18,7 @@ vi.mock("../../src/plugins/redis.js", () => ({
 		app.decorate("redis", { ping: dependencies.ping } as never);
 	}),
 }));
+
 import { buildApp } from "../../src/app.js";
 
 const env = {
@@ -30,7 +31,9 @@ beforeEach(() => {
 	dependencies.query.mockReset().mockResolvedValue([{ "?column?": 1 }]);
 	dependencies.ping.mockReset().mockResolvedValue("PONG");
 });
-afterEach(async () => { await app?.close(); });
+afterEach(async () => {
+	await app?.close();
+});
 
 describe("deployment bootstrap", () => {
 	it("registers a readiness endpoint backed by both dependencies", async () => {
@@ -42,14 +45,22 @@ describe("deployment bootstrap", () => {
 		expect(dependencies.ping).toHaveBeenCalledOnce();
 	});
 
-	it.each(["query", "ping"] as const)("returns 503 without leaking %s failures", async (dependency) => {
-		dependencies[dependency].mockRejectedValue(new Error("secret connection string"));
-		app = await buildApp(env);
-		const response = await app.inject({ url: "/health", headers: { cookie: "sid=opaque-cookie" } });
-		expect(response.statusCode).toBe(503);
-		expect(response.json()).toEqual({ status: "unavailable" });
-		expect(response.body).not.toContain("secret");
-	});
+	it.each(["query", "ping"] as const)(
+		"returns 503 without leaking %s failures",
+		async (dependency) => {
+			dependencies[dependency].mockRejectedValue(
+				new Error("secret connection string"),
+			);
+			app = await buildApp(env);
+			const response = await app.inject({
+				url: "/health",
+				headers: { cookie: "sid=opaque-cookie" },
+			});
+			expect(response.statusCode).toBe(503);
+			expect(response.json()).toEqual({ status: "unavailable" });
+			expect(response.body).not.toContain("secret");
+		},
+	);
 
 	it("mounts every existing module under /api/v1", async () => {
 		app = await buildApp(env);
@@ -59,7 +70,8 @@ describe("deployment bootstrap", () => {
 			["GET", "/api/v1/universities"],
 			["GET", "/api/v1/compare"],
 			["GET", "/api/v1/universities/:slug/questions"],
-		] as const) expect(app.hasRoute({ method, url })).toBe(true);
+		] as const)
+			expect(app.hasRoute({ method, url })).toBe(true);
 		const response = await app.inject("/api/v1/auth/me");
 		expect(response.statusCode).toBe(401);
 	});
@@ -69,22 +81,34 @@ describe("deployment bootstrap", () => {
 		["production", "false", false],
 		["test", undefined, false],
 		["test", "true", true],
-	] as const)("uses the configured cookie security for %s / %s", async (mode, secure, expected) => {
-		app = Fastify({ logger: false });
-		app.decorate("env", loadEnv({ ...env, NODE_ENV: mode, ...(secure ? { SESSION_COOKIE_SECURE: secure } : {}) }));
-		app.decorate("redis", {} as never);
-		await app.register(sessionPlugin);
-		app.get("/cookie-test", async (_request, reply) => {
-			reply.setSessionCookie("opaque-test-token", 60);
-			return { ok: true };
-		});
-		const response = await app.inject("/cookie-test");
-		const cookie = response.cookies.find((value) => value.name === "sid");
-		expect(cookie?.secure ?? false).toBe(expected);
-	});
+	] as const)(
+		"uses the configured cookie security for %s / %s",
+		async (mode, secure, expected) => {
+			app = Fastify({ logger: false });
+			app.decorate(
+				"env",
+				loadEnv({
+					...env,
+					NODE_ENV: mode,
+					...(secure ? { SESSION_COOKIE_SECURE: secure } : {}),
+				}),
+			);
+			app.decorate("redis", {} as never);
+			await app.register(sessionPlugin);
+			app.get("/cookie-test", async (_request, reply) => {
+				reply.setSessionCookie("opaque-test-token", 60);
+				return { ok: true };
+			});
+			const response = await app.inject("/cookie-test");
+			const cookie = response.cookies.find((value) => value.name === "sid");
+			expect(cookie?.secure ?? false).toBe(expected);
+		},
+	);
 
 	it("rejects missing credentials before connecting", () => {
 		expect(() => loadEnv({})).toThrow("DATABASE_URL");
-		expect(() => loadEnv({ ...env, SESSION_COOKIE_SECURE: "no" })).toThrow("SESSION_COOKIE_SECURE");
+		expect(() => loadEnv({ ...env, SESSION_COOKIE_SECURE: "no" })).toThrow(
+			"SESSION_COOKIE_SECURE",
+		);
 	});
 });

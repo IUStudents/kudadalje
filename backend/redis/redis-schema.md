@@ -6,26 +6,26 @@ The neighboring `session-store.ts` is a legacy reference, not the runtime implem
 
 ## Keys
 
-| Key                      | Type | TTL                      | Purpose                                 |
-| ------------------------ | ---- | ------------------------ | --------------------------------------- |
-| `sess:<sha256(token)>`   | hash | 7 or 30 days; capped by absExp   | One session                             |
-| `user_sessions:<userId>` | zset | longest session lifetime | Index of a user's sessions for revoking |
+| Key                      | Type | TTL                            | Purpose                                 |
+| ------------------------ | ---- | ------------------------------ | --------------------------------------- |
+| `sess:<sha256(token)>`   | hash | 7 or 30 days; capped by absExp | One session                             |
+| `user_sessions:<userId>` | zset | longest session lifetime       | Index of a user's sessions for revoking |
 
 ### `sess:<sha256(token)>` (hash)
 
 The cookie holds the raw 32 random bytes (base64url). Redis only ever sees the
 SHA-256 hex of it, so a Redis dump can't be used to hijack sessions.
 
-| Field       | Example           | Notes                                  |
-| ----------- | ----------------- | -------------------------------------- |
-| `userId`    | `0192f0c2-...`    | uuid from `users.id`                   |
-| `createdAt` | `1765411200`      | unix seconds                           |
-| `absExp`    | `1768003200`      | unix seconds, hard cap, never extended |
+| Field       | Example           | Notes                                    |
+| ----------- | ----------------- | ---------------------------------------- |
+| `userId`    | `0192f0c2-...`    | uuid from `users.id`                     |
+| `createdAt` | `1765411200`      | unix seconds                             |
+| `absExp`    | `1768003200`      | unix seconds, hard cap, never extended   |
 | `ttlS`      | `604800`          | 7 days normally; 30 days with rememberMe |
-| `authHash`  | SHA-256 hex       | hash of the separate access cookie     |
-| `authExp`   | unix seconds      | access cookie expires after 30 minutes |
-| `ip`        | `203.0.113.7`     | optional, for the devices list         |
-| `ua`        | `Mozilla/5.0 ...` | optional, for the devices list         |
+| `authHash`  | SHA-256 hex       | hash of the separate access cookie       |
+| `authExp`   | unix seconds      | access cookie expires after 30 minutes   |
+| `ip`        | `203.0.113.7`     | optional, for the devices list           |
+| `ua`        | `Mozilla/5.0 ...` | optional, for the devices list           |
 
 TTL is capped by `absExp`: 7 days normally or 30 days with `rememberMe`.
 Validation refreshes the TTL without extending that hard cap. The `auth_token`

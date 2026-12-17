@@ -42,7 +42,8 @@ export class AuthService {
 		const existingEmail = await this.repo.findByEmail(body.email);
 		if (existingEmail) throw new ConflictError("Email already registered");
 		const existingUsername = await this.repo.findByUsername(body.username);
-		if (existingUsername) throw new ConflictError("Username already registered");
+		if (existingUsername)
+			throw new ConflictError("Username already registered");
 
 		const user = await this.repo.createRegister(body);
 		await this.repo.logLoginEvent(user.id, body.email, "register", meta);
@@ -58,15 +59,36 @@ export class AuthService {
 		)) as UserWithCredentials | null;
 
 		if (!user?.userCredentials) {
-			await this.repo.logLoginEvent(null, body.identifier, "login_failure", meta, "unknown_user");
+			await this.repo.logLoginEvent(
+				null,
+				body.identifier,
+				"login_failure",
+				meta,
+				"unknown_user",
+			);
 			throw new UnauthorizedError("Invalid credentials");
 		}
 		if (user.status === "pending") {
-			await this.repo.logLoginEvent(user.id, body.identifier, "login_failure", meta, "pending_account");
-			throw new ForbiddenError("Account is pending email verification", "account_pending");
+			await this.repo.logLoginEvent(
+				user.id,
+				body.identifier,
+				"login_failure",
+				meta,
+				"pending_account",
+			);
+			throw new ForbiddenError(
+				"Account is pending email verification",
+				"account_pending",
+			);
 		}
 		if (user.status === "suspended") {
-			await this.repo.logLoginEvent(user.id, body.identifier, "login_failure", meta, "suspended_account");
+			await this.repo.logLoginEvent(
+				user.id,
+				body.identifier,
+				"login_failure",
+				meta,
+				"suspended_account",
+			);
 			throw new LockedError(
 				"Account is suspended and cannot log in",
 				"account_suspended",
@@ -78,25 +100,47 @@ export class AuthService {
 			body.password,
 		);
 		if (!ok) {
-			await this.repo.logLoginEvent(user.id, body.identifier, "login_failure", meta, "bad_password");
+			await this.repo.logLoginEvent(
+				user.id,
+				body.identifier,
+				"login_failure",
+				meta,
+				"bad_password",
+			);
 			throw new UnauthorizedError("Invalid credentials");
 		}
 
 		if (user.isDeactivated) {
 			const deactivatedAt = user.deactivatedDate?.getTime();
-			if (deactivatedAt === undefined) throw new UnauthorizedError("Account deactivation date is missing");
+			if (deactivatedAt === undefined)
+				throw new UnauthorizedError("Account deactivation date is missing");
 			if (Date.now() - deactivatedAt >= 30 * 24 * 60 * 60 * 1000) {
 				await this.repo.deleteExpiredUser(user.id);
-				await this.repo.logLoginEvent(null, body.identifier, "login_failure", meta, "deactivated_expired");
+				await this.repo.logLoginEvent(
+					null,
+					body.identifier,
+					"login_failure",
+					meta,
+					"deactivated_expired",
+				);
 				throw new NotFoundError("Account does not exist", "account_not_found");
 			}
 			await this.repo.reactivate(user.id);
 		}
 
-		await this.repo.logLoginEvent(user.id, body.identifier, "login_success", meta);
+		await this.repo.logLoginEvent(
+			user.id,
+			body.identifier,
+			"login_success",
+			meta,
+		);
 		await this.repo.touchLastLogin(user.id);
 
-		const { token, authToken, maxAgeS } = await this.sessions.create(user.id, meta, body.rememberMe);
+		const { token, authToken, maxAgeS } = await this.sessions.create(
+			user.id,
+			meta,
+			body.rememberMe,
+		);
 		return {
 			user: toSessionUser(user),
 			sessionToken: token,

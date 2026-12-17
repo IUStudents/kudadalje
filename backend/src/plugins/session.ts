@@ -19,9 +19,10 @@ const COOKIE_DEFAULT = "sid";
 
 export const sessionPlugin = fp(async (app) => {
 	const cookieName = app.env.SESSION_COOKIE_NAME || COOKIE_DEFAULT;
-	const secure = app.env.SESSION_COOKIE_SECURE === undefined
-		? app.env.NODE_ENV === "production"
-		: app.env.SESSION_COOKIE_SECURE === "true";
+	const secure =
+		app.env.SESSION_COOKIE_SECURE === undefined
+			? app.env.NODE_ENV === "production"
+			: app.env.SESSION_COOKIE_SECURE === "true";
 
 	// Session credentials are random opaque tokens, validated against Redis hashes.
 	// Cookies are not signed; the public cookie name must not be used as a secret.
@@ -39,7 +40,7 @@ export const sessionPlugin = fp(async (app) => {
 		const session = token ? await app.sessions.get(token, authToken) : null;
 		req.session = session;
 		if (session && token) {
-			reply.setCookie(cookieName, token, {
+			await reply.setCookie(cookieName, token, {
 				httpOnly: true,
 				secure,
 				sameSite: "lax",
@@ -48,7 +49,7 @@ export const sessionPlugin = fp(async (app) => {
 			});
 		}
 		if (session?.authToken) {
-			reply.setCookie("auth_token", session.authToken, {
+			await reply.setCookie("auth_token", session.authToken, {
 				httpOnly: true,
 				secure,
 				sameSite: "lax",
