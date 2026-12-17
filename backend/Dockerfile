@@ -13,7 +13,7 @@ COPY src ./src
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npx prisma generate \
     && npm run typecheck && npm run build
 # optional guard: fail the build if the bug comes back
-RUN ! grep -rq "enums.ts" dist/generated/prisma
+RUN test ! -e dist/generated/prisma/enums.ts
 
 # The migration tool keeps the pinned Prisma CLI, not a runtime npx download.
 FROM build AS migration
