@@ -72,7 +72,7 @@ backend/
 │   │   ├── survey/
 │   │   ├── admin/
 │   │   ├── qa/
-│   │   └── index.ts             # registers every module's routes under /api/v1
+│   │   └── index.ts             # registers every module's routes under /api
 │   │
 │   ├── contracts/               # Zod schemas = validation + shared types
 │   │   ├── common.ts            # pagination, problem+json, slug, uuid, locale
@@ -120,7 +120,7 @@ Rules: routes never import Prisma; repositories never throw HTTP errors (they th
 
 ## 4. Domain -> responsibility map
 
-| Module    | Endpoints (`/api/v1`)                                                         | Notes                                                                         |
+| Module    | Endpoints (`/api`)                                                            | Notes                                                                         |
 | --------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `catalog` | `/universities`, `/universities/:slug` (with faculties+programs), `/programs` | Slug resolution; `unaccent`/trgm search via `$queryRaw` on generated columns  |
 | `auth`    | `/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`                   | Session via `SessionStore`; only the four public roles accepted on register   |

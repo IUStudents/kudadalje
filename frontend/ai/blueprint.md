@@ -127,7 +127,7 @@ The frontend still uses four local university records. The [backend catalog](../
 
 ## Part 4 · Users, authentication and access control
 
-The planned Fastify API hashes passwords with Argon2 or bcrypt. Use `@fastify/session` for user login session tracking. Enable `Secure` over HTTPS. Under `/api/v1/auth`:
+The planned Fastify API hashes passwords with Argon2 or bcrypt. Use `@fastify/session` for user login session tracking. Enable `Secure` over HTTPS. Under `/api/auth`:
 
 | Endpoint | Behaviour |
 | --- | --- |
