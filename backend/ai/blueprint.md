@@ -41,7 +41,7 @@ Support program comparison, saved quiz results and anonymous survey feedback. Th
 
 The current [authentication routes](../src/modules/auth/auth.routes.ts) are mounted at `/api/auth`. See the [auth contract](../src/contracts/auth.ts) for accepted registration fields and roles.
 
-The original MVP proposal used `/api/v1/auth` for the endpoints below and called for Argon2 or bcrypt, `@fastify/session` and `Secure` cookies over HTTPS.
+The endpoints below use `/api/auth`. The original MVP proposal called for Argon2 or bcrypt, `@fastify/session` and `Secure` cookies over HTTPS.
 
 | Endpoint | Behaviour |
 | --- | --- |
