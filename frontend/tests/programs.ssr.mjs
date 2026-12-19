@@ -53,3 +53,117 @@ test("old program links redirect without losing the locale or guessing a univers
 		}
 	}
 });
+
+test("faculty deep links select the correct panel and invalid IDs fall back to FENS", async () => {
+	for (const prefix of ["", "/en"]) {
+		for (const [query, selected] of [
+			["?faculty=fba", "fba"],
+			["?faculty=invalid", "fens"],
+			["", "fens"],
+		]) {
+			const { html, status } = await request(
+				`${prefix}/universities/ius${query}`,
+			);
+			assert.equal(status, 200);
+			assert.ok(html.includes(`aria-labelledby="tab-${selected}"`));
+			assert.equal(html.includes('id="program-ekonomija"'), selected === "fba");
+		}
+	}
+});
+
+test("the hero replaces the header search on both localized homepages only", async () => {
+	for (const prefix of ["", "/en"]) {
+		for (const path of ["", "/about", "/universities/ius"]) {
+			const { html } = await request(prefix + path || "/");
+			const header = html.match(/<header\b[\s\S]*?<\/header>/)?.[0];
+			assert.ok(header);
+			assert.equal(header.includes("sprite.svg#search"), path !== "");
+			if (!path) {
+				assert.equal(html.match(/type="search"/g)?.length, 1);
+				assert.doesNotMatch(
+					html,
+					/<search>[\s\S]*?<button[^>]*aria-label="(Clear search|Obriši pretragu)"/,
+				);
+			}
+		}
+	}
+});
+
+test("program title has a single icon-only bookmark with a localized name before hydration", async () => {
+	for (const [path, label] of [
+		["/programs/ius/fba/ekonomija", "Sačuvaj program"],
+		["/en/programs/ius/fba/ekonomija", "Save program"],
+	]) {
+		const { html } = await request(path);
+		const main = html.match(/<main[\s\S]*?<\/main>/)?.[0];
+		assert.ok(main);
+		const button = main.match(
+			/<\/h1>\s*<div[^>]*>\s*<button([^>]*)>([\s\S]*?)<\/button>/,
+		);
+		assert.ok(button);
+		assert.ok(button[1].includes(`aria-label="${label} · `));
+		assert.ok(button[1].includes("disabled"));
+		assert.match(button[2], /sprite.svg#bookmark-outline/);
+		assert.equal(button[2].replace(/<[^>]+>/g, "").trim(), "");
+	}
+});
+
+test("popular cards link directly to six localized offerings across all four universities", async () => {
+	for (const prefix of ["", "/en"]) {
+		const { html } = await request(prefix || "/");
+		const section = html.match(
+			/<section[^>]*aria-labelledby="popular-heading"[\s\S]*?<\/section>/,
+		)?.[0];
+		assert.ok(section);
+		const paths = Array.from(
+			section.matchAll(/href="([^"]+)"/g),
+			(match) => match[1],
+		).filter((href) => !href.includes("sprite.svg"));
+		assert.equal(paths.length, 6);
+		assert.equal(new Set(paths).size, 6);
+		const universities = new Set();
+		for (const path of paths) {
+			assert.ok(path.startsWith(`${prefix}/programs/`));
+			const parts = path.slice(prefix.length).split("/");
+			assert.equal(parts.length, 5);
+			universities.add(parts[2]);
+			const detail = await request(path);
+			assert.equal(detail.status, 200);
+			const heading = detail.html.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1];
+			assert.ok(heading && section.includes(heading));
+		}
+		assert.equal(universities.size, 4);
+	}
+});
+
+test("university and faculty bookmarks are icon-only and keep their accessible labels", async () => {
+	for (const prefix of ["", "/en"]) {
+		const { html } = await request(`${prefix}/universities/ius`);
+		for (const tag of ["h1", "h3"]) {
+			const match = html.match(
+				new RegExp(`</${tag}>\\s*<button([^>]*)>([\\s\\S]*?)</button>`),
+			);
+			assert.ok(match);
+			assert.ok(
+				match[1].includes(
+					prefix ? 'aria-label="Save · ' : 'aria-label="Sačuvaj · ',
+				),
+			);
+			assert.match(match[2], /sprite.svg#bookmark-outline/);
+			assert.equal(match[2].replace(/<[^>]+>/g, "").trim(), "");
+		}
+	}
+});
+
+test("homepage wordmarks describe returning to the top only on the localized home route", async () => {
+	for (const [prefix, label] of [
+		["", "Povratak na vrh"],
+		["/en", "Back to top"],
+	]) {
+		const home = await request(prefix || "/");
+		const about = await request(`${prefix}/about`);
+		const name = `aria-label="KudaDalje.info — ${label}"`;
+		assert.equal(home.html.split(name).length - 1, 3);
+		assert.ok(!about.html.includes(name));
+	}
+});

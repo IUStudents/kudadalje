@@ -1,4 +1,12 @@
 {
+	"bookmark": {
+		"add": "Sačuvaj",
+		"remove": "Ukloni iz sačuvanih",
+		"signIn": "Prijavi se da sačuvaš „{name}“",
+		"added": "Sačuvano je „{name}“.",
+		"removed": "„{name}“ je uklonjeno iz sačuvanih."
+	},
+	"clearSearch": "Obriši pretragu",
 	"mobileNavigation": {
 		"destinations": {
 			"about": "O nama",
@@ -35,6 +43,7 @@
 		"save": "Sačuvaj izbor"
 	},
 	"header": {
+		"backToTop": "KudaDalje.info — Povratak na vrh",
 		"primaryNavLabel": "Glavna navigacija",
 		"universities": "Univerziteti",
 		"compare": "Uporedi",

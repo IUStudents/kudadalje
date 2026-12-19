@@ -98,3 +98,67 @@ test("both languages expose the same program detail labels", async () => {
 	assert.equal(bs.programDetail.bookmark.add, "Sačuvaj program");
 	assert.equal(en.programDetail.bookmark.add, "Save program");
 });
+
+test("bookmark login preserves the originating view and selects only valid catalog destinations", async () => {
+	const { resolveBookmarkIntent } = await vite.ssrLoadModule(
+		"/src/lib/bookmarkIntent.ts",
+	);
+	for (const locale of ["bs", "en"]) {
+		const key = "ius/fba/ekonomija";
+		const card = resolveBookmarkIntent({ key, origin: "university" }, locale);
+		assert.deepEqual(card.destination, {
+			to: "/{-$locale}/universities/$uni",
+			params: { locale: locale === "en" ? "en" : undefined, uni: "ius" },
+			search: { faculty: "fba" },
+			hash: "program-ekonomija",
+		});
+		assert.deepEqual(
+			resolveBookmarkIntent({ key, origin: "program" }, locale).destination,
+			programLink(locale, "ius", "fba", "ekonomija"),
+		);
+		assert.equal(
+			resolveBookmarkIntent({ key: "ius/fba", origin: "university" }, locale)
+				.destination.hash,
+			"faculty",
+		);
+		assert.equal(
+			resolveBookmarkIntent(
+				{ key: "ius", origin: "university", faculty: "law" },
+				locale,
+			).destination.search.faculty,
+			"law",
+		);
+		for (const invalid of [
+			undefined,
+			null,
+			{ key: "ius", origin: "program" },
+			{ key, origin: "other" },
+			...[
+				"ius/",
+				"ius//ekonomija",
+				`${key}/other`,
+				"ius/law/ekonomija",
+				"https://example.org",
+			].map((key) => ({ key, origin: "university" })),
+		]) {
+			assert.equal(resolveBookmarkIntent(invalid, locale), undefined);
+		}
+	}
+});
+
+test("bookmark and clear labels have matching Bosnian and English keys and placeholders", async () => {
+	const messages = async (locale) => {
+		const { common, auth } = await getTranslations(locale, ["common", "auth"]);
+		return Object.fromEntries(
+			Object.entries({
+				...common.bookmark,
+				clear: common.clearSearch,
+				login: auth.login.saveBookmark,
+			}).map(([key, value]) => {
+				assert.ok(value.trim());
+				return [key, value.match(/\{\w+\}/g)?.sort() ?? []];
+			}),
+		);
+	};
+	assert.deepEqual(await messages("bs"), await messages("en"));
+});

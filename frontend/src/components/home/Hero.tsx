@@ -8,6 +8,7 @@ import SearchPill from "../ui/SearchPill";
 
 import HeroPattern from "./HeroPattern";
 
+const rootRoute = getRouteApi("__root__");
 const homeRoute = getRouteApi("/{-$locale}/");
 
 type HeroProps = {
@@ -22,6 +23,7 @@ export default function Hero(_props: HeroProps) {
 	const { locale } = homeRoute.useRouteContext();
 	const { t } = homeRoute.useLoaderData();
 	const hero = t.home.hero;
+	const { common } = rootRoute.useLoaderData().t;
 
 	return (
 		<section
@@ -33,6 +35,7 @@ export default function Hero(_props: HeroProps) {
 				<div>
 					<h1
 						id="hero-heading"
+						tabIndex={-1}
 						className="text-center font-display text-[34px] leading-[1.18] font-semibold text-text lg:max-w-200 lg:text-left lg:text-[56px] lg:leading-[1.107]"
 						style={{ fontVariationSettings: "'SOFT' 0, 'WONK' 1" }}
 					>
@@ -44,7 +47,10 @@ export default function Hero(_props: HeroProps) {
 				</div>
 
 				<div className="mx-auto mt-7.25 flex w-full max-w-150 flex-col gap-3 lg:mx-0 lg:mt-0 lg:max-w-none lg:gap-3">
-					<SearchPill placeholder={hero.searchPlaceholder} />
+					<SearchPill
+						placeholder={hero.searchPlaceholder}
+						clearLabel={common.clearSearch}
+					/>
 					<Button
 						variant="primary-dark"
 						href={localizeHref(heroHrefs.primary, locale)}

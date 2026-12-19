@@ -1,4 +1,12 @@
 {
+	"bookmark": {
+		"add": "Save",
+		"remove": "Remove bookmark",
+		"signIn": "Sign in to save “{name}”",
+		"added": "Saved “{name}”.",
+		"removed": "Removed “{name}” from bookmarks."
+	},
+	"clearSearch": "Clear search",
 	"mobileNavigation": {
 		"destinations": {
 			"about": "About",
@@ -35,6 +43,7 @@
 		"save": "Save choices"
 	},
 	"header": {
+		"backToTop": "KudaDalje.info — Back to top",
 		"primaryNavLabel": "Primary",
 		"universities": "Universities",
 		"compare": "Compare",

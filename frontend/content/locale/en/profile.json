@@ -10,7 +10,6 @@
 	"university": "University",
 	"faculty": "Faculty",
 	"program": "Program",
-	"remove": "Remove bookmark",
 	"removed": "Bookmark removed",
 	"undo": "Undo",
 	"latest": "Latest result",
@@ -60,7 +59,6 @@
 	"browse": "Browse discussions",
 	"programs": "Browse programs",
 	"take": "Take the quiz",
-	"add": "Add bookmark",
 	"more": "Show {count} more replies",
 	"hide": "Hide replies"
 }

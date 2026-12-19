@@ -37,3 +37,20 @@ export function useIsInitialPageLoad(): boolean {
 	if (initialIndex === null) return true;
 	return current === initialIndex;
 }
+
+// Only populated by client-side card clicks. Keep separate visits to one URL distinct.
+const programLinks = new Map<string, string>();
+type ProgramLocation = { state: { __TSR_key?: string }; hash: string };
+
+export function rememberProgramLink(
+	location: ProgramLocation,
+	programId: string,
+) {
+	const key = location.state.__TSR_key;
+	if (key) programLinks.set(key, `program-${programId}`);
+}
+
+export function programReturnTarget({ state, hash }: ProgramLocation) {
+	const remembered = state.__TSR_key && programLinks.get(state.__TSR_key);
+	return remembered || (hash.startsWith("program-") ? hash : undefined);
+}

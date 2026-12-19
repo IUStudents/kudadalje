@@ -222,6 +222,7 @@ export function enterDemo(
 	state: DemoState,
 	username: string,
 	time: number,
+	bookmarkKey?: string,
 ): DemoState {
 	return {
 		...state,
@@ -231,6 +232,10 @@ export function enterDemo(
 				? {
 						...a,
 						inactive: false,
+						bookmarks:
+							bookmarkKey && !a.bookmarks.includes(bookmarkKey)
+								? [...a.bookmarks, bookmarkKey]
+								: a.bookmarks,
 						sessions: [
 							"desktop",
 							...a.sessions.filter((id) => id !== "desktop"),

@@ -36,7 +36,11 @@ The [program route](../src/routes/%7B-$locale%7D/programs/$uni.$faculty.$program
 
 ## Faculty tabs and program grid
 
-Build one data-driven panel for all four universities. Select the first faculty on entry. On tab selection, update the selected tab, full faculty name, localized program count and grid together. Keep the user on the same university and preserve scroll position. Implement this interaction at both sizes using the same faculty data.
+[FacultyPrograms](../src/components/universities/FacultyPrograms.tsx) reads `?faculty=` and falls back to the first faculty for missing or invalid IDs. Selection replaces the current history entry, clears the old program anchor and preserves scroll. Selecting the current faculty does nothing. The native dropdown below 1024px and keyboard tabs from 1024px share the same panel. Keep university data independent of the selection so a future catalog query can reuse the university record for the current locale.
+
+[UniversityForum](../src/components/universities/UniversityForum.tsx) derives discussions separately. Changing the faculty updates its heading, count, bookmark and cards together. Browser Back restores focus to the program link for the originating history entry. The program return link also works on a fresh visit through `#program-{id}`.
+
+Use [BookmarkButton](../src/components/ui/BookmarkButton.tsx) with an accessible name and no visible text. University and faculty headings and program cards use the borderless 24px ribbon, and program titles use a 32px ribbon that grows to 36px at 1024px. Both have 44px targets and visible keyboard focus. The filled ribbon represents a saved item.
 
 | University | Tabs in design order | Programs in the initial view |
 | --- | --- | --- |

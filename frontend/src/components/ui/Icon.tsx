@@ -12,6 +12,7 @@ export type IconName =
 	| "settings"
 	| "pen"
 	| "bookmark"
+	| "bookmark-outline"
 	| "website"
 	| "linkedin"
 	| "github"
