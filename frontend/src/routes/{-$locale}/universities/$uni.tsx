@@ -31,9 +31,6 @@ export const Route = createFileRoute("/{-$locale}/universities/$uni")({
 
 function RouteComponent() {
 	const { uni } = Route.useParams();
-	const { faculty } = Route.useSearch();
 	const { locale, t } = Route.useLoaderData();
-	return (
-		<UniversityDetail uni={uni} facultyId={faculty} locale={locale} t={t} />
-	);
+	return <UniversityDetail uni={uni} locale={locale} t={t} />;
 }

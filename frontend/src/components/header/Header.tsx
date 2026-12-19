@@ -14,6 +14,7 @@ type HeaderProps = {
 	locale?: Locale;
 	onMenuClick?: () => void;
 	onAccountClick?: () => void;
+	showSearch?: boolean;
 	onSearchClick?: () => void;
 	className?: string;
 };
@@ -24,6 +25,7 @@ const rootRoute = getRouteApi("__root__");
 export default function Header({
 	onMenuClick = () => {},
 	onAccountClick,
+	showSearch = true,
 	onSearchClick = () => {},
 	className = "",
 }: HeaderProps) {
@@ -79,19 +81,20 @@ export default function Header({
 				</nav>
 
 				<div className="flex items-center gap-2">
-					<div className="hidden items-center gap-2 lg:flex">
-						<IconButton
-							aria-label={t.search}
-							variant="plain"
-							onClick={onSearchClick}
-						>
-							<Icon
-								name="search"
-								className="size-6 lg:transition-transform lg:hover:scale-105 lg:duration-300 ease-in active:scale-95"
-							/>
-						</IconButton>
-					</div>
-
+					{showSearch && (
+						<div className="hidden items-center gap-2 lg:flex">
+							<IconButton
+								aria-label={t.search}
+								variant="plain"
+								onClick={onSearchClick}
+							>
+								<Icon
+									name="search"
+									className="size-6 lg:transition-transform lg:hover:scale-105 lg:duration-300 ease-in active:scale-95"
+								/>
+							</IconButton>
+						</div>
+					)}
 					{themeButton}
 					{viewer ? (
 						<AccountMenu

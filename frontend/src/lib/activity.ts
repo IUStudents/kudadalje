@@ -7,7 +7,9 @@ import type { DemoAccount } from "./demoAccounts";
 import { defaultLocale, type Locale } from "./locale.ts";
 
 export function resolveBookmark(key: string, locale: Locale = defaultLocale) {
-	const [uni, facultyId, programId] = key.split("/");
+	const parts = key.split("/");
+	if (parts.length > 3 || parts.some((part) => !part)) return;
+	const [uni, facultyId, programId] = parts;
 	if (!uni) return;
 	const university = getUniversityBySlug(uni);
 	const faculty = university?.faculties.find((f) => f.id === facultyId);

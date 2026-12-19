@@ -7,6 +7,7 @@ import HowItWorks from "../../components/home/HowItWorks.tsx";
 import PopularPrograms from "../../components/home/PopularPrograms.tsx";
 import UniversityStrip from "../../components/home/UniversityStrip.tsx";
 import Container from "../../components/ui/Container.tsx";
+import { getPopularPrograms } from "../../data/popularPrograms";
 import BaseLayout from "../../layouts/BaseLayout.tsx";
 import { getTranslations } from "../../lib/locale.ts";
 
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/{-$locale}/")({
 	component: Index,
 	loader: async ({ context }) => ({
 		locale: context.locale,
+		programs: getPopularPrograms(context.locale),
 		t: await getTranslations(context.locale, ["home"]),
 	}),
 	head: ({ loaderData }) => ({
@@ -28,10 +30,10 @@ function Index() {
 
 	return (
 		<BaseLayout>
-			<Header locale={locale} />
+			<Header locale={locale} showSearch={false} />
 			<main className="lg:pt-18">
 				<Hero locale={locale} />
-				<PopularPrograms locale={locale} />
+				<PopularPrograms />
 				<Container>
 					<UniversityStrip locale={locale} />
 				</Container>

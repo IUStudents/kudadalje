@@ -15,6 +15,8 @@ On [Login](../src/components/auth/AuthPage.tsx), select a sample account and cho
 | `adnanh` | University student | Open empty Posts and Bookmarks, then save a program from a university page. |
 | `ninamaric` | Alumni | Open a forum reply and edit the public profile. |
 
+Guests who select a bookmark see the item name on Login. Opening a demo account saves it once and returns focus to that control on the original localized page. The validated catalog key and source view travel in router history state through Login and Signup. Ordinary demo login still opens the dashboard. The dashboard uses the shared filled bookmark icon to remove an item. Focus moves to Undo after removal and back to the restored button after Undo.
+
 The [session provider](../src/lib/demoSession.tsx) restores [sample accounts](../src/lib/demoAccounts.ts) after hydration. It uses `sessionStorage` for per-tab account data (`kudadalje.accounts.v2`), active username (`kudadalje.demo-profile`) and separate guest quiz progress (`kudadalje.quiz.v1`). Log out preserves saved edits. Storage failure switches to memory with a warning. Use fictional details only.
 
 [Settings](../src/components/settings/SettingsPage.tsx) opens on Profile. Drafts survive section changes until you leave the page. Save changes within each section. A saved language preference does not switch the site language. Photos are center-cropped in the browser to a 256px square. The input accepts JPEG, PNG and WebP files up to 5 MB.
@@ -33,7 +35,7 @@ Account export downloads JSON locally. Deactivation hides the account until you 
 
 Preserve the homepage order **Hero → Popular Programs → UniversityStrip → How It Works → Beta Feedback**. The full-width [university strip](../src/components/home/UniversityStrip.tsx) pairs circular logo placeholders with the four linked university acronyms. It moves left at 40px per second with faded edges. Hover pauses the row and bounces just the hovered pair. On release, the strip recovers the missed distance while continuing its normal travel. The burst lasts one eighth of the accumulated pause, with a 250ms minimum. A five-second hover adds 200px over 625ms. Hovering again preserves any remaining distance. Keyboard focus pauses movement and reveals the focused link. Time spent offscreen, in a hidden tab or paused for keyboard focus adds no distance. Only one set of links appears in the tab order. Reduced motion uses a static, horizontally scrollable row. The signed-in home boards illustrate the header change only.
 
-For guests, keep the current login and signup links. When signed in, replace those desktop links with the avatar and add it next to the mobile menu. Keep search, theme and menu controls at their current breakpoints. Hide guest account actions in [MenuButton](../src/components/header/MenuButton.tsx) when signed in. The avatar opens **My profile**, **Settings** and **Log out**. Support keyboard use, Escape, outside dismissal and focus return.
+For guests, keep the current login and signup links. When signed in, replace those desktop links with the avatar and add it next to the mobile menu. Hide header search on both homepages. Keep search on other pages, theme and menu controls at their existing breakpoints. Hide guest account actions in [MenuButton](../src/components/header/MenuButton.tsx) when signed in. The avatar opens **My profile**, **Settings** and **Log out**. Support keyboard use, Escape, outside dismissal and focus return.
 
 | Viewer | Content |
 | --- | --- |

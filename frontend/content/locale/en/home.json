@@ -9,33 +9,7 @@
 		"secondaryCta": "Compare programs"
 	},
 	"popular": {
-		"title": "Popular programs",
-		"seeAll": "View all programs",
-		"seeAllHref": "/programs",
-		"allPrograms": "All programs",
-		"descriptionPlaceholder": "Short description of programs",
-		"programs": {
-			"engineering": {
-				"name": "Engineering",
-				"description": "Computer Sciences, Electrical, Mechanical and Bioengineering"
-			},
-			"economics": {
-				"name": "Economics",
-				"description": "Finance, management, marketing"
-			},
-			"medicine": {
-				"name": "Medicine",
-				"description": "Medicine, dentistry, nursing"
-			},
-			"law": {
-				"name": "Law",
-				"description": "Law, politics, psychology"
-			},
-			"psychology": {
-				"name": "Psychology",
-				"description": "Counselling, research, education"
-			}
-		}
+		"title": "Popular programs"
 	},
 	"howItWorks": {
 		"title": "How it works",

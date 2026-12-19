@@ -1,12 +1,19 @@
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import {
+	getRouteApi,
+	Link,
+	useLocation,
+	useNavigate,
+} from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import BaseLayout from "../../layouts/BaseLayout";
+import { resolveBookmarkIntent } from "../../lib/bookmarkIntent";
 import { useDemoSession } from "../../lib/demoSession";
 import {
 	getTranslations,
 	type Locale,
 	type Translations,
 } from "../../lib/locale.ts";
+import { formatMessage } from "../../lib/quiz/format";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
@@ -67,6 +74,13 @@ function AuthPageContent({
 	t: Translations<"auth" | "profile">;
 }) {
 	const { viewer, accounts, login, ready } = useDemoSession();
+	const { locale } = localeRoute.useRouteContext();
+	const bookmarkIntent = useLocation({
+		select: (location) => location.state.bookmarkIntent,
+	});
+	const bookmark = !viewer
+		? resolveBookmarkIntent(bookmarkIntent, locale)
+		: undefined;
 	const [selected, setSelected] = useState("");
 	const demo =
 		accounts.find((a) => a.profile.username === selected) ?? accounts[0];
@@ -95,6 +109,8 @@ function AuthPageContent({
 		void navigate({
 			to: nextMode === "signup" ? "/{-$locale}/signup" : "/{-$locale}/login",
 			params: (prev) => ({ ...prev }),
+			state: { bookmarkIntent },
+			replace: !!bookmark,
 		});
 	}
 
@@ -139,6 +155,14 @@ function AuthPageContent({
 					</div>
 
 					<div className="auth-panel min-w-0">
+						{bookmark && !signup && (
+							<p
+								role="status"
+								className="mb-4 rounded-leaf bg-alt px-4 py-3 font-bold text-text wrap-anywhere"
+							>
+								{formatMessage(t.login.saveBookmark, { name: bookmark.name })}
+							</p>
+						)}
 						{signup ? (
 							<RegisterForm
 								className="auth-form"
@@ -176,7 +200,14 @@ function AuthPageContent({
 										type="button"
 										className="mt-4 min-h-11 w-full cursor-pointer rounded-leaf border-2 border-muted bg-surface px-4 py-2 font-bold text-text transition-colors hover:bg-alt focus-visible:outline-2 focus-visible:outline-offset-2"
 										onClick={() => {
-											login(demo.profile.username);
+											login(demo.profile.username, bookmark?.key);
+											if (bookmark) {
+												void navigate({
+													...bookmark.destination,
+													replace: true,
+												});
+												return;
+											}
 											void navigate({
 												to: "/{-$locale}/dashboard",
 												params: (prev) => ({ ...prev }),

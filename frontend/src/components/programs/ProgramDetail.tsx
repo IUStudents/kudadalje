@@ -5,8 +5,8 @@ import type { Locale, Translations } from "../../lib/locale";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
+import BookmarkButton from "../ui/BookmarkButton";
 import Container from "../ui/Container";
-import BookmarkButton from "../universities/BookmarkButton";
 
 type ProgramDetailProps = {
 	uni: string;
@@ -48,27 +48,30 @@ export default function ProgramDetail({
 						{copy.back} · {program.abbreviation} / {program.tabLabel}
 					</Link>
 
-					<div className="mt-6 grid justify-items-start lg:mt-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-10">
+					<div className="mt-6 lg:mt-8">
 						<p className="text-[15px] font-bold text-muted">
 							{copy.fields[program.field]}
 						</p>
-						<h1
-							ref={heading}
-							tabIndex={-1}
-							className="mt-1 font-display text-[40px] font-semibold leading-[1.17] lg:col-start-1 lg:mt-2 lg:text-[60px]"
-						>
-							{program.name}
-						</h1>
-						<p className="mt-4 text-muted lg:col-start-1 lg:mt-6 lg:text-[19px]">
+						<div className="mt-1 flex items-start gap-2 lg:mt-2 lg:gap-4">
+							<h1
+								ref={heading}
+								tabIndex={-1}
+								className="min-w-0 font-display text-[40px] font-semibold leading-[1.17] lg:text-[60px]"
+							>
+								{program.name}
+							</h1>
+							<div className="mt-px lg:mt-[13px]">
+								<BookmarkButton
+									id={program.bookmarkKey}
+									name={program.name}
+									variant="title"
+									labels={copy.bookmark}
+								/>
+							</div>
+						</div>
+						<p className="mt-4 text-lg text-muted lg:text-[19px]">
 							{program.university} · {program.faculty}
 						</p>
-						<div className="mt-6 lg:col-start-2 lg:row-start-2 lg:mt-2 lg:self-center">
-							<BookmarkButton
-								id={program.bookmarkKey}
-								name={program.name}
-								labels={copy.bookmark}
-							/>
-						</div>
 					</div>
 
 					<section className="mt-12 lg:mt-17">

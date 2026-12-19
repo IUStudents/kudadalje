@@ -19,12 +19,12 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 
 | Public route | Behavior in this checkout |
 | --- | --- |
-| `/` | Hero, Popular Programs, the scrolling university logo and acronym strip (`UniversityStrip`), How It Works and Beta Feedback |
+| `/` | Hero, six curated program links from the local catalog, the scrolling university logo and acronym strip (`UniversityStrip`), How It Works and Beta Feedback |
 | `/about` | About page |
 | `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with linkable faculties, program anchors, demo bookmarks and forum links to public profiles |
 | `/programs` | Coming-soon directory |
 | `/programs/$uni/$faculty/$program` | Localized program, institution, admission facts, advantages, disadvantages, bookmark and return link to the exact faculty card |
-| `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and homepage categories to the directory. Unknown slugs return 404. |
+| `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and legacy category links to the directory. Unknown slugs return 404. |
 | `/quiz` | Browser-based interest questionnaire with ranked sample programs, sharing and separate tab-local progress for guests and each demo account |
 | `/contact` | Validates the fields and opens an email draft |
 | `/login`, `/signup` | Local form validation and four roles. Login opens a sample account for this tab. |
@@ -33,9 +33,9 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `/settings` | Profile, Account, Security and Notifications. Local JSON export and simulated account actions. Password and two-factor setup are previews. |
 | `/survey` | Local preview of the beta feedback form |
 
-Page components compose the header and footer explicitly. Use the [homepage](../src/routes/%7B-$locale%7D/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
+Page components compose the header and footer explicitly. The homepage passes `showSearch={false}` in both languages. Its header, menu and footer logos scroll back to the hero without changing browser history. Reduced motion skips the animation. Elsewhere the logos link to the localized homepage. Its hero search field provides a localized clear button and supports Escape. Search results are still pending. Use the [homepage](../src/routes/%7B-$locale%7D/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
 
-For signed-in navigation, public profiles, the dashboard and settings, read the [dashboard handoff](Dashboard.md). It links the Penpot boards and records where the current UI takes precedence. Follow the [university selector](../src/components/universities/UniversityDetail.tsx) for both account pages, with a dropdown below 1024px and tabs from 1024px.
+For signed-in navigation, public profiles, the dashboard and settings, read the [dashboard handoff](Dashboard.md). It links the Penpot boards and records where the current UI takes precedence. Follow the [university selector](../src/components/universities/FacultyPrograms.tsx) for both account pages, with a dropdown below 1024px and tabs from 1024px.
 
 The routes above use Bosnian by default. Prefix them with `/en` for English. See [Localization](#localization) for routing and text storage. The root document applies the saved theme before first paint, falling back to the system preference. Dark colors are defined under `:root.dark`.
 
@@ -75,12 +75,12 @@ The project's [TypeScript helper](../src/lib/locale.ts) loads JSON lazily with V
 
 | File in each language directory | Text it owns |
 | --- | --- |
-| `common.json` | Header, footer, mobile navigation, cookie preferences and missing pages |
+| `common.json` | Header, footer, mobile navigation, search clearing, shared bookmark actions, cookie preferences and missing pages |
 | `about.json` | About page title and body |
 | `academicLabels.json` | Name prefixes, degrees, professional titles and their abbreviations |
 | `auth.json` | Login, signup, role choices and form errors |
 | `contact.json` | Contact form, validation and email draft |
-| `home.json` | Homepage title, hero, popular programs, steps and beta feedback |
+| `home.json` | Homepage title, hero, popular programs heading, steps and beta feedback |
 | `profile.json` | Dashboard, public profiles, roles, activity, bookmarks and saved results |
 | `programDetail.json` | Study fields, facts, bookmark actions, pros and cons, missing data and sources |
 | `quiz.json` | Quiz controls, preferences, results, explanations and sample program names |

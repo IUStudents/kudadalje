@@ -16,3 +16,6 @@
 2026-12-18 14:34 CET | Codex | Reviewed Markdown API prefixes and the staging tracker | Found one versioned reference in the frontend blueprint.
 2026-12-18 14:34 CET | Codex | Updated API references in blueprint.md | Documented routes under `/api` without a version segment.
 2026-12-18 14:34 CET | Codex | Verified all seven route edits and rescanned 54 project Markdown files | No old API prefixes remain. Documentation only. No tests or builds run.
+2026-12-18 15:36 CET | Codex | Reviewed the frontend guide, blueprint and staging tracker | Confirmed the priority queue can be saved as a new document in frontend/ai/.
+2026-12-18 15:37 CET | Codex | Created frontend/ai/FrontendPriorityQueue.md | Recorded 18 tasks across four phases with effort estimates, dependencies, proposed staff permissions and completion checks.
+2026-12-18 15:37 CET | Codex | Checked the priority queue against the task sections and validated Markdown structure | All 18 task numbers, priorities and estimates match. Three tables, six fenced examples, local links and whitespace passed. Documentation only, no typecheck or build required.

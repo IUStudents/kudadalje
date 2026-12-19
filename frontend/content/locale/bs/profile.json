@@ -10,7 +10,6 @@
 	"university": "Univerzitet",
 	"faculty": "Fakultet",
 	"program": "Studijski program",
-	"remove": "Ukloni iz sačuvanih",
 	"removed": "Stavka je uklonjena",
 	"undo": "Poništi",
 	"latest": "Posljednji rezultat",
@@ -60,7 +59,6 @@
 	"browse": "Pregledaj rasprave",
 	"programs": "Pregledaj programe",
 	"take": "Pokreni kviz",
-	"add": "Sačuvaj",
 	"more": "Prikaži još {count} odgovora",
 	"hide": "Sakrij odgovore"
 }
