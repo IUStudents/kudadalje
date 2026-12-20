@@ -12,3 +12,4 @@
 2026-12-19 22:29 CET | Codex | Checked the production program page in Chrome with a long title in both themes and languages | Exited with code 13. Reviewing output.
 2026-12-19 22:29 CET | Codex | Retried local Chrome after sandbox loopback denial and checked layout, return links and bookmarks | Passed all 20 language, theme and viewport combinations, keyboard navigation, scroll and focus restoration, bookmark sign-in and toggles.
 2026-12-19 22:29 CET | Codex | Reviewed 360, 1024 and 1440px screenshots and final diff | ECTS and header spacing verified. Existing mobile title wrapping can split long words at 360px. No changes outside the approved frontend scope.
+2026-12-20 14:20 CET | Codex | Saved agreed Task 6 plan in frontend/ai/Compare.md and linked it from the priority queue | Documentation only. Task 6 remains queued for implementation.
