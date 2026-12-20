@@ -88,16 +88,21 @@ export default function NotificationSettings({
 						{(["from", "until"] as const).map((k) => (
 							<label key={k} className={`${caption} min-w-0`}>
 								{t[k]}
-								<input
-									className={`${input} disabled:opacity-60`}
-									type="time"
-									required
-									disabled={!draft.enabled || !draft.quiet}
-									value={draft[k]}
-									aria-invalid={invalid}
-									aria-describedby="time-error"
-									onChange={(e) => change({ [k]: e.target.value })}
-								/>
+								{/* iOS can add padding to the width of a full-width time input. */}
+								<span
+									className={`${input} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-text has-disabled:opacity-60`}
+								>
+									<input
+										className="grid h-full w-full min-w-0 grid-cols-[1fr_auto] items-center bg-transparent p-0 focus:outline-none"
+										type="time"
+										required
+										disabled={!draft.enabled || !draft.quiet}
+										value={draft[k]}
+										aria-invalid={invalid}
+										aria-describedby="time-error"
+										onChange={(e) => change({ [k]: e.target.value })}
+									/>
+								</span>
 							</label>
 						))}
 					</div>
