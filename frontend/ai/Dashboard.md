@@ -21,7 +21,9 @@ The [session provider](../src/lib/demoSession.tsx) restores [sample accounts](..
 
 [Settings](../src/components/settings/SettingsPage.tsx) opens on Profile. Drafts survive section changes until you leave the page. Save changes within each section. A saved language preference does not switch the site language. Photos are center-cropped in the browser to a 256px square. The input accepts JPEG, PNG and WebP files up to 5 MB.
 
-Account export downloads JSON locally. Deactivation hides the account until you reopen it from Login. Deletion removes the sample and its activity for this tab. A fresh, independent tab starts with the original data. Security uses example devices and login history. Password and two-factor dialogs are informational previews. Notification and email changes send no messages.
+[Forum questions](ForumQuestions.md) belong to the author’s demo account. Posts includes the original title and any details, the university, date, reply count and link to the exact thread. Guests who start a question return to that forum with the title focused after demo login. A fresh independent tab has only example discussions.
+
+Account export downloads JSON locally, including submitted questions. Deactivation hides the account until you reopen it from Login. Deletion removes the sample and its activity for this tab. A fresh, independent tab starts with the original data. Security uses example devices and login history. Password and two-factor dialogs are informational previews. Notification and email changes send no messages.
 
 ## What to keep from the frontend
 

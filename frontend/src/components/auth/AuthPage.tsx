@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import BaseLayout from "../../layouts/BaseLayout";
 import { resolveBookmarkIntent } from "../../lib/bookmarkIntent";
 import { useDemoSession } from "../../lib/demoSession";
+import { resolveForumIntent } from "../../lib/forum/intent";
 import {
 	getTranslations,
 	type Locale,
@@ -81,6 +82,11 @@ function AuthPageContent({
 	const bookmark = !viewer
 		? resolveBookmarkIntent(bookmarkIntent, locale)
 		: undefined;
+	const forumIntent = useLocation({
+		select: (location) => location.state.forumIntent,
+	});
+	const forum =
+		!viewer && !bookmark ? resolveForumIntent(forumIntent, locale) : undefined;
 	const [selected, setSelected] = useState("");
 	const demo =
 		accounts.find((a) => a.profile.username === selected) ?? accounts[0];
@@ -109,8 +115,8 @@ function AuthPageContent({
 		void navigate({
 			to: nextMode === "signup" ? "/{-$locale}/signup" : "/{-$locale}/login",
 			params: (prev) => ({ ...prev }),
-			state: { bookmarkIntent },
-			replace: !!bookmark,
+			state: { bookmarkIntent, forumIntent },
+			replace: !!(bookmark || forum),
 		});
 	}
 
@@ -200,7 +206,15 @@ function AuthPageContent({
 										type="button"
 										className="mt-4 min-h-11 w-full cursor-pointer rounded-leaf border-2 border-muted bg-surface px-4 py-2 font-bold text-text transition-colors hover:bg-alt focus-visible:outline-2 focus-visible:outline-offset-2"
 										onClick={() => {
-											login(demo.profile.username, bookmark?.key);
+											login(
+												demo.profile.username,
+												bookmark?.key,
+												forum?.params.uni,
+											);
+											if (forum) {
+												void navigate({ ...forum, replace: true });
+												return;
+											}
 											if (bookmark) {
 												void navigate({
 													...bookmark.destination,

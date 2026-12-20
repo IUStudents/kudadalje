@@ -73,7 +73,7 @@
 			"id": "content",
 			"heading": "Korisnički sadržaj",
 			"paragraphs": [
-				"Tekst i poveznice koje dodate profilu mogu se pojaviti u njegovom pregledu. Rasprave i odgovori na forumu služe kao primjeri. Demo trenutno ne objavljuje nove teme, komentare ni glasove posjetilaca."
+				"Tekst i poveznice koje dodate profilu mogu se pojaviti u njegovom pregledu. Pitanja koja postavite na forumu čuvaju se u ovoj kartici preglednika i mogu ostati nakon osvježavanja ili odjave. Svako ko koristi istu karticu može ih pročitati. Ne unosite osjetljive podatke."
 			]
 		},
 		{

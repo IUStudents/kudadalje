@@ -15,6 +15,7 @@ import {
 	restoreDemo,
 	viewerKey,
 } from "./demoAccounts";
+import { type CreateQuestionInput, createQuestion } from "./forum/questions";
 import { initialState, type QuizState, STORAGE_KEY } from "./quiz/state";
 
 function useDemoStore() {
@@ -54,7 +55,14 @@ function useDemoStore() {
 		savedOnLogin.current = undefined;
 		return true;
 	}, []);
-	function login(username: string, bookmarkKey?: string) {
+	const askOnLogin = useRef<string | undefined>(undefined);
+	const takeQuestionIntent = useCallback((slug: string) => {
+		if (askOnLogin.current !== slug) return false;
+		askOnLogin.current = undefined;
+		return true;
+	}, []);
+	function login(username: string, bookmarkKey?: string, forumSlug?: string) {
+		askOnLogin.current = forumSlug;
 		savedOnLogin.current = bookmarkKey;
 		const time = Date.now();
 		setState((prev) => prev && enterDemo(prev, username, time, bookmarkKey));
@@ -83,6 +91,15 @@ function useDemoStore() {
 					}),
 				},
 		);
+	}
+	async function submitQuestion(input: CreateQuestionInput) {
+		const question = createQuestion(account, input);
+		update((owner) =>
+			owner.profile.username === account?.profile.username
+				? { ...owner, questions: [question, ...owner.questions] }
+				: owner,
+		);
+		return question;
 	}
 	function toggleBookmark(key: string) {
 		update((a) => ({
@@ -115,6 +132,8 @@ function useDemoStore() {
 		viewer: state ? (account?.profile ?? null) : undefined,
 		login,
 		takeBookmarkFocus,
+		takeQuestionIntent,
+		submitQuestion,
 		logout,
 		update,
 		toggleBookmark,
