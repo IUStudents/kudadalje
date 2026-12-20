@@ -1,4 +1,4 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useLocation } from "@tanstack/react-router";
 import {
 	createContext,
 	type ReactNode,
@@ -39,17 +39,23 @@ const secondary = `${action} border-2 border-muted text-text`;
 
 export function CookiePreferences({ children }: { children: ReactNode }) {
 	const { t } = localeRoute.useLoaderData();
-	const [saved, setSaved] = useState<Choices | null>(null);
-	const [view, setView] = useState<"notice" | "settings" | null>(null);
-	const [draft, setDraft] = useState(essentialOnly);
+	const readingLegalPage = useLocation({
+		select: ({ pathname }) =>
+			/^\/(?:en\/)?(?:privacy|terms)\/?$/.test(pathname),
+	});
+	// Undefined until the first storage read. A manual draft takes precedence
+	// over the route-dependent notice, including before a choice is saved.
+	const [saved, setSaved] = useState<Choices | null>();
+	const [draft, setDraft] = useState<Choices | null>(null);
+	const view = draft
+		? "settings"
+		: saved === null && !readingLegalPage
+			? "notice"
+			: null;
 	const dialog = useRef<HTMLDialogElement>(null);
 
 	useEffect(() => {
-		const restore = () => {
-			const choices = readChoices();
-			setSaved(choices);
-			if (!choices) setView("notice");
-		};
+		const restore = () => setSaved(readChoices());
 		restore();
 		const sync = (event: StorageEvent) => {
 			if (event.key === storageKey || event.key === null) restore();
@@ -71,7 +77,6 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 
 	function open() {
 		setDraft(saved ?? essentialOnly);
-		setView("settings");
 	}
 	function save(choices: Choices) {
 		try {
@@ -79,7 +84,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 		} catch {
 			// Keep the selection for this visit when storage is blocked.
 		}
-		setView(null);
+		setDraft(null);
 		setSaved(choices);
 	}
 
@@ -109,7 +114,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 				}}
 				className={`cookie-popup fixed inset-x-0 top-auto bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto mb-0 max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] overflow-y-auto overscroll-contain rounded-campus border border-muted bg-surface p-4 text-text shadow-[0_12px_32px_rgba(0,0,0,0.24)] backdrop:bg-menu-backdrop backdrop:backdrop-blur-[2px] ${view === "settings" ? "max-w-lg lg:max-w-5xl" : "max-w-85 lg:mr-6"}`}
 			>
-				{view === "notice" ? (
+				{!draft ? (
 					<div className="grid gap-2.5">
 						<h2
 							id="cookie-heading"

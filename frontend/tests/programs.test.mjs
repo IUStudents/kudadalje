@@ -163,3 +163,16 @@ test("bookmark and clear labels have matching Bosnian and English keys and place
 	};
 	assert.deepEqual(await messages("bs"), await messages("en"));
 });
+
+test("campus map labels have the same keys and nonempty text in both languages", async () => {
+	for (const locale of ["bs", "en"]) {
+		const { universityDetail } = await getTranslations(locale, [
+			"universityDetail",
+		]);
+		const { campusMap } = universityDetail;
+		assert.deepEqual(Object.keys(campusMap).sort(), ["title", "unavailable"]);
+		for (const label of Object.values(campusMap)) {
+			assert.ok(label.trim(), locale);
+		}
+	}
+});

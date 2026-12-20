@@ -1,7 +1,14 @@
 // Run after npm run build. Exercise the actual Start handler without opening a port.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import bs from "../content/locale/bs/universityDetail.json" with {
+	type: "json",
+};
+import en from "../content/locale/en/universityDetail.json" with {
+	type: "json",
+};
 import server from "../dist/server/server.js";
+import { universitiesData } from "../src/data/universities.ts";
 
 async function request(path) {
 	const response = await server.fetch(
@@ -70,6 +77,80 @@ test("old program links redirect without losing the locale or guessing a univers
 			assert.equal(result.status, 307);
 			assert.equal(result.location, prefix + target);
 		}
+	}
+});
+
+test("concurrent university requests render one localized campus overview in reading order", async () => {
+	await Promise.all(
+		Object.entries({ bs, en }).flatMap(([locale, copy]) =>
+			universitiesData.map(async (university) => {
+				const prefix = locale === "en" ? "/en" : "";
+				const { status, html } = await request(
+					`${prefix}/universities/${university.slug}`,
+				);
+				assert.equal(status, 200);
+				assert.ok(
+					html.includes(
+						`<title>${university.name[locale]} · KudaDalje.info</title>`,
+					),
+				);
+				assert.doesNotMatch(
+					html,
+					/<iframe\b|<script[^>]+(?:maps\.googleapis|maps\.google\.|mapbox|openstreetmap)/i,
+				);
+				const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
+				assert.ok(main);
+				assert.equal(main.match(/<h1\b/g)?.length, 1);
+				assert.equal(
+					main.match(/<h1[^>]*>([^<]+)/)?.[1],
+					university.fullName[locale],
+				);
+				assert.equal(main.match(/bg-campus-photo/g)?.length, 1);
+				const overview = main.match(
+					/<div[^>]*bg-campus-photo[\s\S]*?(?=<h2\b)/,
+				)?.[0];
+				assert.ok(overview);
+				assert.doesNotMatch(
+					overview,
+					/<(?:a|button|input|select|textarea|summary|script)\b|tabindex=|contenteditable=/i,
+				);
+				assert.ok(overview.includes(`data-type="${university.type}"`));
+				assert.equal(overview.match(/<dl\b/g)?.length, 1);
+				assert.equal(
+					overview.match(
+						/<div[^>]*><dt[^>]*>[^<]+<\/dt><dd[^>]*>[^<]+<\/dd><\/div>/g,
+					)?.length,
+					2,
+				);
+				const rendered = Array.from(overview.matchAll(/>([^<]+)</g), (match) =>
+					match[1].replaceAll("&amp;", "&"),
+				);
+				assert.deepEqual(rendered, [
+					copy.campusPhoto,
+					copy.institutionType[university.type],
+					copy.location,
+					university.location[locale],
+					copy.accreditation,
+					university.accreditation[locale],
+					copy.campusMap.title,
+					copy.campusMap.unavailable,
+				]);
+			}),
+		),
+	);
+});
+
+test("unknown universities keep the localized missing view without an overview", async () => {
+	for (const [prefix, copy] of [
+		["", bs],
+		["/en", en],
+	]) {
+		const { status, html } = await request(`${prefix}/universities/unknown`);
+		assert.equal(status, 200);
+		const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
+		assert.equal(main?.match(/<h1[^>]*>([^<]+)/)?.[1], copy.notFound.heading);
+		assert.doesNotMatch(main, /bg-campus-photo|<dl\b/);
+		assert.ok(!main.includes(copy.campusMap.title));
 	}
 });
 

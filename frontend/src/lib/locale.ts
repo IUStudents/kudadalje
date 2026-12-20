@@ -5,11 +5,13 @@ import type common from "../../content/locale/en/common.json";
 import type compare from "../../content/locale/en/compare.json";
 import type contact from "../../content/locale/en/contact.json";
 import type home from "../../content/locale/en/home.json";
+import type privacy from "../../content/locale/en/privacy.json";
 import type profile from "../../content/locale/en/profile.json";
 import type programDetail from "../../content/locale/en/programDetail.json";
 import type quiz from "../../content/locale/en/quiz.json";
 import type settings from "../../content/locale/en/settings.json";
 import type survey from "../../content/locale/en/survey.json";
+import type terms from "../../content/locale/en/terms.json";
 import type universityDetail from "../../content/locale/en/universityDetail.json";
 import type universityDirectory from "../../content/locale/en/universityDirectory.json";
 
@@ -25,11 +27,13 @@ type Namespaces = {
 	compare: typeof compare;
 	contact: typeof contact;
 	home: typeof home;
+	privacy: typeof privacy;
 	profile: typeof profile;
 	programDetail: typeof programDetail;
 	quiz: typeof quiz;
 	settings: typeof settings;
 	survey: typeof survey;
+	terms: typeof terms;
 	universityDetail: typeof universityDetail;
 	universityDirectory: typeof universityDirectory;
 };

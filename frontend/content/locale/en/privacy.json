@@ -1,0 +1,120 @@
+{
+	"title": "Privacy Policy",
+	"description": "Find out where KudaDalje keeps your quiz answers, profile edits and preferences, and how to remove them.",
+	"introduction": "Learn what stays in your browser, what you can share and how to manage your information.",
+	"sections": [
+		{
+			"id": "introduction",
+			"heading": "Introduction",
+			"paragraphs": [
+				"KudaDalje helps students and families explore study options in Sarajevo. This policy covers the current demo, whether you browse as a guest or open a sample profile.",
+				"Use fictional details when trying features. On a shared device, someone who opens the same tab may see your changes."
+			]
+		},
+		{
+			"id": "information",
+			"heading": "Information we use",
+			"paragraphs": [
+				"The names on sample profiles and the posts in example discussions are fictional. What you enter depends on the features you use."
+			],
+			"items": [
+				"Forms and profiles can include a name, username, email address, role, photo and links.",
+				"The quiz and catalog use your answers, study preferences and bookmarks. Your browser also remembers your settings.",
+				"The contact form uses your message and reply address. The survey preview lets you enter a rating and comments."
+			]
+		},
+		{
+			"id": "usage",
+			"heading": "How we use information",
+			"paragraphs": [
+				"Your browser uses your entries to display your profile, remember choices, calculate recommendations and prepare a contact message.",
+				"The registration form checks fields on your device without creating a real account. Signing in opens a sample account. The survey preview checks your answers without collecting submissions."
+			]
+		},
+		{
+			"id": "storage",
+			"heading": "Data storage",
+			"paragraphs": [
+				"Refreshing a page and signing out have different effects on your information."
+			],
+			"items": [
+				"Your theme and cookie choices can last across visits until you change them or clear site data.",
+				"The tab remembers the active profile until you sign out or the session ends. Each demo account in that tab has separate edits, bookmarks and quiz progress. These survive refresh and sign-out, usually until you close the tab. Guest progress stays separate.",
+				"Comparison selections reset when you refresh or leave the page. Registration and survey entries stay in their forms.",
+				"If your browser blocks storage, changes may last only in memory and disappear when you refresh."
+			]
+		},
+		{
+			"id": "cookies",
+			"heading": "Cookies and preferences",
+			"paragraphs": [
+				"Essential features such as resuming the quiz use browser storage. We also use it to remember your theme and cookie choices. The analytics and marketing options are for possible future services. The demo currently loads neither type of tool.",
+				"You can read both documents before deciding. Reading them gives no consent. Reopen Cookie Settings here or in the footer to review your choices."
+			]
+		},
+		{
+			"id": "quiz",
+			"heading": "Quiz and recommendations",
+			"paragraphs": [
+				"Your browser compares your answers and preferences for subjects, university type, language and budget with sample programs. Guests and each profile have separate progress. High school student profiles also show the latest completed result.",
+				"When you choose to share, your device may offer a list of apps. If sharing is unavailable or fails, we try to copy the text to your clipboard. If that fails too, you can copy it manually. Be mindful of what stays on a shared device’s clipboard."
+			]
+		},
+		{
+			"id": "profiles",
+			"heading": "Profiles and bookmarks",
+			"paragraphs": [
+				"You can edit a sample profile and bookmark universities, faculties and programs. Your browser processes the photo you select on your device and saves a smaller copy with the profile.",
+				"Visibility settings change the profile preview in the demo. Anyone using the same tab can select a sample account, so try a fictional name and a picture that does not identify you."
+			]
+		},
+		{
+			"id": "content",
+			"heading": "User-generated content",
+			"paragraphs": [
+				"Text and links you add to a profile may appear in its preview. Forum discussions and replies are examples. The demo currently has no live posting, commenting or voting."
+			]
+		},
+		{
+			"id": "third-parties",
+			"heading": "Third-party services",
+			"paragraphs": [
+				"When you open a page, your browser requests fonts from Google Fonts. Google may receive your IP address and browser information during that request, even before you choose cookie preferences.",
+				"University and external profile links take you to other sites. When you open an email draft or share results, the chosen app may receive the content. Check its privacy settings before sending anything."
+			]
+		},
+		{
+			"id": "data-management",
+			"heading": "Managing your data",
+			"paragraphs": [
+				"You can review and change information on the device you used."
+			],
+			"items": [
+				"In Settings, edit your profile, change its visibility or download a JSON copy of your account data. Keep the downloaded file safe.",
+				"Select a bookmark again to remove it. Deactivating or deleting an account affects only the demo in the current tab.",
+				"Clear this site’s data in your browser and close its tabs to remove local preferences and end the session. Manage downloaded files and sent messages separately."
+			]
+		},
+		{
+			"id": "minors",
+			"heading": "Privacy of minors",
+			"paragraphs": [
+				"If you’re still in school, you can explore programs and take the quiz as a guest. Leave out your home address, phone number, real passwords and other sensitive details. If you’re worried about something you shared, talk to an adult you trust or contact us below."
+			]
+		},
+		{
+			"id": "changes",
+			"heading": "Changes to this policy",
+			"paragraphs": [
+				"When the way we use information changes, we will describe the changes here. The date at the top of this page tells you which version you’re reading."
+			]
+		},
+		{
+			"id": "contact",
+			"heading": "Contact",
+			"paragraphs": [
+				"For privacy questions, email us directly or use the contact form. The form opens a draft in your email app. Review the message and decide whether to send it."
+			]
+		}
+	]
+}

@@ -25,10 +25,10 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 4 | [x] Bookmark redesign | 🔴 P0 | 2–4 h |
 | 5 | [x] Program detail page redesign | 🟠 P1 | 1–2 days |
 | 6 | [x] Compare page | 🟠 P1 | 2–3 days |
-| 7 | Privacy Policy | 🟠 P1 | 3–5 h |
-| 8 | Terms of Use | 🟠 P1 | 2–4 h |
-| 9 | University detail layout | 🟠 P1 | 4–6 h |
-| 10 | Google Maps integration | 🟠 P1 | 1–2 days |
+| 7 | [x] Privacy Policy | 🟠 P1 | 3–5 h |
+| 8 | [x] Terms of Use | 🟠 P1 | 2–4 h |
+| 9 | [x] [University detail layout](UniversityDetailLayout.md) | 🟠 P1 | 4–6 h |
+| 10 | [Google Maps integration](GoogleMapsIntegration.md) | 🟠 P1 | 1–2 days |
 | 11 | Quiz PDF and PNG export | 🟡 P2 | 1–2 days |
 | 12 | Forum question submission | 🟡 P2 | 1–2 days |
 | 13 | Forum comments and replies | 🟡 P2 | 1–1.5 days |
@@ -38,7 +38,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 17 | Moderator panel | 🔵 P3 | 1–2 days |
 | 18 | Inline content editing | 🔵 P3 | 3–5 days |
 
-**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5 and 6 are complete. Tasks 7–18 remain queued.
+**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–8 are complete. Tasks 9–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
 
 ## Phase 1 — Fixes and shared UI improvements
 
@@ -109,42 +109,31 @@ The homepage, header, mobile menu and footer link to the localized comparison pa
 
 Start with the local catalog. Clearly mark missing information and keep the page ready for the comparison API.
 
-### 7. Privacy Policy
+### 7. [x] Privacy Policy
 
 **3–5 hours**
 
-Create `/privacy` with a reusable layout for long-form informational pages. Cover account information, quiz results, bookmarks, cookies, browser storage, user-generated content, data management and contact information. Include third-party services such as Google Maps when introduced.
+The [Privacy Policy](LegalPages.md#task-7--privacy-policy) at `/privacy` and `/en/privacy` describes the current demo. Visitors can read it before choosing cookie preferences. Verify the wording against deployed services and complete legal review before production publication.
 
-Prepare Bosnian and English versions. Review the final wording against actual production behavior before publication.
-
-### 8. Terms of Use
+### 8. [x] Terms of Use
 
 **2–4 hours · Reuses Task 7**
 
-Build `/terms` with the same layout as the Privacy Policy. Cover account responsibilities, acceptable conduct, forum participation, moderation, educational information disclaimers and platform usage.
+The [Terms of Use](LegalPages.md#task-8--terms-of-use) at `/terms` and `/en/terms` reuse the Privacy layout. The localized footer links both documents and opens Cookie Settings.
 
-Link both legal pages from registration and verify the existing footer links in both languages.
+**Deferred work.** [Registration integration](LegalPages.md#routing-localization-and-footer) is deferred to a separately authorized task. Keep Login, Register and the existing checkbox unchanged.
 
-### 9. University detail layout
+### 9. [x] University detail layout
 
 **4–6 hours**
 
-Restructure the top of `UniversityDetail.tsx`. Make the campus photo closer to square, move the basic information card toward the center and reserve the right side for the map.
-
-```text
-┌──────────────┐ ┌────────────────┐ ┌──────────────────┐
-│              │ │                │ │                  │
-│   Campus     │ │   Basic info   │ │   Campus map     │
-│    photo     │ │                │ │                  │
-│              │ │                │ │                  │
-└──────────────┘ └────────────────┘ └──────────────────┘
-```
-
-Adapt all three sections for tablets and phones. The current image is a placeholder, so define how real campus photos will fit and crop before introducing image editing.
+The [campus overview](UniversityDetailLayout.md) shows the photo placeholder, university facts and a localized map availability message. On tablets the map spans the second row. On phones the three panels stack. The plan includes photo cropping rules and verification results.
 
 ### 10. Google Maps integration
 
-**1–2 days · Builds on Task 9**
+**1–2 days · Builds on completed Task 9**
+
+See the [Task 10 implementation plan](GoogleMapsIntegration.md) for campus verification, on-demand loading, directions, billing, privacy and release checks.
 
 Add an interactive map centered on the appropriate campus. Highlight the university area using verified geographical boundaries and offer a way to open directions in Google Maps.
 

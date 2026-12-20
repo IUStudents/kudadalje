@@ -21,12 +21,14 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | --- | --- |
 | `/` | Hero, six curated program links from the local catalog, the scrolling university logo and acronym strip (`UniversityStrip`), How It Works and Beta Feedback |
 | `/about` | About page |
-| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with linkable faculties, program anchors, demo bookmarks and forum links to public profiles |
+| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with a [responsive campus overview](UniversityDetailLayout.md), linkable faculties, program anchors, demo bookmarks and forum links to public profiles |
 | `/programs` | Coming-soon directory |
 | `/programs/$uni/$faculty/$program` | Localized program, institution, admission facts, advantages, disadvantages, bookmark and return link to the exact faculty card |
 | `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and legacy category links to the directory. Unknown slugs return 404. |
 | `/compare` | [Compare two local offerings](Compare.md) with cascading selectors. Desktop shows side-by-side results. Mobile and tablet use collapsible cards and category tabs. |
 | `/quiz` | Browser-based interest questionnaire with ranked sample programs, sharing and separate tab-local progress for guests and each demo account |
+| `/privacy` | [Privacy Policy](LegalPages.md#task-7--privacy-policy) for the demo with 13 sections, stable section IDs and manual Cookie Settings |
+| `/terms` | [Terms of Use](LegalPages.md#task-8--terms-of-use) for the demo with 15 sections and the shared responsive contents navigation |
 | `/contact` | Validates the fields and opens an email draft |
 | `/login`, `/signup` | Local form validation and four roles. Login opens a sample account for this tab. |
 | `/dashboard` | My profile, public preview, editing shortcut, posts, replies and bookmarks. High school students also see saved quiz results. Guests see a Login prompt. |
@@ -76,19 +78,21 @@ The project's [TypeScript helper](../src/lib/locale.ts) loads JSON lazily with V
 
 | File in each language directory | Text it owns |
 | --- | --- |
-| `common.json` | Header, footer, mobile navigation, search clearing, shared bookmark actions, cookie preferences and missing pages |
+| `common.json` | Header, footer, mobile navigation, search clearing, shared bookmark actions, cookie preferences, shared legal labels and missing pages |
 | `about.json` | About page title and body |
 | `academicLabels.json` | Name prefixes, degrees, professional titles and their abbreviations |
 | `auth.json` | Login, signup, role choices and form errors |
 | `compare.json` | Program selectors, overview, category tabs, comparison status, differences and new-tab labels |
 | `contact.json` | Contact form, validation and email draft |
 | `home.json` | Homepage title, hero, popular programs heading, steps and beta feedback |
+| `privacy.json` | Privacy Policy, description and ordered sections |
 | `profile.json` | Dashboard, public profiles, roles, activity, bookmarks and saved results |
 | `programDetail.json` | Study fields, facts, bookmark actions, pros and cons, missing data and sources |
 | `quiz.json` | Quiz controls, preferences, results, explanations and sample program names |
 | `settings.json` | Profile, account, security and notification settings |
 | `survey.json` | Beta survey questions, ratings and validation |
-| `universityDetail.json` | University facts, program counts and forum UI |
+| `terms.json` | Terms of Use, description and ordered sections |
+| `universityDetail.json` | Campus photo caption, university facts, map availability, program counts and forum UI |
 | `universityDirectory.json` | Directory introduction, filters and university cards |
 
 Reuse an existing namespace for related text, including accessible names, errors and page titles. For a new namespace, create both JSON files and register it in `locale.ts`. Follow the existing `programDetail` example.
@@ -150,7 +154,7 @@ The planned Fastify API hashes passwords with Argon2 or bcrypt. Use `@fastify/se
 
 Enforce permissions on the server for every forum write and restrict private dashboard data to its owner. Only admins/super admin can moderate. Verification and document uploads are deferred.
 
-**Cookies.** Theme and cookie preferences use `localStorage`. The URL determines the interface language. If optional cookies are introduced, let users accept, decline and change that choice before those cookies are set.
+**Cookies.** The legal reading layout suppresses the automatic notice without saving a choice. Manual settings remain available. With no choice, the notice returns on ordinary pages. Theme and cookie preferences use `localStorage`. The URL determines the interface language. If optional cookies are introduced, let users accept, decline and change that choice before those cookies are set.
 
 ## Build order
 

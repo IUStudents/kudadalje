@@ -1,0 +1,124 @@
+{
+	"title": "Terms of Use",
+	"description": "Read how to use KudaDalje, check study information and participate responsibly in the community.",
+	"introduction": "These terms explain how to use the demo and what to expect from the study information and quiz recommendations.",
+	"sections": [
+		{
+			"id": "introduction",
+			"heading": "Introduction",
+			"paragraphs": [
+				"KudaDalje is for students choosing a course of study, their families and anyone helping them decide. These terms cover browsing the catalog, comparing programs, taking the quiz and using sample profiles in the current demo."
+			]
+		},
+		{
+			"id": "purpose",
+			"heading": "Purpose of the platform",
+			"paragraphs": [
+				"Explore Sarajevo universities, discover their faculties and compare two programs that interest you. The quiz can suggest other options to explore. Use these starting points to build your own shortlist and prepare questions for each faculty."
+			]
+		},
+		{
+			"id": "platform-use",
+			"heading": "Using the platform",
+			"paragraphs": [
+				"As a guest you can browse universities and programs, compare options and take the quiz without creating an account.",
+				"A sample profile lets you edit details and bookmark universities, faculties and programs. A high school student profile also shows the most recent quiz result."
+			]
+		},
+		{
+			"id": "accounts",
+			"heading": "User accounts",
+			"paragraphs": [
+				"Signing in opens a sample account in this tab. Pick a role that fits how you want to try the platform. Avoid using someone else’s identity or claiming to represent an institution.",
+				"Registration checks entries locally. Password and two-step sign-in settings are previews. Use fictional details and a throwaway password. Someone using the same tab can reopen the profile after you sign out, regardless of its visibility settings."
+			]
+		},
+		{
+			"id": "conduct",
+			"heading": "Acceptable conduct",
+			"paragraphs": [
+				"Treat others with respect and keep information useful to everyone choosing a program."
+			],
+			"items": [
+				"Protect your privacy and the privacy of others. Keep private messages and other people’s personal details private.",
+				"Avoid insults, harassment, threats and discrimination.",
+				"Do not impersonate others, send spam or spread misleading claims.",
+				"Do not disrupt the site or interfere with anyone else’s access."
+			]
+		},
+		{
+			"id": "community",
+			"heading": "Forums and community",
+			"paragraphs": [
+				"Example discussions show how students might share experiences of classes, exams and campus life. One person’s experience may differ from yours. Check with the university for official information.",
+				"You can read sample threads and replies in this version. Posting questions, commenting and voting are still in development."
+			]
+		},
+		{
+			"id": "content",
+			"heading": "User-generated content",
+			"paragraphs": [
+				"Only add photos, text and other material to a profile if you have permission to share them. Leave out confidential documents and details from private conversations.",
+				"Keep contributions accurate and relevant. Identify personal opinions clearly and give a source for facts that others can check."
+			]
+		},
+		{
+			"id": "moderation",
+			"heading": "Moderation",
+			"paragraphs": [
+				"Moderation aims to keep discussions safe and useful for students. Examples of inappropriate content include threats, disclosing someone’s address and false admissions notices. The demo uses prepared discussions and has no live reporting system."
+			]
+		},
+		{
+			"id": "education",
+			"heading": "Educational information",
+			"paragraphs": [
+				"Catalog information may be incomplete or change over time. Before applying, confirm tuition, entry requirements, deadlines and accreditation directly with the university.",
+				"A missing tuition figure means the cost is unknown. A comparison highlights differences between known values without ranking the programs. You decide how much each difference matters."
+			]
+		},
+		{
+			"id": "quiz",
+			"heading": "Quiz and recommendations",
+			"paragraphs": [
+				"The quiz uses your answers, practical preferences and sample program data. A match percentage describes how closely a program fits those answers. It cannot predict your chances of admission.",
+				"Results carry no guarantee of admission, academic success or employment. Consider your goals, costs and personal circumstances. Talk through your options with a teacher, adviser or current students."
+			]
+		},
+		{
+			"id": "intellectual-property",
+			"heading": "Intellectual property",
+			"paragraphs": [
+				"The site design and writing, university names and logos, educational materials, quiz sources and user contributions may have different rights holders. Before reusing material, check its source, applicable terms and any permissions you need. Credit the creator where required."
+			]
+		},
+		{
+			"id": "external-services",
+			"heading": "External links and services",
+			"paragraphs": [
+				"University links and links on profiles can lead to other services. Your browser loads typefaces from Google Fonts. The contact form opens your email app, and sharing quiz results may open another app. Check the service’s terms and review what you are sending."
+			]
+		},
+		{
+			"id": "availability",
+			"heading": "Platform availability",
+			"paragraphs": [
+				"Features and information may change, and access may be interrupted. The demo relies on browser storage. Closing the tab, clearing site data or blocking storage can reset your edits and progress. Keep a separate copy of anything important."
+			]
+		},
+		{
+			"id": "changes",
+			"heading": "Changes to these terms",
+			"paragraphs": [
+				"These terms may change as the platform develops. The date at the top of this page shows when this version was last updated."
+			]
+		},
+		{
+			"id": "contact",
+			"heading": "Contact",
+			"paragraphs": [
+				"For questions about using the platform, email us directly or use the contact form. The form prepares a draft for you to send from your email app."
+			]
+		}
+	]
+}
