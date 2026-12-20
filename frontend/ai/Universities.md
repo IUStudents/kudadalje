@@ -30,10 +30,11 @@ The detail masters are linked to UNSA, IUS, SSST and IBU instances. For future P
 The [program route](../src/routes/%7B-$locale%7D/programs/$uni.$faculty.$program.tsx) uses the university slug, faculty ID and program slug together. The [resolver](../src/data/programs.ts) checks the hierarchy before returning the selected offering. The same slug may exist at several universities. A mismatched path returns 404.
 
 - Open a program from a university card or saved bookmark. For example, `/en/programs/ius/fba/ekonomija` returns to `/en/universities/ius?faculty=fba#program-ekonomija`. The loader supplies translations before the router scrolls to the card. Keyboard focus resumes on its link.
+- **Compare this program** opens [Compare](Compare.md) in the current language with Program 1 selected. Both selectors allow the same program name at different institutions. Each completed card opens the localized detail page in a new tab. Check IUS and UNSA Economics, mobile Change and Cancel, and clearing either card. Refreshing or returning after leaving starts empty.
 - The academic field stays in the catalog and is hidden above the program name. Store verified total credits once in `FacultyProgram.ects` for both languages. ECTS appears first in the five study and admission facts.
 - Add verified localized values under `FacultyProgram.details.bs` and `.en`. Missing facts and lists use the corresponding `programDetail.json` placeholders. Only populate `verifiedInsight` with a verified observation, source name and link.
 - The [program view](../src/components/programs/ProgramDetail.tsx) stacks facts and cards below 1024px. Check light and dark themes at 360, 390, 768, 1024 and 1440px, including long names.
-- From `frontend/`, run `node --test tests/*.test.mjs` for catalog and bookmark coverage. After `npm run build`, run `node --test tests/programs.ssr.mjs` for concurrent SSR and legacy redirects.
+- From `frontend/`, run `node --test tests/*.test.mjs` for catalog, bookmark and comparison coverage. After `npm run build`, run `node --test tests/programs.ssr.mjs` for concurrent SSR, comparison entry points and legacy redirects.
 
 ## Faculty tabs and program grid
 

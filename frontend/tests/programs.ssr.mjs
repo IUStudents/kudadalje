@@ -186,3 +186,43 @@ test("homepage wordmarks describe returning to the top only on the localized hom
 		assert.ok(!about.html.includes(name));
 	}
 });
+
+test("concurrent localized compare requests start with independent empty selectors", async () => {
+	const pages = await Promise.all([
+		request("/compare"),
+		request("/en/compare"),
+	]);
+	for (const [index, title, prompt] of [
+		[0, "Uporedi programe", "Odaberi univerzitet"],
+		[1, "Compare programs", "Select a university"],
+	]) {
+		const { status, html } = pages[index];
+		assert.equal(status, 200);
+		assert.ok(html.includes(`<title>${title} · KudaDalje.info</title>`));
+		const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
+		assert.ok(main?.includes(prompt));
+		assert.equal(main.match(/<fieldset\b/g)?.length, 2);
+		assert.equal(main.match(/<select\b/g)?.length, 6);
+		assert.equal(main.match(/<select\b[^>]* disabled=/g)?.length, 4);
+		assert.doesNotMatch(main, /<table|role="tablist"|target="_blank"/);
+	}
+});
+
+test("localized program, homepage, desktop, mobile and footer links lead to comparison", async () => {
+	for (const [prefix, label] of [
+		["", "Uporedi ovaj program"],
+		["/en", "Compare this program"],
+	]) {
+		const { html } = await request(prefix || "/");
+		const link = `href="${prefix}/compare"`;
+		for (const tag of ["header", "main", "footer"]) {
+			const section = html.match(
+				new RegExp(`<${tag}\\b[\\s\\S]*?</${tag}>`),
+			)?.[0];
+			assert.equal(section.split(link).length - 1, tag === "header" ? 2 : 1);
+		}
+		const detail = await request(`${prefix}/programs/ius/fba/ekonomija`);
+		const main = detail.html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
+		assert.ok(main?.includes(link) && main.includes(label));
+	}
+});

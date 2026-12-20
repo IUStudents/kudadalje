@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ProgramDetailData } from "../../data/programs";
+import { type ProgramDetailData, programFacts } from "../../data/programs";
 import BaseLayout from "../../layouts/BaseLayout";
 import type { Locale, Translations } from "../../lib/locale";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
@@ -7,22 +7,17 @@ import Footer from "../footer/Footer";
 import Header from "../header/Header";
 import BookmarkButton from "../ui/BookmarkButton";
 import Container from "../ui/Container";
+import ProgramLists from "./ProgramLists";
 
 type ProgramDetailProps = {
 	uni: string;
 	faculty: string;
+	slug: string;
 	locale: Locale;
 	program: ProgramDetailData;
 	copy: Translations<"programDetail">["programDetail"];
 };
 
-const facts = [
-	"ects",
-	"tuition",
-	"duration",
-	"language",
-	"entranceExam",
-] as const;
 const sectionHeading =
 	"mb-6 font-display text-[27px] font-semibold leading-[1.17] lg:text-[34px]";
 const card = "rounded-campus border-[1.5px] border-sage bg-surface";
@@ -30,6 +25,7 @@ const card = "rounded-campus border-[1.5px] border-sage bg-surface";
 export default function ProgramDetail({
 	uni,
 	faculty,
+	slug,
 	locale,
 	program,
 	copy,
@@ -75,6 +71,14 @@ export default function ProgramDetail({
 						<p className="mt-4 text-lg text-muted lg:text-[19px]">
 							{program.university} · {program.faculty}
 						</p>
+						<Link
+							to="/{-$locale}/compare"
+							params={{ locale: locale === "en" ? "en" : undefined }}
+							state={{ compareIntent: { uni, faculty, program: slug } }}
+							className="mt-4 inline-flex min-h-11 items-center rounded-leaf border-2 border-btn-secondary-border bg-btn-secondary-bg px-5 font-bold text-btn-secondary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+						>
+							{copy.compare}
+						</Link>
 					</div>
 
 					<section className="mt-12 lg:mt-17">
@@ -82,7 +86,7 @@ export default function ProgramDetail({
 						<dl
 							className={`${card} grid divide-y divide-sage px-4 py-1 lg:grid-cols-5 lg:divide-x lg:divide-y-0 lg:px-0 lg:py-5`}
 						>
-							{facts.map((key) => (
+							{programFacts.map((key) => (
 								<div key={key} className="py-1.5 lg:px-6 lg:py-0">
 									<dt className="text-sm font-bold text-muted">
 										{copy.facts[key]}
@@ -98,34 +102,7 @@ export default function ProgramDetail({
 					<section className="mt-10 lg:mt-14">
 						<h2 className={sectionHeading}>{copy.prosAndCons}</h2>
 						<div className="grid gap-3 lg:grid-cols-2 lg:gap-6">
-							{(["pros", "cons"] as const).map((key) => {
-								const items = details[key];
-								return (
-									<div
-										key={key}
-										className={`${card} p-4 text-[15px] text-muted lg:min-h-35 lg:text-[17px]`}
-									>
-										<h3 className="mb-3 flex items-center gap-3 font-display text-[19px] font-semibold text-text lg:mb-6">
-											<span
-												aria-hidden="true"
-												className={`grid size-7.5 shrink-0 place-items-center rounded-full font-sans font-bold text-campus-ink ${key === "pros" ? "bg-campus-private" : "bg-campus-public"}`}
-											>
-												{key === "pros" ? "+" : "−"}
-											</span>
-											{copy[key]}
-										</h3>
-										{items?.length ? (
-											<ul className="list-disc space-y-2 pl-5">
-												{items.map((item) => (
-													<li key={item}>{item}</li>
-												))}
-											</ul>
-										) : (
-											<p>{copy.pending}</p>
-										)}
-									</div>
-								);
-							})}
+							<ProgramLists details={details} copy={copy} />
 						</div>
 					</section>
 

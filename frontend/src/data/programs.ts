@@ -1,6 +1,15 @@
 import type { Locale } from "../lib/locale";
 import { getUniversityBySlug, universitiesData } from "./universities";
 
+export const programFacts = [
+	"ects",
+	"tuition",
+	"duration",
+	"language",
+	"entranceExam",
+] as const;
+export type ProgramFactKey = (typeof programFacts)[number];
+
 export type ProgramParams = {
 	uni: string;
 	faculty: string;
@@ -19,6 +28,7 @@ export function resolveProgram(params: ProgramParams, locale: Locale) {
 		id: program.id,
 		university: university.fullName[locale],
 		abbreviation: university.name[locale],
+		institution: university.type,
 		faculty: faculty.name[locale],
 		tabLabel: faculty.tabLabel[locale],
 		field: program.field ?? faculty.field ?? "general",

@@ -24,7 +24,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 3 | [x] Search clear button styling | 🔴 P0 | 30–60 min |
 | 4 | [x] Bookmark redesign | 🔴 P0 | 2–4 h |
 | 5 | [x] Program detail page redesign | 🟠 P1 | 1–2 days |
-| 6 | Compare page | 🟠 P1 | 2–3 days |
+| 6 | [x] Compare page | 🟠 P1 | 2–3 days |
 | 7 | Privacy Policy | 🟠 P1 | 3–5 h |
 | 8 | Terms of Use | 🟠 P1 | 2–4 h |
 | 9 | University detail layout | 🟠 P1 | 4–6 h |
@@ -38,7 +38,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 17 | Moderator panel | 🔵 P3 | 1–2 days |
 | 18 | Inline content editing | 🔵 P3 | 3–5 days |
 
-**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–18 remain queued.
+**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5 and 6 are complete. Tasks 7–18 remain queued.
 
 ## Phase 1 — Fixes and shared UI improvements
 
@@ -91,15 +91,15 @@ Finish this before the program redesign so the new control can be reused there a
 
 Improve the hierarchy and spacing of tuition, duration, teaching language and entrance requirements. Refine the presentation of advantages, disadvantages and verified insights. Include the redesigned bookmark control and a clear way to start a comparison.
 
-Settle the exact visual changes in the individual design session. Reuse the resulting information structure for comparison and administrative editing.
+The approved redesign removes the category above the title and adds ECTS first in the study facts. Task 6 adds the comparison link.
 
-### 6. Compare page
+### 6. [x] Compare page
 
 **2–3 days · Builds on Task 5**
 
 See the [Task 6 implementation plan](Compare.md) for the agreed layout, selection behaviour, data flow and acceptance tests.
 
-The homepage, header and footer already link to `/compare`. Build the missing destination so students can compare two programs across faculties and universities.
+The homepage, header, mobile menu and footer link to the localized comparison page. Students can also start from a program detail page with Program 1 preselected.
 
 - Let students choose and replace either program without restarting.
 - Show tuition, duration, teaching language, entrance requirements and other relevant facts.

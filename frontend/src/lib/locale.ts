@@ -2,6 +2,7 @@ import type about from "../../content/locale/en/about.json";
 import type academicLabels from "../../content/locale/en/academicLabels.json";
 import type auth from "../../content/locale/en/auth.json";
 import type common from "../../content/locale/en/common.json";
+import type compare from "../../content/locale/en/compare.json";
 import type contact from "../../content/locale/en/contact.json";
 import type home from "../../content/locale/en/home.json";
 import type profile from "../../content/locale/en/profile.json";
@@ -21,6 +22,7 @@ type Namespaces = {
 	academicLabels: typeof academicLabels;
 	auth: typeof auth;
 	common: typeof common;
+	compare: typeof compare;
 	contact: typeof contact;
 	home: typeof home;
 	profile: typeof profile;

@@ -6,7 +6,13 @@ import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 import Logo from "./Logo";
 
-const destinations = ["about", "universities", "contact", "quiz"] as const;
+const destinations = [
+	"about",
+	"universities",
+	"compare",
+	"contact",
+	"quiz",
+] as const;
 const accountDestinations = ["login", "signup"] as const;
 const rootRoute = getRouteApi("__root__");
 
