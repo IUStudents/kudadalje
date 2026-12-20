@@ -12,6 +12,10 @@ COPY package.json package-lock.json ./
 RUN npm pkg delete scripts.prepare && npm ci
 
 COPY . .
+# Public browser configuration is compiled into both Vite bundles.
+ARG VITE_CAMPUS_MAPS_ENABLED=false
+ARG VITE_GOOGLE_MAPS_BROWSER_KEY
+ARG VITE_GOOGLE_MAPS_MAP_ID
 RUN npm run build
 
 # ---- runtime stage ----

@@ -170,8 +170,29 @@ test("campus map labels have the same keys and nonempty text in both languages",
 			"universityDetail",
 		]);
 		const { campusMap } = universityDetail;
-		assert.deepEqual(Object.keys(campusMap).sort(), ["title", "unavailable"]);
-		for (const label of Object.values(campusMap)) {
+		assert.deepEqual(
+			Object.keys(campusMap).sort(),
+			[
+				"title",
+				"unavailable",
+				"site",
+				"choose",
+				"notice",
+				"load",
+				"loading",
+				"ready",
+				"error",
+				"retry",
+				"entrance",
+				"directions",
+				"newTab",
+			].sort(),
+		);
+		for (const [key, label] of Object.entries(campusMap)) {
+			assert.deepEqual(
+				label.match(/\{\w+\}/g) ?? [],
+				key === "entrance" ? ["{campus}"] : [],
+			);
 			assert.ok(label.trim(), locale);
 		}
 	}

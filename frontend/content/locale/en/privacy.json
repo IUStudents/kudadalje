@@ -80,8 +80,11 @@
 			"heading": "Third-party services",
 			"paragraphs": [
 				"When you open a page, your browser requests fonts from Google Fonts. Google may receive your IP address and browser information during that request, even before you choose cookie preferences.",
+				"Where a campus map is available, your browser connects to Google Maps only when you select Load Google Maps. Google may receive your IP address, browser information and the campus location. Your analytics and marketing choices do not load the map.",
+				"Opening directions separately sends the selected entrance to Google Maps in a new tab. KudaDalje does not request your location or send your profile or quiz answers. Google’s Privacy Policy describes how Google handles your information.",
 				"University and external profile links take you to other sites. When you open an email draft or share results, the chosen app may receive the content. Check its privacy settings before sending anything."
-			]
+			],
+			"googlePrivacy": "Google’s Privacy Policy"
 		},
 		{
 			"id": "data-management",

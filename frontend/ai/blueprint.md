@@ -42,6 +42,8 @@ For signed-in navigation, public profiles, the dashboard and settings, read the 
 
 The routes above use Bosnian by default. Prefix them with `/en` for English. See [Localization](#localization) for routing and text storage. The root document applies the saved theme before first paint, falling back to the system preference. Dark colors are defined under `:root.dark`.
 
+The [campus map](GoogleMapsIntegration.md) reads a separate reviewed site inventory. With no verified entrance, the panel stays static for all four universities. Approved sites can offer directions without the SDK. Embedding defaults off and requires explicit activation. Campus choices are local to the mounted university and do not change URLs, account data or cookie preferences.
+
 ### MVP targets
 
 A language switcher remains a product target. The following table includes planned pages and extensions to existing screens.
@@ -92,7 +94,7 @@ The project's [TypeScript helper](../src/lib/locale.ts) loads JSON lazily with V
 | `settings.json` | Profile, account, security and notification settings |
 | `survey.json` | Beta survey questions, ratings and validation |
 | `terms.json` | Terms of Use, description and ordered sections |
-| `universityDetail.json` | Campus photo caption, university facts, map availability, program counts and forum UI |
+| `universityDetail.json` | Campus photo caption, university facts, map actions and status, program counts and forum UI |
 | `universityDirectory.json` | Directory introduction, filters and university cards |
 
 Reuse an existing namespace for related text, including accessible names, errors and page titles. For a new namespace, create both JSON files and register it in `locale.ts`. Follow the existing `programDetail` example.

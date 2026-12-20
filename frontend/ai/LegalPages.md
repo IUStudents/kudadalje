@@ -173,7 +173,7 @@ Verify against the [demo session](../src/lib/demoSession.tsx), [demo accounts](.
 | Email applications | Explain who initiates the draft and the separate action of sending it |
 | Quiz sharing | Explain that the visitor chooses to share or copy result text |
 | External profile and university links | Explain when the visitor navigates to another service |
-| Google Maps | Review when Task 10 introduces the actual integration |
+| Google Maps | Conditional BS and EN disclosures and Google policy links added 2026-12-20 in `third-parties` and `external-services`. Both public document revision dates already match this date. Loading a map and opening directions are separate actions. No approved sites or live embed yet. |
 | Analytics and marketing | Verify providers and requests before describing any collection |
 
 ### Cookie behavior on legal routes
@@ -302,7 +302,7 @@ type LegalDocument = {
 9. **Educational information.** Explain that catalog details can be incomplete or change. Ask students to verify tuition, entry requirements, deadlines and accreditation with the university before enrolling. Explain that missing values mean information is unavailable and that a highlighted difference does not rank programs.
 10. **Quiz and recommendations.** Explain how answers and sample program data shape results. Describe match percentages as guidance. Results cannot guarantee admission, academic performance or employment. Encourage students to consider their circumstances and seek advice.
 11. **Intellectual property.** Distinguish original site design and content, university names and branding, educational materials, third-party resources, quiz sources and user contributions. Avoid unsupported ownership claims.
-12. **External links and services.** Explain when visitors move to university sites, profile links, email applications or other external services. Review Google Maps when it is introduced.
+12. **External links and services.** Explain when visitors move to university sites, profile links, email applications or other external services. Cover Google Maps loading and directions as separate actions when available.
 13. **Platform availability.** Explain that features may change, information may be updated, access may be interrupted and demo data may reset. Describe the dependence on browser storage.
 14. **Changes to these terms.** Explain how visitors can identify a revision. Use one Terms revision date across languages, independent of the Privacy Policy date.
 15. **Contact.** Give the existing address `info@kudadalje.info` and a localized Contact link for questions about platform use.
@@ -404,7 +404,7 @@ Confirm the following before adopting the demo drafts as final production docume
 - [ ] Treatment of information relating to minors.
 - [ ] Cookies, analytics and marketing services in the deployed environment.
 - [ ] External fonts and other third-party providers.
-- [ ] Google Maps data flows and loading behavior when Task 10 ships.
+- [ ] Verify [Google Maps](GoogleMapsIntegration.md) requests, cookies, storage, referrers, attribution, policy incorporation and any consent or withdrawal controls on staging before activation. Analytics and marketing preferences do not enable Maps.
 - [ ] Live forum submissions, reporting, moderation and account restrictions.
 - [ ] Intellectual property, attribution and content licensing.
 - [ ] Registration acknowledgment and agreement workflow when separately authorized.

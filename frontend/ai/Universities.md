@@ -25,9 +25,9 @@ The detail masters are linked to UNSA, IUS, SSST and IBU instances. For future P
 2. Link each card to `/universities/$uni` with `params={{ uni: university.slug }}`. Read `uni` from the URL so a click, direct visit and refresh resolve the same university. Use its record for the heading, campus facts, faculties, programs and forum context. Show the university-not-found state for an unknown slug. When the catalog API is available, load the directory from it and include `uni` in the detail query key.
 3. On detail, start with the back link, university name and bookmark. Follow with the [campus overview](../src/components/universities/CampusOverview.tsx), faculty selector, programs and university forum. The guest forum action leads to sign-in.
 
-The completed [Task 9 layout](UniversityDetailLayout.md) supersedes the two-panel Penpot overview. The photo placeholder is 4:3 below 640px and square above that breakpoint. The institution badge, location and accreditation use the localized university record and a single description list for both facts. The static map panel follows the facts, spans both columns at 640–1023px and occupies the right column from 1024px.
+The completed [Task 9 layout](UniversityDetailLayout.md) supersedes the two-panel Penpot overview. The photo placeholder is 4:3 below 640px and square above that breakpoint. The institution badge, location and accreditation use the localized university record and a single description list for both facts. The map panel follows the facts, spans both columns at 640–1023px and occupies the right column from 1024px.
 
-[Task 10](GoogleMapsIntegration.md) can replace the map panel contents after campus data and provider requirements are verified. Preserve the visible address, including missing-data placeholders, and keep the map independent of faculty selection.
+[Task 10](GoogleMapsIntegration.md) adds a campus selector, independent directions and an explicitly activated map. All four universities retain the static fallback while entrance review is pending. The facts card keeps the university location. Campus selection is local to the university and independent of the faculty. See the [release record](GoogleMapsIntegration.md#release-record--2026-12-20) for data and deployment checks.
 
 ## Program details
 

@@ -3,7 +3,18 @@
 	"campusPhoto": "Campus photo",
 	"campusMap": {
 		"title": "Campus map",
-		"unavailable": "The map is currently unavailable."
+		"unavailable": "The map is currently unavailable.",
+		"site": "Campus",
+		"choose": "Choose a campus",
+		"notice": "Loading the map connects you to Google.",
+		"load": "Load Google Maps",
+		"loading": "Loading map…",
+		"ready": "Map loaded.",
+		"error": "The map could not load.",
+		"retry": "Try again",
+		"entrance": "Campus entrance · {campus}",
+		"directions": "Directions in Google Maps",
+		"newTab": "Opens in a new tab"
 	},
 	"institutionType": {
 		"public": "Public university",

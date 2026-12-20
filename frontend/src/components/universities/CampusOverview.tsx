@@ -1,5 +1,7 @@
+import { campusesFor } from "../../data/campuses";
 import type { University } from "../../data/universities";
 import type { Locale, Translations } from "../../lib/locale";
+import CampusMap from "./CampusMap";
 
 type CampusOverviewProps = {
 	university: University;
@@ -64,22 +66,13 @@ export default function CampusOverview({
 			<div
 				className={`${panel} min-h-32 items-center justify-center gap-2 text-center sm:col-span-2 sm:min-h-40 lg:col-span-1`}
 			>
-				<svg
-					aria-hidden="true"
-					width="32"
-					height="32"
-					viewBox="0 0 32 32"
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="2"
-					strokeLinejoin="round"
-					className="text-muted"
-				>
-					<path d="M27 13c0 8-11 17-11 17S5 21 5 13a11 11 0 1 1 22 0Z" />
-					<circle cx="16" cy="13" r="4" />
-				</svg>
-				<p className="font-bold text-text">{copy.campusMap.title}</p>
-				<p className="text-sm text-muted">{copy.campusMap.unavailable}</p>
+				<CampusMap
+					key={university.slug}
+					sites={campusesFor(university.slug)}
+					locale={locale}
+					location={location[locale] || location.en}
+					copy={copy.campusMap}
+				/>
 			</div>
 		</div>
 	);

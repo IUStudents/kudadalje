@@ -38,6 +38,13 @@ test("legal documents render complete localized articles and footer controls con
 				assert.match(main, /<time dateTime="\d{4}-\d{2}-\d{2}">/);
 				const article = main.match(/<article\b[\s\S]*?<\/article>/)?.[0];
 				assert.ok(article);
+				assert.ok(
+					article.includes(`href="https://policies.google.com/${name}"`),
+				);
+				if (name === "terms")
+					assert.ok(
+						article.includes('href="https://www.google.com/help/terms_maps/"'),
+					);
 				const ids = copy.sections.map((s) => s.id);
 				assert.deepEqual(
 					[...article.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1]),

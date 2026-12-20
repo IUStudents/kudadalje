@@ -80,7 +80,10 @@ async function checkLayout(page, width, slug) {
 		slug === "unsa" ? "rgb(255, 225, 168)" : "rgb(201, 203, 163)",
 	);
 	assert.equal(ink, "rgb(71, 45, 48)");
-	assert.equal(await page.locator("main select").isVisible(), !desktop);
+	assert.equal(
+		await page.locator("main select[aria-label]").isVisible(),
+		!desktop,
+	);
 }
 
 test("campus panels reflow across breakpoints for all universities and themes", async (t) => {

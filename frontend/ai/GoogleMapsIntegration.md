@@ -1,6 +1,25 @@
 # P1 · Task 10 — Google Maps integration
 
-**Status** — Planned · **Estimate** — 1–2 working days after inputs are ready · **Depends on** — [Task 9, completed](UniversityDetailLayout.md)
+**Status** — Frontend implemented 2026-12-20 · Live coverage pending · **Estimate** — 1–2 working days after inputs are ready · **Depends on** — [Task 9, completed](UniversityDetailLayout.md)
+
+## Release record · 2026-12-20
+
+The [panel](../src/components/universities/CampusMap.tsx) is installed. The developer confirmed that no entrances or outlines are approved. Keep Task 10 open. The [branch tracker](kudadalje-agent-docs/progress/fix/P1-task10.md) records verification.
+
+| University | Sites awaiting entrance review | Approved entrances | Approved outlines |
+| --- | --- | ---: | ---: |
+| UNSA | ETF, ALU, EFSA and Law teaching locations, including any separate sites | 0 | 0 |
+| IUS | Ilidža campus public gate | 0 | 0 |
+| SSST | Ilidža campus arrival road and gate | 0 | 0 |
+| IBU | Ilidža campus entrance | 0 | 0 |
+
+**Publishing data.** Add reviewed records to the [campus inventory](../src/data/campuses.ts) under the university slug. Both evidence records use `site` equal to `slug/id`. Supply a source document or URL, publication permission, reviewer, ISO review date and any required credit. Set `primary` only for a confirmed default. Leave `boundary` absent until the outline is separately approved. Use a dynamic import in `boundary.load` returning an `Outline` with the same site identifier, GeoJSON type and closed longitude/latitude rings. The [converter](../src/lib/campusBoundary.ts) checks the geometry on demand. Invalid or unavailable outlines leave the entrance visible. Verify the real site visually and check both walking and road access before publication.
+
+**Configuration.** For local Vite builds copy [the example](../.env.example) to `frontend/.env.local`. For Compose supply the same three names in the build environment or root Compose environment file. The Docker build accepts all three as build arguments. Set the flag to exactly `true` only after the reviews below. Changes require a rebuild. Blank settings leave embedding off. Verified external directions work independently.
+
+**Local verification.** Biome, typecheck, 26 unit tests, production build, 15 SSR tests, whitespace and Compose configuration checks passed. Chrome passed the 128 university cases and 40 legal cases. Checked both languages, guest and demo bookmarks, directory returns, IUS faculty changes, deep links, focus restoration and native 200% zoom on the fallback layout. Reviewed light and dark captures. The [isolated Chrome test](../tests/campus.browser.mjs) exercises the real loader against an intercepted response and synthetic data. It covers activation, duplicate clicks, late responses, delayed outlines, multiple parcels, cleanup, offline and script failures, retry, quota, authentication and timeout. Run `node --test tests/campus.browser.mjs` with Playwright on `NODE_PATH` and Chrome installed.
+
+**Staging only.** After an approved site and restricted staging configuration exist, set `CAMPUS_STAGING_URL` to its full HTTPS detail page and `CAMPUS_STAGING_ID` to the matching local campus ID. Run `node --test tests/campus.staging.mjs` separately with Playwright. This can incur a map load. It checks request timing, readiness and the directions target. Without a URL the test skips. Verify real marker placement, access, boundaries, attribution, keyboard exit, spoken announcements, touch, zoom, billing, request data and consent requirements manually before rollout.
 
 ## Student experience
 
@@ -8,7 +27,7 @@ A student can choose the right campus, see its verified area and open directions
 
 Read the [frontend guide](../AGENTS.md), [blueprint](blueprint.md), [queue](FrontendPriorityQueue.md#10-google-maps-integration), [university handoff](Universities.md), [legal handoff](LegalPages.md) and active branch tracker before implementation. This plan covers the university detail route in BS and EN. Leave the directory, program links, API, database and account storage unchanged.
 
-### Proposed panel
+### Panel
 
 ```text
 Campus map
@@ -95,7 +114,7 @@ Extend `campusMap` in [Bosnian](../content/locale/bs/universityDetail.json) and 
 
 ## 4. Configuration, costs and privacy
 
-**Deployment.** Propose `VITE_CAMPUS_MAPS_ENABLED` (default off), `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID`. Pass these public values into the [frontend build stage](../Dockerfile) before `npm run build`. Document local setup with blank values. Require a JavaScript map ID for advanced markers. Keep real keys out of source, screenshots, test logs and sample files. A browser key is visible to visitors. Restrict each environment's key to its intended website origins and the Maps JavaScript API using [Google's key guidance](https://developers.google.com/maps/api-security-best-practices). Keep production, staging and localhost separate.
+**Deployment.** Use `VITE_CAMPUS_MAPS_ENABLED` (default off), `VITE_GOOGLE_MAPS_BROWSER_KEY` and `VITE_GOOGLE_MAPS_MAP_ID`. Pass these public values into the [frontend build stage](../Dockerfile) before `npm run build`. Document local setup with blank values. Require a JavaScript map ID for advanced markers. Keep real keys out of source, screenshots, test logs and sample files. A browser key is visible to visitors. Restrict each environment's key to its intended website origins and the Maps JavaScript API using [Google's key guidance](https://developers.google.com/maps/api-security-best-practices). Keep production, staging and localhost separate.
 
 **Billing.** The project owner enables [billing and the Maps JavaScript API](https://developers.google.com/maps/documentation/javascript/usage-and-billing), assigns an alert recipient and chooses quotas before live testing. Avoid Places, Geocoding, Routes and Street View calls. Disable the Street View control. Monitor map constructions and actual Cloud usage. [Alerts-only budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets) warn about spending without enforcing a hard ceiling.
 
@@ -120,9 +139,9 @@ Allow separate time for sourcing and licensing boundaries, Cloud provisioning, p
 
 ### Acceptance checklist
 
-- [ ] Add unit cases for zero, one and multiple sites, invalid geometry, coordinate order, independent entrance and outline evidence, and encoded destination URLs. Extend the exact key list in [programs.test.mjs](../tests/programs.test.mjs) and verify placeholder parity.
-- [ ] Update [programs.ssr.mjs](../tests/programs.ssr.mjs) to check each local state. Keep the static fallback free of focusable controls when there is no destination. Allow only intended actions for verified sites. Retain concurrent BS/EN coverage, unknown slugs and the ban on provider scripts and iframes in SSR.
-- [ ] Run the [128-case browser matrix](../tests/universities.browser.mjs) across all universities, languages, themes and widths. Keep its external-request guard. Use a fake loader to verify zero Maps calls before activation, one initialization on repeated clicks, rapid campus changes, failures, retry, offline mode, navigation during loading and cleanup.
+- [x] Add unit cases for zero, one and multiple sites, invalid geometry, coordinate order, independent entrance and outline evidence, and encoded destination URLs. Extend the exact key list in [programs.test.mjs](../tests/programs.test.mjs) and verify placeholder parity.
+- [x] Update [programs.ssr.mjs](../tests/programs.ssr.mjs) to check each local state. Keep the static fallback free of focusable controls when there is no destination. Allow only intended actions for verified sites. Retain concurrent BS/EN coverage, unknown slugs and the ban on provider scripts and iframes in SSR.
+- [x] Run the [128-case browser matrix](../tests/universities.browser.mjs) across all universities, languages, themes and widths. Keep its external-request guard. Use a fake loader to verify zero Maps calls before activation, one initialization on repeated clicks, rapid campus changes, failures, retry, offline mode, navigation during loading and cleanup.
 - [ ] Verify directory return, guest and saved bookmarks, theme and resize, FENS → LAW → FENS and both localized versions of `/universities/ius?faculty=fba#program-ekonomija`. Check focus below the fixed header after returning from a program, including when the panel height changes.
 - [ ] Check 360px touch scrolling, 200% zoom, long campus names, keyboard exit from the map, live screen-reader announcements, attribution visibility and light/dark screenshots. Directions must stay reachable when the SDK fails.
 - [ ] Run a separate opt-in staging smoke test with restricted credentials. Confirm the selected marker, licensed outlines, directions destination on mobile and desktop, real provider errors, disclosures, request timing and usage. Keep real credentials and billable loads out of ordinary CI.

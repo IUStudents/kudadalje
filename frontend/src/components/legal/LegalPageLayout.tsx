@@ -13,6 +13,9 @@ export type LegalSection = {
 	heading: string;
 	paragraphs: string[];
 	items?: string[];
+	googlePrivacy?: string;
+	googleTerms?: string;
+	mapsTerms?: string;
 };
 
 type LegalDocument = {
@@ -86,7 +89,18 @@ export default function LegalPageLayout({
 							className="grid min-w-0 max-w-[72ch] gap-8 text-base leading-[1.65] lg:gap-12 lg:text-lg lg:leading-[1.7]"
 						>
 							{copy.sections.map(
-								({ id, heading, paragraphs, items }, index) => (
+								(
+									{
+										id,
+										heading,
+										paragraphs,
+										items,
+										googlePrivacy,
+										googleTerms,
+										mapsTerms,
+									},
+									index,
+								) => (
 									<section key={id} className="space-y-3">
 										<h2
 											id={id}
@@ -104,6 +118,30 @@ export default function LegalPageLayout({
 													<li key={text}>{text}</li>
 												))}
 											</ul>
+										)}
+										{googlePrivacy && (
+											<a
+												className={action}
+												href="https://policies.google.com/privacy"
+											>
+												{googlePrivacy}
+											</a>
+										)}
+										{googleTerms && mapsTerms && (
+											<div className="flex flex-wrap gap-x-6">
+												<a
+													className={action}
+													href="https://policies.google.com/terms"
+												>
+													{googleTerms}
+												</a>
+												<a
+													className={action}
+													href="https://www.google.com/help/terms_maps/"
+												>
+													{mapsTerms}
+												</a>
+											</div>
 										)}
 										{id === "cookies" && (
 											<button

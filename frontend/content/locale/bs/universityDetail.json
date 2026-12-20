@@ -3,7 +3,18 @@
 	"campusPhoto": "Fotografija kampusa",
 	"campusMap": {
 		"title": "Mapa kampusa",
-		"unavailable": "Mapa trenutno nije dostupna."
+		"unavailable": "Mapa trenutno nije dostupna.",
+		"site": "Kampus",
+		"choose": "Odaberite kampus",
+		"notice": "Učitavanjem mape povezujete se s Googleom.",
+		"load": "Učitaj Google Maps",
+		"loading": "Mapa se učitava…",
+		"ready": "Mapa je učitana.",
+		"error": "Mapa se nije učitala.",
+		"retry": "Pokušaj ponovo",
+		"entrance": "Ulaz u kampus · {campus}",
+		"directions": "Upute do kampusa na Google mapama",
+		"newTab": "Otvara se u novoj kartici"
 	},
 	"institutionType": {
 		"public": "Javni univerzitet",
