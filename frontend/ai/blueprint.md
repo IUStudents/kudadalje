@@ -21,7 +21,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | --- | --- |
 | `/` | Hero, six curated program links from the local catalog, the scrolling university logo and acronym strip (`UniversityStrip`), How It Works and Beta Feedback |
 | `/about` | About page |
-| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with a [responsive campus overview](UniversityDetailLayout.md), linkable faculties, program anchors, demo bookmarks and forum links to public profiles |
+| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with a [responsive campus overview](UniversityDetailLayout.md), linkable faculties, program anchors, demo bookmarks, [tab-local forum questions](ForumQuestions.md) and forum links to public profiles |
 | `/programs` | Coming-soon directory |
 | `/programs/$uni/$faculty/$program` | Localized program, institution, admission facts, advantages, disadvantages, bookmark and return link to the exact faculty card |
 | `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and legacy category links to the directory. Unknown slugs return 404. |
@@ -60,7 +60,7 @@ A language switcher remains a product target. The following table includes plann
 | `/settings` | Profile, Account, Security and Notifications preferences. |
 | `/survey` | Short anonymous survey for high school students. Ask how easy it was to find a program and how useful the site was (1–5 each). Add optional “What did you like?” and “What didn’t you like?” fields. |
 
-**Forums.** A question starts a thread under its university. Show the author’s display name and role beside each question or answer. One list of replies per question is sufficient for the first release.
+**Forums.** A question starts a thread under its university. The demo accepts a title and optional details, stores them with the author’s account and includes them in Posts and account export. Users of the same tab can read these questions. Replies are examples. Show the author’s display name and role beside each question or answer. One list of replies per question is sufficient for the first release.
 
 **Accessibility.** Design from 360px with touch targets of at least 44 × 44px. Offer selectable palettes for red–green and blue–yellow color vision differences alongside light/dark themes. Use text or icons as well as color for errors, selected items and comparison differences. Give forms visible labels, use semantic headings and landmarks, and announce quiz results and new chat replies. Test the quiz and forum with keyboard navigation and a screen reader in BS and EN.
 
@@ -94,7 +94,7 @@ The project's [TypeScript helper](../src/lib/locale.ts) loads JSON lazily with V
 | `settings.json` | Profile, account, security and notification settings |
 | `survey.json` | Beta survey questions, ratings and validation |
 | `terms.json` | Terms of Use, description and ordered sections |
-| `universityDetail.json` | Campus photo caption, university facts, map actions and status, program counts and forum UI |
+| `universityDetail.json` | Campus photo caption, university facts, map actions and status, program counts, forum questions and validation |
 | `universityDirectory.json` | Directory introduction, filters and university cards |
 
 Reuse an existing namespace for related text, including accessible names, errors and page titles. For a new namespace, create both JSON files and register it in `locale.ts`. Follow the existing `programDetail` example.

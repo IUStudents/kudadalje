@@ -51,7 +51,7 @@
 			"heading": "Forums and community",
 			"paragraphs": [
 				"Example discussions show how students might share experiences of classes, exams and campus life. One person’s experience may differ from yours. Check with the university for official information.",
-				"You can read sample threads and replies in this version. Posting questions, commenting and voting are still in development."
+				"With a sample account, you can ask a question visible only in this browser tab. Questions are not published online. Replies are examples. Commenting and voting are still unavailable."
 			]
 		},
 		{
@@ -66,7 +66,7 @@
 			"id": "moderation",
 			"heading": "Moderation",
 			"paragraphs": [
-				"Moderation aims to keep discussions safe and useful for students. Examples of inappropriate content include threats, disclosing someone’s address and false admissions notices. The demo uses prepared discussions and has no live reporting system."
+				"Moderation aims to keep discussions safe and useful for students. Examples of inappropriate content include threats, disclosing someone’s address and false admissions notices. The demo has no live reporting system."
 			]
 		},
 		{

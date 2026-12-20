@@ -51,7 +51,7 @@
 			"heading": "Forumi i zajednica",
 			"paragraphs": [
 				"Primjeri rasprava pokazuju kako studenti mogu razmijeniti iskustva o nastavi, ispitima i studentskom životu. Iskustvo jedne osobe može se razlikovati od vašeg. Zvanične informacije potražite kod univerziteta.",
-				"U ovoj verziji možete čitati ogledne teme i odgovore. Objavljivanje pitanja, komentarisanje i glasanje još nisu dostupni."
+				"Uz ogledni račun možete postaviti pitanje koje se vidi samo u ovoj kartici preglednika. Pitanja se ne objavljuju na internetu. Odgovori su ogledni, a komentarisanje i glasanje još nisu dostupni."
 			]
 		},
 		{
@@ -66,7 +66,7 @@
 			"id": "moderation",
 			"heading": "Moderacija",
 			"paragraphs": [
-				"Svrha moderacije je da rasprave ostanu sigurne i korisne za učenike. Primjeri neprikladnog sadržaja su prijetnje, objavljivanje nečije adrese i lažne obavijesti o upisu. Demo prikazuje unaprijed pripremljene rasprave i nema aktivan sistem za prijavu sadržaja."
+				"Svrha moderacije je da rasprave ostanu sigurne i korisne za učenike. Primjeri neprikladnog sadržaja su prijetnje, objavljivanje nečije adrese i lažne obavijesti o upisu. Demo nema aktivan sistem za prijavu sadržaja."
 			]
 		},
 		{

@@ -1,4 +1,5 @@
 import { type PublicProfile, profiles, profileUrl } from "../data/profiles";
+import { type DemoQuestion, restoreQuestions } from "./forum/questions";
 import type { Locale } from "./locale.ts";
 import {
 	initialState,
@@ -29,6 +30,7 @@ export type DemoAccount = {
 		from: string;
 		until: string;
 	};
+	questions: DemoQuestion[];
 	bookmarks: string[];
 	inactive: boolean;
 	sessions: string[];
@@ -83,6 +85,7 @@ function createAccount(profile: PublicProfile): DemoAccount {
 			mentions: true,
 			universities: true,
 		},
+		questions: [],
 		bookmarks:
 			profile.role === "university"
 				? []
@@ -186,7 +189,11 @@ export function restoreDemo(): DemoState {
 			raw.every(validAccount) &&
 			new Set(raw.map((a) => a.profile.username)).size === raw.length
 		) {
-			accounts = raw;
+			const seen = new Set<string>();
+			accounts = raw.map((account: DemoAccount) => ({
+				...account,
+				questions: restoreQuestions(account.questions, seen),
+			}));
 		} else {
 			const removed = read("kudadalje.demo-bookmarks.lejlabb");
 			const expert = accounts.find((a) => a.profile.username === "lejlabb");

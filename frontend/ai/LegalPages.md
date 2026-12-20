@@ -173,6 +173,7 @@ Verify against the [demo session](../src/lib/demoSession.tsx), [demo accounts](.
 | Email applications | Explain who initiates the draft and the separate action of sending it |
 | Quiz sharing | Visitors can share or copy text and download a local PDF or PNG. Only signed-in student PDFs include the name. Downloaded files stay on the device. |
 | External profile and university links | Explain when the visitor navigates to another service |
+| Forum questions | [Task 12](ForumQuestions.md) updated Privacy content and Terms community and moderation sections on 2026-12-20 in both languages. Both revision dates already match. Submitted questions stay in the current tab and may survive refresh and logout. Live publishing, reporting, replies and voting remain deferred. |
 | Google Maps | Conditional BS and EN disclosures and Google policy links added 2026-12-20 in `third-parties` and `external-services`. Both public document revision dates already match this date. Loading a map and opening directions are separate actions. No approved sites or live embed yet. |
 | Analytics and marketing | Verify providers and requests before describing any collection |
 

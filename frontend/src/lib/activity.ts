@@ -1,5 +1,7 @@
+import { profiles } from "../data/profiles";
 import {
 	type ForumReply,
+	type ForumThread,
 	getUniversityBySlug,
 	universitiesData,
 } from "../data/universities";
@@ -30,7 +32,53 @@ export function resolveBookmark(key: string, locale: Locale = defaultLocale) {
 	} as const;
 }
 
-export function discussions(accounts: DemoAccount[]) {
+export type Discussion = Omit<ForumThread, "title"> & {
+	uni: string;
+	title: ForumThread["title"] | string;
+	content?: string;
+};
+
+// Some browsers fall back to English month names for Bosnian.
+export function discussionDate(value: string, locale: Locale) {
+	const date = new Date(value);
+	return locale === "bs"
+		? `${date.getUTCDate()}. ${date.getUTCMonth() + 1}. ${date.getUTCFullYear()}.`
+		: date.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+}
+
+export function questionText(
+	thread: Pick<Discussion, "title" | "content">,
+	locale: Locale,
+) {
+	return {
+		title:
+			typeof thread.title === "string" ? thread.title : thread.title[locale],
+		content: thread.content,
+	};
+}
+
+export function discussions(accounts: DemoAccount[]): Discussion[] {
+	const submitted = accounts.flatMap(({ profile, questions }) => {
+		// Only the original sample identity can be shown when profile edits are private.
+		const original = profiles.find((p) => p.username === profile.username);
+		const author = original
+			? `${original.firstName} ${original.lastName.charAt(0)}.`
+			: profile.username;
+		return questions.map(
+			({ id, universitySlug, createdAt, title, content }): Discussion => ({
+				id,
+				uni: universitySlug,
+				date: createdAt,
+				title,
+				content,
+				username: profile.username,
+				role: profile.role,
+				author,
+				replies: [],
+			}),
+		);
+	});
+	submitted.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 	const exists = (item: { username?: string }) =>
 		!item.username ||
 		accounts.some((a) => a.profile.username === item.username);
@@ -40,13 +88,14 @@ export function discussions(accounts: DemoAccount[]) {
 			nestedReplies: reply.nestedReplies && replies(reply.nestedReplies),
 		}));
 	}
-	return universitiesData.flatMap((u) =>
+	const examples = universitiesData.flatMap((u) =>
 		u.forumThreads.filter(exists).map((thread) => ({
 			...thread,
 			uni: u.slug,
 			replies: replies(thread.replies),
 		})),
 	);
+	return [...submitted, ...examples];
 }
 function flatten(items: ForumReply[]): ForumReply[] {
 	return items.flatMap((r) => [r, ...flatten(r.nestedReplies ?? [])]);

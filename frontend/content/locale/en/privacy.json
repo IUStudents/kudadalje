@@ -73,7 +73,7 @@
 			"id": "content",
 			"heading": "User-generated content",
 			"paragraphs": [
-				"Text and links you add to a profile may appear in its preview. Forum discussions and replies are examples. The demo currently has no live posting, commenting or voting."
+				"Text and links you add to a profile may appear in its preview. Questions you post in a forum are stored in this browser tab and may remain after you refresh or sign out. Anyone using the same tab can read them. Leave out sensitive information."
 			]
 		},
 		{

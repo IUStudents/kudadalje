@@ -2,9 +2,13 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { localizeHref } from "../../data/navigation";
 import { getUniversityBySlug } from "../../data/universities";
-import { getActivity } from "../../lib/activity";
+import { discussionDate, getActivity, questionText } from "../../lib/activity";
 import { useDemoSession } from "../../lib/demoSession";
-import { getTranslations, type Translations } from "../../lib/locale.ts";
+import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format";
 import { card } from "../ui/FormField";
 import ForumAuthor from "../universities/ForumAuthor";
@@ -18,14 +22,15 @@ export default function ProfileDiscussions({
 	mode: "posts" | "replies";
 }) {
 	const { locale } = localeRoute.useRouteContext();
-	const [translations, setTranslations] = useState<
-		Translations<"profile" | "universityDetail"> | undefined
-	>();
+	const [loaded, setTranslations] = useState<{
+		locale: Locale;
+		t: Translations<"profile" | "universityDetail">;
+	}>();
 	useEffect(() => {
 		let active = true;
 		void getTranslations(locale, ["profile", "universityDetail"]).then(
 			(result) => {
-				if (active) setTranslations(result);
+				if (active) setTranslations({ locale, t: result });
 			},
 		);
 		return () => {
@@ -34,11 +39,11 @@ export default function ProfileDiscussions({
 	}, [locale]);
 
 	const { viewer, accounts } = useDemoSession();
-	if (!viewer || !translations) return null;
+	if (!viewer || loaded?.locale !== locale) return null;
 	const {
 		profile: t,
 		universityDetail: { forum },
-	} = translations;
+	} = loaded.t;
 	const { posts, replies } = getActivity(viewer.username, accounts);
 	const items =
 		mode === "posts"
@@ -75,6 +80,7 @@ export default function ProfileDiscussions({
 			{items.map(({ thread, comments, date, key }) => {
 				const university = getUniversityBySlug(thread.uni);
 				if (!university) return null;
+				const { title, content } = questionText(thread, locale);
 				return (
 					<article
 						key={thread.uni + key}
@@ -95,12 +101,7 @@ export default function ProfileDiscussions({
 								})}
 							</Link>
 							{date && (
-								<time dateTime={date}>
-									{new Date(date).toLocaleDateString(locale, {
-										dateStyle: "medium",
-										timeZone: "UTC",
-									})}
-								</time>
+								<time dateTime={date}>{discussionDate(date, locale)}</time>
 							)}
 						</div>
 						{mode === "replies" && (
@@ -108,9 +109,14 @@ export default function ProfileDiscussions({
 								<ForumAuthor uni={thread.uni} item={thread} />
 							</div>
 						)}
-						<h2 className="mb-4 font-display text-[25px] font-semibold leading-tight lg:text-[28px]">
-							{thread.title[locale]}
+						<h2 className="mb-4 wrap-anywhere font-display text-[25px] font-semibold leading-tight lg:text-[28px]">
+							{title}
 						</h2>
+						{content && (
+							<p className="mb-4 whitespace-pre-wrap wrap-anywhere">
+								{content}
+							</p>
+						)}
 						{comments.slice(0, 1).map((comment) => (
 							<div key={comment.id} className="border-t border-sage pt-2">
 								<p className="text-sm font-bold text-muted">

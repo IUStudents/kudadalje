@@ -29,6 +29,10 @@ The completed [Task 9 layout](UniversityDetailLayout.md) supersedes the two-pane
 
 [Task 10](GoogleMapsIntegration.md) adds a campus selector, independent directions and an explicitly activated map. All four universities retain the static fallback while entrance review is pending. The facts card keeps the university location. Campus selection is local to the university and independent of the faculty. See the [release record](GoogleMapsIntegration.md#release-record--2026-12-20) for data and deployment checks.
 
+## Forum questions
+
+[Task 12](ForumQuestions.md) adds an inline form above the threads for all four demo roles. A title is required and details are optional. The guest action returns to the originating forum with the title focused after demo login. A faculty change preserves the draft. The forum handles direct thread links after restoring tab data. Existing examples retain their localized titles and sample replies.
+
 ## Program details
 
 The [program route](../src/routes/%7B-$locale%7D/programs/$uni.$faculty.$program.tsx) uses the university slug, faculty ID and program slug together. The [resolver](../src/data/programs.ts) checks the hierarchy before returning the selected offering. The same slug may exist at several universities. A mismatched path returns 404.
