@@ -1,0 +1,36 @@
+# Task 11 · Quiz result sharing
+
+## What students can do
+
+From a completed quiz or the high school student's latest result in My profile, open Share. The same native dialog opens as a bottom sheet below 640px and a centered panel above. It follows the site theme. The downloaded files use a fixed light palette.
+
+| Action | Contents and behavior |
+| --- | --- |
+| Share directly | Sends the interest title and three program names with percentages to the device share sheet. Cancellation leaves the dialog open. Unavailable or failed shares fall back to copying. |
+| Copy results | Copies the same summary. If the clipboard is blocked, focus the read-only field to select the text. |
+| Download as PDF | A4 report with selectable text, interest descriptions, six ranked scores, three matches, reasons, matching subjects, preference warnings, sample catalog notice and attribution. Long reports continue on another page. |
+| Download as PNG | Anonymous 1080 × 1350px card with six scores and three matches. Balanced interests and preference mismatches get short notices. |
+
+The dialog identifies named reports before download. Only a signed-in high school or university student's first and last name appear on the PDF. Guests, alumni and experts receive anonymous reports. Filenames, metadata, images and shared text omit account details. Downloads remain on the device until removed by its owner. No public link, server export endpoint, analytics or new storage key is involved.
+
+## Data flow
+
+[QuizResults](../src/components/quiz/QuizResults.tsx) reads the current completion. [ProfileQuizResults](../src/components/profile/ProfileQuizResults.tsx) uses the saved completion even during a retake. Both feed the existing scoring output into the [localized summary](../src/lib/quiz/resultSummary.ts). The student name travels separately to the PDF renderer. Keep the quiz sample and the university catalog distinct.
+
+[ShareResults](../src/components/quiz/ShareResults.tsx) opens the native dialog, restores focus and ignores pending file generation after close. It retains a temporary download link for browsers needing a second tap. Closing or replacing the link releases the object URL. Both routes use the current URL locale and the paired `quiz.json` dictionaries, independent of account preferences.
+
+- [PDF](../src/lib/quiz/export/pdf.ts) dynamically loads `pdf-lib` and `@pdf-lib/fontkit`, embeds font subsets and measures each block. A name outside the font repertoire uses browser rendering for its row. A detected missing glyph produces a localized error.
+- [PNG](../src/lib/quiz/export/png.ts) draws the summary directly on a canvas. Check the longest program titles in both languages when editing the quiz sample.
+- [Fonts](../src/lib/quiz/export/fonts.ts) load same-origin Vite assets on demand and retry failed fetches. Static files come from [Crimson Text](https://github.com/google/fonts/tree/main/ofl/crimsontext) and [Roboto](https://github.com/googlefonts/roboto-2/tree/main/src/hinted). Retain the [license files](../public/assets/licenses/) in production.
+- The production PDF module is about 506 kB gzipped and triggers Vite's chunk-size warning. Verify it loads only after selecting PDF. The three font assets total about 1.14 MB before compression and are shared by both renderers.
+
+## Verification · 2026-12-20
+
+From `frontend/` with Node 24, run the [frontend checks](../AGENTS.md), `node --test tests/*.test.mjs` and, after the build, `node --test tests/*.ssr.mjs`. Start the built frontend with `npm run start`. With Chrome installed and Playwright on `NODE_PATH`, run `node --test tests/quizExport.browser.mjs tests/legal.browser.mjs`. Set `BASE_URL` for a different local origin and `EXPORT_DIR` to an existing temporary directory to keep demo downloads and screenshots for review.
+
+- Passed Biome, typecheck, production build, 33 unit tests, 16 SSR tests and nine Chrome tests including the legal suite.
+- Checked both locales, themes and entry points from 360 to 1440px. Exercised keyboard focus, Escape, duplicate activation, closing during generation, blocked fonts, retries, native sharing mocks, clipboard denial and manual copy.
+- Verified the saved result during a retake and identity handling across all four roles. Matching guest and dashboard PNGs were identical. Parsed ten sample PDFs independently, checked A4 size, embedded fonts, extracted Bosnian letters, names and anonymous metadata. Inspected rendered pages, including a two-page overflow case.
+- Still to check on hardware: iOS Safari and Android Chrome share sheets, file saving, and spoken screen reader announcements. Browser automation simulates native sharing.
+
+See the [branch tracker](kudadalje-agent-docs/progress/fix/P1-task11.md) for the execution record.

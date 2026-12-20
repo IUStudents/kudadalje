@@ -1,7 +1,10 @@
 import type { Ref } from "react";
-import type { Translations } from "../../lib/locale.ts";
-import { formatMessage } from "../../lib/quiz/format.ts";
-import { rankTypes } from "../../lib/quiz/scoring.ts";
+import { useDemoSession } from "../../lib/demoSession";
+import type { Locale, Translations } from "../../lib/locale.ts";
+import {
+	buildQuizResultSummary,
+	studentName,
+} from "../../lib/quiz/resultSummary";
 import type { Profile, ProgramMatch, Scores } from "../../lib/quiz/types.ts";
 import {
 	primaryButtonClassInverse,
@@ -10,6 +13,7 @@ import {
 import ShareResults from "./ShareResults";
 
 type QuizResultsProps = {
+	locale: Locale;
 	profileHeadingRef: Ref<HTMLHeadingElement>;
 	t: Translations<"quiz">["quiz"];
 	scores: Scores;
@@ -18,36 +22,8 @@ type QuizResultsProps = {
 	onRetake: () => void;
 };
 
-function programName(t: Translations<"quiz">["quiz"], slug: string): string {
-	return slug in t.programs
-		? t.programs[slug as keyof typeof t.programs]
-		: slug;
-}
-
-function reasonFor(
-	t: Translations<"quiz">["quiz"],
-	match: ProgramMatch,
-	scores: Scores,
-) {
-	const lines = [
-		formatMessage(t.results.reasonType, {
-			type: t.types[match.strongestType].name,
-			score: scores[match.strongestType],
-		}),
-	];
-	if (match.matchedSubjects.length > 0) {
-		lines.push(
-			formatMessage(t.results.reasonSubjects, {
-				subjects: match.matchedSubjects
-					.map((subject) => t.preferences.subjects.options[subject])
-					.join(", "),
-			}),
-		);
-	}
-	return lines.join(" ");
-}
-
 export default function QuizResults({
+	locale,
 	profileHeadingRef,
 	t,
 	scores,
@@ -55,7 +31,8 @@ export default function QuizResults({
 	matches,
 	onRetake,
 }: QuizResultsProps) {
-	const ranked = rankTypes(scores);
+	const { viewer } = useDemoSession();
+	const summary = buildQuizResultSummary(t, scores, profile, matches);
 
 	return (
 		<div className="flex flex-col gap-10">
@@ -72,16 +49,16 @@ export default function QuizResults({
 					{t.results.profile}
 				</h2>
 				<p className="font-display text-3xl font-bold italic uppercase text-text">
-					{profile.top.map((type) => t.types[type].name).join(" + ")}
+					{summary.profile.title}
 				</p>
-				{profile.top.map((type) => (
-					<p key={type} className="font-sans text-text">
-						{t.types[type].description}
+				{summary.profile.descriptions.map((description) => (
+					<p key={description} className="font-sans text-text">
+						{description}
 					</p>
 				))}
-				{profile.flat ? (
+				{summary.profile.flatMessage ? (
 					<p className="rounded-leaf bg-alt p-4 font-sans text-sm text-text">
-						{t.results.flat}
+						{summary.profile.flatMessage}
 					</p>
 				) : null}
 			</section>
@@ -97,25 +74,23 @@ export default function QuizResults({
 					{t.results.scoresHeading}
 				</h2>
 				<dl className="flex flex-col gap-2">
-					{ranked.map((type) => (
+					{summary.scores.map(({ type, label, value }) => (
 						<div
 							key={type}
 							className="grid grid-cols-[8rem_1fr_3rem] items-center gap-3"
 						>
-							<dt className="font-sans text-sm text-text">
-								{t.types[type].name}
-							</dt>
+							<dt className="font-sans text-sm text-text">{label}</dt>
 							<dd
 								className="h-3 overflow-hidden rounded-full bg-sage"
 								aria-hidden="true"
 							>
 								<div
 									className="h-full rounded-full bg-btn-primary-bg"
-									style={{ width: `${scores[type]}%` }}
+									style={{ width: `${value}%` }}
 								/>
 							</dd>
 							<dd className="text-right font-sans text-sm font-bold text-text">
-								{scores[type]}
+								{value}
 							</dd>
 						</div>
 					))}
@@ -133,29 +108,23 @@ export default function QuizResults({
 					{t.results.programsHeading}
 				</h2>
 				<ol className="flex flex-col gap-4">
-					{matches.map((match) => (
+					{summary.programs.map((match) => (
 						<li
-							key={match.program.slug}
+							key={match.slug}
 							className="flex flex-col gap-2 rounded-leaf border border-text bg-surface p-4 shadow-lg"
 						>
 							<div className="flex flex-wrap items-baseline justify-between gap-2">
 								<h3 className="font-sans text-lg font-bold text-text">
-									{programName(t, match.program.slug)}
+									{match.name}
 								</h3>
 								<span className="font-sans font-bold text-muted">
-									{formatMessage(t.results.match, { percent: match.percent })}
+									{match.matchLabel}
 								</span>
 							</div>
-							<p className="font-sans text-sm text-text">
-								{reasonFor(t, match, scores)}
-							</p>
-							{match.misses.length > 0 ? (
+							<p className="font-sans text-sm text-text">{match.reason}</p>
+							{match.filterWarning ? (
 								<p className="font-sans text-sm font-bold text-muted italic">
-									{formatMessage(t.results.filterMiss, {
-										filters: match.misses
-											.map((miss) => t.results.filters[miss])
-											.join(", "),
-									})}
+									{match.filterWarning}
 								</p>
 							) : null}
 						</li>
@@ -175,15 +144,10 @@ export default function QuizResults({
 					<ShareResults
 						className={`${primaryButtonClassInverse} flex-1 py-3`}
 						label={t.results.share}
-						text={[
-							profile.top.map((type) => t.types[type].name).join(" + "),
-							...matches.map(
-								(m) =>
-									programName(t, m.program.slug) +
-									" · " +
-									formatMessage(t.results.match, { percent: m.percent }),
-							),
-						].join("\n")}
+						summary={summary}
+						t={t}
+						locale={locale}
+						pdfDisplayName={studentName(viewer)}
 					/>
 				</div>
 				<p className="font-sans text-xs text-muted">{t.results.attribution}</p>

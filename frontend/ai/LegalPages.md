@@ -141,7 +141,7 @@ Use the anchor as the section ID. Keep the same order in both dictionaries. Writ
 3. **How we use information.** Explain how the demo displays profiles, saves choices, calculates recommendations and prepares contact drafts. Distinguish local form validation from account creation.
 4. **Data storage.** Translate the storage inventory below into plain language. Explain what survives refresh, logout and a new visit. Describe the memory-only fallback when browser storage fails.
 5. **Cookies and preferences.** Explain essential functionality, saved appearance and cookie choices, and how to reopen Cookie Settings. Distinguish optional analytics and marketing preferences from services actually loaded. Visitors can read both documents before choosing.
-6. **Quiz and recommendations.** Describe browser-based scoring, practical preferences, sample programs, separate guest and demo progress, and saved results for high school students. Explain device sharing, clipboard copying and manual copy.
+6. **Quiz and recommendations.** Describe browser-based scoring, practical preferences, sample programs, separate guest and demo progress, and saved results for high school students. Explain device sharing, clipboard copying, manual copy and [local PDF and PNG downloads](QuizResultsExport.md).
 7. **Profiles and bookmarks.** Cover demo profile edits, locally processed photos, visibility options and saved universities, faculties and programs. Explain the limitations of demo privacy controls. Encourage visitors to use fictional details.
 8. **User-generated content.** Describe sample discussions and profile content. Revisit this section when live forum submissions, comments or voting become available.
 9. **Third-party services.** Explain external font requests, links, email drafts and user-initiated sharing. Use the service inventory below to distinguish current behavior from planned integrations.
@@ -171,7 +171,7 @@ Verify against the [demo session](../src/lib/demoSession.tsx), [demo accounts](.
 | --- | --- |
 | Google Fonts | Describe requests made by the current root document for external fonts |
 | Email applications | Explain who initiates the draft and the separate action of sending it |
-| Quiz sharing | Explain that the visitor chooses to share or copy result text |
+| Quiz sharing | Visitors can share or copy text and download a local PDF or PNG. Only signed-in student PDFs include the name. Downloaded files stay on the device. |
 | External profile and university links | Explain when the visitor navigates to another service |
 | Google Maps | Conditional BS and EN disclosures and Google policy links added 2026-12-20 in `third-parties` and `external-services`. Both public document revision dates already match this date. Loading a map and opening directions are separate actions. No approved sites or live embed yet. |
 | Analytics and marketing | Verify providers and requests before describing any collection |

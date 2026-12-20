@@ -57,7 +57,8 @@
 			"heading": "Kviz i preporuke",
 			"paragraphs": [
 				"Preglednik poredi vaše odgovore i želje o predmetima, vrsti univerziteta, jeziku i budžetu s primjerima studijskih programa. Kviz gosta i kviz svakog profila imaju zaseban napredak. Na profilu srednjoškolca možete ponovo vidjeti posljednji rezultat.",
-				"Kada odaberete dijeljenje, uređaj može ponuditi aplikacije za slanje. Ako ta opcija nije dostupna ili ne uspije, pokušavamo kopirati tekst u međuspremnik. Ako ni to ne uspije, tekst možete kopirati ručno. Na zajedničkom uređaju pazite šta ostaje u međuspremniku."
+				"Kada odaberete dijeljenje, uređaj može ponuditi aplikacije za slanje. Ako ta opcija nije dostupna ili ne uspije, pokušavamo kopirati tekst u međuspremnik. Ako ni to ne uspije, tekst možete kopirati ručno. Na zajedničkom uređaju pazite šta ostaje u međuspremniku.",
+				"Preglednik izrađuje PDF i PNG na vašem uređaju. PDF prijavljenih srednjoškolaca i studenata sadrži ime i prezime s profila. Slika i tekst za dijeljenje ne sadrže vaše ime. Preuzete datoteke ostaju na uređaju. Vi birate kome ćete ih poslati."
 			]
 		},
 		{

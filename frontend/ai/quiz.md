@@ -5,7 +5,7 @@
 2. Answers 4 practical questions: favourite subjects (multi-select), public or private university, language of study, and budget.
 3. Gets an interest profile (e.g. "Investigator + Doer"), scores by type, and the top 3 programs, each with a match % and a short reason.
 
-It takes about 3 minutes. Everything runs in the browser. Guest progress uses `sessionStorage` (`kudadalje.quiz.v1`). Each demo account has separate progress in `kudadalje.accounts.v2`. A high school student’s latest completed result stays available on My profile during a retake. Share uses the device share sheet, clipboard or manual copy. No quiz data goes to the application server.
+It takes about 3 minutes. Everything runs in the browser. Guest progress uses `sessionStorage` (`kudadalje.quiz.v1`). Each demo account has separate progress in `kudadalje.accounts.v2`. A high school student’s latest completed result stays available on My profile during a retake. [Share](QuizResultsExport.md) offers direct sharing, clipboard or manual copy, a printable PDF and an anonymous PNG. No quiz data goes to the application server.
 
 ## Item source
 - **IIP RIASEC Markers**: Liao, H.-Y., Armstrong, P. I., & Rounds, J. (2008), *Journal of Vocational Behavior* 73(1), 159–183, doi:10.1016/j.jvb.2007.12.002. The set has 48 items, 8 per type, and is in the **public domain**: it may be copied, edited, translated and used for any purpose.
@@ -47,10 +47,10 @@ Dropped for poor fit: R3 (offshore oil rig), I6 (whales), I8 (ocean-floor maps),
 - `content/quiz/questions.json`: the items, with source, citation and license
 - `content/quiz/programs.sample.json`: **placeholder** programs with RIASEC codes. Replace with the real catalogue, keeping the same shape. The codes are first-pass estimates and need review.
 - `src/lib/quiz/`: `types.ts`, `scoring.ts`, `content.ts` (checks the JSON at load), `format.ts`, `useQuizState.ts`
-- `src/components/quiz/`: `QuizPage`, `QuizIntro`, `LikertQuestion`, `PreferenceStep`, `QuizProgress`, `QuizResults`
-- Strings: `quiz.*` in `content/i18n/{en,bs}.json`
+- `src/components/quiz/`: `QuizPage`, `QuizIntro`, `LikertQuestion`, `PreferenceStep`, `QuizProgress`, `QuizResults`, `ShareResults`
+- Strings: `content/locale/{bs,en}/quiz.json`, including `sharing` for exports
 
 ## Open points
 - Real program catalogue and reviewed RIASEC codes per program (content-seed / Catalog API)
-- Saving results for logged-in users (blueprint: dashboard and `GET /me`)
-- No locale switcher yet. The page uses `defaultLocale`, like the rest of the app.
+- Server persistence for signed-in users (blueprint: dashboard and `GET /me`)
+- No locale switcher yet. The route selects Bosnian at `/quiz` and English at `/en/quiz`.

@@ -38,6 +38,10 @@ export type IconName =
 	| "eif-v2"
 	| "eye"
 	| "eye-off"
+	| "share"
+	| "copy"
+	| "report"
+	| "image"
 	| "results";
 
 interface IconProps extends SVGProps<SVGSVGElement> {
