@@ -1,9 +1,5 @@
 import type { Locale } from "../lib/locale";
-import {
-	getUniversityBySlug,
-	type ProgramDetails,
-	universitiesData,
-} from "./universities";
+import { getUniversityBySlug, universitiesData } from "./universities";
 
 export type ProgramParams = {
 	uni: string;
@@ -18,7 +14,6 @@ export function resolveProgram(params: ProgramParams, locale: Locale) {
 	if (!university || !faculty || !program) return;
 
 	// Only send this offering to the client, without the rest of the catalog or forum.
-	const details: ProgramDetails = program.details?.[locale] ?? {};
 	return {
 		name: program.name[locale],
 		id: program.id,
@@ -28,7 +23,7 @@ export function resolveProgram(params: ProgramParams, locale: Locale) {
 		tabLabel: faculty.tabLabel[locale],
 		field: program.field ?? faculty.field ?? "general",
 		bookmarkKey: `${university.slug}/${faculty.id}/${program.id}`,
-		details,
+		details: { ...program.details?.[locale], ects: program.ects },
 	};
 }
 

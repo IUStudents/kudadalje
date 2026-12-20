@@ -16,6 +16,7 @@ type AcademicField =
 
 export type FacultyProgram = {
 	field?: AcademicField;
+	ects?: number;
 	details?: Partial<Record<Locale, ProgramDetails>>;
 	id: string;
 	slug: string;

@@ -16,7 +16,13 @@ type ProgramDetailProps = {
 	copy: Translations<"programDetail">["programDetail"];
 };
 
-const facts = ["tuition", "duration", "language", "entranceExam"] as const;
+const facts = [
+	"ects",
+	"tuition",
+	"duration",
+	"language",
+	"entranceExam",
+] as const;
 const sectionHeading =
 	"mb-6 font-display text-[27px] font-semibold leading-[1.17] lg:text-[34px]";
 const card = "rounded-campus border-[1.5px] border-sage bg-surface";
@@ -49,10 +55,7 @@ export default function ProgramDetail({
 					</Link>
 
 					<div className="mt-6 lg:mt-8">
-						<p className="text-[15px] font-bold text-muted">
-							{copy.fields[program.field]}
-						</p>
-						<div className="mt-1 flex items-start gap-2 lg:mt-2 lg:gap-4">
+						<div className="flex items-start gap-2 lg:gap-4">
 							<h1
 								ref={heading}
 								tabIndex={-1}
@@ -77,7 +80,7 @@ export default function ProgramDetail({
 					<section className="mt-12 lg:mt-17">
 						<h2 className={sectionHeading}>{copy.study}</h2>
 						<dl
-							className={`${card} grid divide-y divide-sage px-4 py-1 lg:grid-cols-4 lg:divide-x lg:divide-y-0 lg:px-0 lg:py-5`}
+							className={`${card} grid divide-y divide-sage px-4 py-1 lg:grid-cols-5 lg:divide-x lg:divide-y-0 lg:px-0 lg:py-5`}
 						>
 							{facts.map((key) => (
 								<div key={key} className="py-1.5 lg:px-6 lg:py-0">
@@ -85,7 +88,7 @@ export default function ProgramDetail({
 										{copy.facts[key]}
 									</dt>
 									<dd className="lg:mt-3 lg:text-[19px]">
-										{details[key] || copy.unavailable}
+										{details[key]?.toString() || copy.unavailable}
 									</dd>
 								</div>
 							))}

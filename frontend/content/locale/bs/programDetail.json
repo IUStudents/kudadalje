@@ -16,6 +16,7 @@
 	},
 	"study": "Studiranje i upis",
 	"facts": {
+		"ects": "ECTS",
 		"tuition": "Godišnja školarina",
 		"duration": "Trajanje studija",
 		"language": "Jezik nastave",

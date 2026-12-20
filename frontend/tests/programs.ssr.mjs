@@ -40,6 +40,25 @@ test("concurrent SSR keeps the language and university of each request", async (
 	assert.ok(invalid.html.includes("Stranica nije pronađena"));
 });
 
+test("program pages omit the category above the title and show ECTS first", async () => {
+	for (const [prefix, category, unavailable] of [
+		["", "Društvene nauke", "Podatak još nije dostupan"],
+		["/en", "Social sciences", "Not yet available"],
+	]) {
+		const { html } = await request(`${prefix}/programs/ius/fba/ekonomija`);
+		const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
+		assert.ok(main);
+		assert.ok(!main.includes(category));
+		const labels = Array.from(
+			main.matchAll(/<dt\b[^>]*>([^<]+)<\/dt>/g),
+			(match) => match[1],
+		);
+		assert.equal(labels.length, 5);
+		assert.equal(labels[0], "ECTS");
+		assert.equal(main.match(/<dd\b[^>]*>([^<]+)<\/dd>/)?.[1], unavailable);
+	}
+});
+
 test("old program links redirect without losing the locale or guessing a university", async () => {
 	for (const prefix of ["", "/en"]) {
 		for (const [slug, target] of [

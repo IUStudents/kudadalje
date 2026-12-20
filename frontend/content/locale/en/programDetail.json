@@ -16,6 +16,7 @@
 	},
 	"study": "Study and admission",
 	"facts": {
+		"ects": "ECTS",
 		"tuition": "Annual tuition",
 		"duration": "Study duration",
 		"language": "Teaching language",
