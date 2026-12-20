@@ -23,7 +23,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 2 | [x] Homepage header search icon | 🔴 P0 | 15–30 min |
 | 3 | [x] Search clear button styling | 🔴 P0 | 30–60 min |
 | 4 | [x] Bookmark redesign | 🔴 P0 | 2–4 h |
-| 5 | Program detail page redesign | 🟠 P1 | 1–2 days |
+| 5 | [x] Program detail page redesign | 🟠 P1 | 1–2 days |
 | 6 | Compare page | 🟠 P1 | 2–3 days |
 | 7 | Privacy Policy | 🟠 P1 | 3–5 h |
 | 8 | Terms of Use | 🟠 P1 | 2–4 h |
@@ -85,7 +85,7 @@ Finish this before the program redesign so the new control can be reused there a
 
 **🟠 P1 · 5–9 working days**
 
-### 5. Program detail page redesign
+### 5. [x] Program detail page redesign
 
 **1–2 days**
 
@@ -96,6 +96,8 @@ Settle the exact visual changes in the individual design session. Reuse the resu
 ### 6. Compare page
 
 **2–3 days · Builds on Task 5**
+
+See the [Task 6 implementation plan](Compare.md) for the agreed layout, selection behaviour, data flow and acceptance tests.
 
 The homepage, header and footer already link to `/compare`. Build the missing destination so students can compare two programs across faculties and universities.
 
