@@ -57,7 +57,8 @@
 			"heading": "Quiz and recommendations",
 			"paragraphs": [
 				"Your browser compares your answers and preferences for subjects, university type, language and budget with sample programs. Guests and each profile have separate progress. High school student profiles also show the latest completed result.",
-				"When you choose to share, your device may offer a list of apps. If sharing is unavailable or fails, we try to copy the text to your clipboard. If that fails too, you can copy it manually. Be mindful of what stays on a shared device’s clipboard."
+				"When you choose to share, your device may offer a list of apps. If sharing is unavailable or fails, we try to copy the text to your clipboard. If that fails too, you can copy it manually. Be mindful of what stays on a shared device’s clipboard.",
+				"Your browser creates PDF and PNG files on your device. PDFs for signed-in high school and university students include the first and last name on their profile. The image and shared text leave out your name. Downloaded files stay on your device. You choose who receives them."
 			]
 		},
 		{

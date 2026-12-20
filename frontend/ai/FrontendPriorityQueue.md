@@ -29,7 +29,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 8 | [x] Terms of Use | 🟠 P1 | 2–4 h |
 | 9 | [x] [University detail layout](UniversityDetailLayout.md) | 🟠 P1 | 4–6 h |
 | 10 | [Google Maps integration](GoogleMapsIntegration.md) | 🟠 P1 | 1–2 days |
-| 11 | Quiz PDF and PNG export | 🟡 P2 | 1–2 days |
+| 11 | [x] [Quiz PDF and PNG export](QuizResultsExport.md) | 🟡 P2 | 1–2 days |
 | 12 | Forum question submission | 🟡 P2 | 1–2 days |
 | 13 | Forum comments and replies | 🟡 P2 | 1–1.5 days |
 | 14 | Upvotes and downvotes | 🟡 P2 | 1–1.5 days |
@@ -38,7 +38,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 17 | Moderator panel | 🔵 P3 | 1–2 days |
 | 18 | Inline content editing | 🔵 P3 | 3–5 days |
 
-**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–9 are complete. Task 10 has a tested frontend with live coverage pending. Tasks 11–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
+**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–9 are complete. Task 10 has a tested frontend with live coverage pending. Task 11 is complete. Tasks 12–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
 
 ## Phase 1 — Fixes and shared UI improvements
 
@@ -148,11 +148,11 @@ Add an interactive map centered on the appropriate campus. Highlight the univers
 
 **🟡 P2 · 4–7 working days**
 
-### 11. Quiz results sharing and export
+### 11. [x] Quiz results sharing and export
 
 **1–2 days**
 
-Extend the existing `ShareResults` component used by both the quiz and dashboard.
+The quiz and dashboard use the same [sharing dialog and exports](QuizResultsExport.md).
 
 ```text
 Share results
@@ -162,7 +162,7 @@ Share results
 └── Download as PNG
 ```
 
-Create a branded results layout with the interest profile, scores, recommended programs and match percentages. Generate files locally in the browser. Support both languages and verify that Bosnian characters display correctly in both formats.
+Both languages support a printable A4 report and an anonymous 4:5 sharing card. The browser generates both files locally. Physical device checks are recorded in the handoff.
 
 ### 12. Forum question submission
 

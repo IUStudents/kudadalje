@@ -219,6 +219,7 @@ export default function QuizPage() {
 		body = (
 			<div className="flex flex-col gap-8">
 				<QuizResults
+					locale={locale}
 					profileHeadingRef={stepHeading}
 					t={t}
 					scores={results.scores}

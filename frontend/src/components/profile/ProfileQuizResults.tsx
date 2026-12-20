@@ -8,12 +8,14 @@ import {
 	type Translations,
 } from "../../lib/locale.ts";
 import { quizPrograms, quizQuestions } from "../../lib/quiz/content";
-import { formatMessage } from "../../lib/quiz/format";
+import {
+	buildQuizResultSummary,
+	studentName,
+} from "../../lib/quiz/resultSummary";
 import {
 	computeScores,
 	getProfile,
 	rankPrograms,
-	rankTypes,
 } from "../../lib/quiz/scoring";
 import { useQuizState } from "../../lib/quiz/useQuizState";
 import ShareResults from "../quiz/ShareResults";
@@ -66,21 +68,12 @@ export default function ProfileQuizResults() {
 		);
 	const scores = computeScores(quizQuestions, result.answers);
 	const profile = getProfile(scores);
-	const interests = profile.top
-		.map((type) => quiz.types[type].name)
-		.join(" + ");
-	const matches = rankPrograms(quizPrograms, scores, result.preferences).map(
-		({ program, percent }) => ({
-			name:
-				quiz.programs[program.slug as keyof typeof quiz.programs] ??
-				program.slug,
-			match: formatMessage(quiz.results.match, { percent }),
-		}),
+	const summary = buildQuizResultSummary(
+		quiz,
+		scores,
+		profile,
+		rankPrograms(quizPrograms, scores, result.preferences),
 	);
-	const text = [
-		interests,
-		...matches.map(({ name, match }) => `${name} · ${match}`),
-	].join("\n");
 
 	return (
 		<article className={cardClass}>
@@ -92,16 +85,18 @@ export default function ProfileQuizResults() {
 						timeZone: account.timeZone,
 					})}
 			</p>
-			<h2 className="mt-1 font-display text-3xl font-semibold">{interests}</h2>
+			<h2 className="mt-1 font-display text-3xl font-semibold">
+				{summary.profile.title}
+			</h2>
 			<h3 className="mt-5 font-bold">{quiz.results.programsHeading}</h3>
 			<ol className="mt-2 divide-y divide-sage border-y border-sage">
-				{matches.map(({ name, match }) => (
+				{summary.programs.map(({ slug, name, matchLabel }) => (
 					<li
-						key={name}
+						key={slug}
 						className="flex flex-wrap items-baseline justify-between gap-x-4 py-3"
 					>
 						{name}
-						<span className="font-bold text-muted">{match}</span>
+						<span className="font-bold text-muted">{matchLabel}</span>
 					</li>
 				))}
 			</ol>
@@ -114,7 +109,14 @@ export default function ProfileQuizResults() {
 				>
 					{t.review}
 				</button>
-				<ShareResults label={t.share} text={text} className={buttonClass} />
+				<ShareResults
+					label={t.share}
+					summary={summary}
+					locale={locale}
+					t={quiz}
+					pdfDisplayName={studentName(account?.profile)}
+					className={buttonClass}
+				/>
 				<Link
 					to="/{-$locale}/quiz"
 					params={{ locale: locale === "en" ? "en" : undefined }}
@@ -137,18 +139,18 @@ export default function ProfileQuizResults() {
 				<div className="mt-5 border-t border-sage pt-4">
 					<h3 className="font-bold">{quiz.results.scoresHeading}</h3>
 					<dl className="my-3 grid gap-2">
-						{rankTypes(scores).map((type) => (
+						{summary.scores.map(({ type, label, value }) => (
 							<div key={type} className="flex justify-between gap-2">
-								<dt>{quiz.types[type].name}</dt>
-								<dd className="font-bold text-muted">{scores[type]}/100</dd>
+								<dt>{label}</dt>
+								<dd className="font-bold text-muted">{value}/100</dd>
 							</div>
 						))}
 					</dl>
-					{profile.flat ? (
-						<p>{quiz.results.flat}</p>
+					{summary.profile.flatMessage ? (
+						<p>{summary.profile.flatMessage}</p>
 					) : (
-						profile.top.map((type) => (
-							<p key={type}>{quiz.types[type].description}</p>
+						summary.profile.descriptions.map((description) => (
+							<p key={description}>{description}</p>
 						))
 					)}
 				</div>

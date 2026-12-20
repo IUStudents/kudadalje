@@ -26,7 +26,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `/programs/$uni/$faculty/$program` | Localized program, institution, admission facts, advantages, disadvantages, bookmark and return link to the exact faculty card |
 | `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and legacy category links to the directory. Unknown slugs return 404. |
 | `/compare` | [Compare two local offerings](Compare.md) with cascading selectors. Desktop shows side-by-side results. Mobile and tablet use collapsible cards and category tabs. |
-| `/quiz` | Browser-based interest questionnaire with ranked sample programs, sharing and separate tab-local progress for guests and each demo account |
+| `/quiz` | Browser-based interest questionnaire with ranked sample programs, [text sharing and PDF/PNG downloads](QuizResultsExport.md) and separate tab-local progress for guests and each demo account |
 | `/privacy` | [Privacy Policy](LegalPages.md#task-7--privacy-policy) for the demo with 13 sections, stable section IDs and manual Cookie Settings |
 | `/terms` | [Terms of Use](LegalPages.md#task-8--terms-of-use) for the demo with 15 sections and the shared responsive contents navigation |
 | `/contact` | Validates the fields and opens an email draft |
@@ -90,7 +90,7 @@ The project's [TypeScript helper](../src/lib/locale.ts) loads JSON lazily with V
 | `privacy.json` | Privacy Policy, description and ordered sections |
 | `profile.json` | Dashboard, public profiles, roles, activity, bookmarks and saved results |
 | `programDetail.json` | Study fields, facts, bookmark actions, pros and cons, missing data and sources |
-| `quiz.json` | Quiz controls, preferences, results, explanations and sample program names |
+| `quiz.json` | Quiz controls, preferences, results, sharing, exports, explanations and sample program names |
 | `settings.json` | Profile, account, security and notification settings |
 | `survey.json` | Beta survey questions, ratings and validation |
 | `terms.json` | Terms of Use, description and ordered sections |
