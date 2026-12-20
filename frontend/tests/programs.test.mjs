@@ -35,6 +35,7 @@ test("each offering and its saved key resolve to the same localized page", async
 					assert.equal(detail.name, program.name[locale]);
 					assert.equal(detail.university, university.fullName[locale]);
 					assert.equal(detail.faculty, faculty.name[locale]);
+					assert.equal(detail.details.ects, program.ects);
 					assert.ok(programDetail.fields[detail.field]);
 					const key = [university.slug, faculty.id, program.id].join("/");
 					assert.equal(detail.bookmarkKey, key);
