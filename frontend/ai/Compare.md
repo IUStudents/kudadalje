@@ -1,6 +1,6 @@
-# Task 6 — Compare programs page
+# Task 6 — Compare programs page [x]
 
-**Priority:** P1 · **Estimate:** 2–3 working days · **Branch:** `fix/P1-tasks`
+**Priority:** P1 · **Estimate:** 2–3 working days · **Branch:** `fix/P1-tasks6`
 
 Follow the [frontend guide](../AGENTS.md), [MVP blueprint](blueprint.md), [university handoff](Universities.md) and [priority queue](FrontendPriorityQueue.md).
 
@@ -336,6 +336,6 @@ Add comparison-specific unit and SSR regression coverage.
 | 6 | Accessibility, testing and documentation | 3–5 h |
 | | **Total** | **16–23 h** |
 
-Update the blueprint, university handoff and current branch tracker during implementation. Mark Task 6 complete in the master queue and task heading after verification passes. Task 5 remains partially complete, with its comparison entry point delivered as part of Task 6.
+Tasks 5 and 6 are complete. Task 6 includes the comparison entry point on program detail pages. See the [branch tracker](kudadalje-agent-docs/progress/fix/P1-tasks6.md) for verification results.
 
 Future extensions include backend/API integration, persisted comparisons, shareable URLs, exports, rankings and comparisons of more than two programs.

@@ -25,6 +25,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `/programs` | Coming-soon directory |
 | `/programs/$uni/$faculty/$program` | Localized program, institution, admission facts, advantages, disadvantages, bookmark and return link to the exact faculty card |
 | `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and legacy category links to the directory. Unknown slugs return 404. |
+| `/compare` | [Compare two local offerings](Compare.md) with cascading selectors. Desktop shows side-by-side results. Mobile and tablet use collapsible cards and category tabs. |
 | `/quiz` | Browser-based interest questionnaire with ranked sample programs, sharing and separate tab-local progress for guests and each demo account |
 | `/contact` | Validates the fields and opens an email draft |
 | `/login`, `/signup` | Local form validation and four roles. Login opens a sample account for this tab. |
@@ -79,6 +80,7 @@ The project's [TypeScript helper](../src/lib/locale.ts) loads JSON lazily with V
 | `about.json` | About page title and body |
 | `academicLabels.json` | Name prefixes, degrees, professional titles and their abbreviations |
 | `auth.json` | Login, signup, role choices and form errors |
+| `compare.json` | Program selectors, overview, category tabs, comparison status, differences and new-tab labels |
 | `contact.json` | Contact form, validation and email draft |
 | `home.json` | Homepage title, hero, popular programs heading, steps and beta feedback |
 | `profile.json` | Dashboard, public profiles, roles, activity, bookmarks and saved results |
@@ -116,12 +118,14 @@ Some components load text after mounting. Follow [UniversityDirectory](../src/co
 | Content | Storage and display |
 | --- | --- |
 | Local catalog | [universities.ts](../src/data/universities.ts) stores translated names, university facts and faculty `tabLabel` values as `{ en, bs }`. Read the field with `[locale]`. Translate descriptive tab labels and keep abbreviations such as ETF identical. |
-| Program details | `FacultyProgram.details` is an optional `Partial<Record<Locale, ProgramDetails>>`. [resolveProgram](../src/data/programs.ts) selects `details?.[locale]`. Use `programDetail.unavailable` for missing facts and `programDetail.pending` for missing pros or cons. Include `verifiedInsight` only with its text, source and URL. |
+| Program details | Store verified total credits once in `FacultyProgram.ects` across languages. `FacultyProgram.details` is an optional `Partial<Record<Locale, ProgramDetails>>`. [resolveProgram](../src/data/programs.ts) selects `details?.[locale]`. Use `programDetail.unavailable` for missing facts and `programDetail.pending` for missing pros or cons. Include `verifiedInsight` only with its text, source and URL. |
 | Quiz questions | [questions.json](../content/quiz/questions.json) stores each question's `text.bs` and `text.en` together. Keep IDs and scoring data stable. [programs.sample.json](../content/quiz/programs.sample.json) holds the separate quiz sample. |
 | User submissions | Preserve profile text, posts and replies as entered. The bilingual forum examples in the local catalog are authored demo data. |
 | Language preference | The demo account's `language` is saved with the tab's account data in `sessionStorage` when available. Changing it leaves the active URL and interface language unchanged. |
 
 ## Part 3 · Catalog integration
+
+The [comparison model](../src/data/comparison.ts) identifies an offering by university slug, faculty ID and program slug. The program detail link passes these IDs once through router state. General visits start empty. Selections last only while the comparison page is open. Only known, unequal values receive a difference label. Comparison shares the study fact order, pros and cons and missing-data messages with program detail.
 
 The frontend still uses four local university records. The [backend catalog](../../backend/ai/blueprint.md#localization) stores translations in PostgreSQL and currently selects Bosnian in catalog and comparison queries. Connecting the frontend catalog and sharing API types remain planned.
 

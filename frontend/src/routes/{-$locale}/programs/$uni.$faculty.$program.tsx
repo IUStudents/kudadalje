@@ -27,8 +27,13 @@ export const Route = createFileRoute(
 });
 
 function ProgramPage() {
-	const { uni, faculty } = Route.useParams();
+	const { uni, faculty, program } = Route.useParams();
 	return (
-		<ProgramDetail {...Route.useLoaderData()} uni={uni} faculty={faculty} />
+		<ProgramDetail
+			{...Route.useLoaderData()}
+			uni={uni}
+			faculty={faculty}
+			slug={program}
+		/>
 	);
 }
