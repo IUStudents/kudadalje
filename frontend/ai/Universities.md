@@ -23,7 +23,11 @@ The detail masters are linked to UNSA, IUS, SSST and IBU instances. For future P
 
 1. At `/universities`, render a card for each university with its campus image, institution type, location and accreditation. Keep the public/private filter and mobile card expansion from the [overview design](#penpot-references).
 2. Link each card to `/universities/$uni` with `params={{ uni: university.slug }}`. Read `uni` from the URL so a click, direct visit and refresh resolve the same university. Use its record for the heading, campus facts, faculties, programs and forum context. Show the university-not-found state for an unknown slug. When the catalog API is available, load the directory from it and include `uni` in the detail query key.
-3. On detail, keep the order shown in Penpot. Start with the back link and university name, then campus photo and facts, faculty tabs and programs, and finally that university’s forum. The guest forum action leads to sign-in. Use the designed placeholders where photos, addresses, accreditation sources or forum data are pending.
+3. On detail, start with the back link, university name and bookmark. Follow with the [campus overview](../src/components/universities/CampusOverview.tsx), faculty selector, programs and university forum. The guest forum action leads to sign-in.
+
+The completed [Task 9 layout](UniversityDetailLayout.md) supersedes the two-panel Penpot overview. The photo placeholder is 4:3 below 640px and square above that breakpoint. The institution badge, location and accreditation use the localized university record and a single description list for both facts. The static map panel follows the facts, spans both columns at 640–1023px and occupies the right column from 1024px.
+
+[Task 10](GoogleMapsIntegration.md) can replace the map panel contents after campus data and provider requirements are verified. Preserve the visible address, including missing-data placeholders, and keep the map independent of faculty selection.
 
 ## Program details
 
@@ -75,12 +79,12 @@ Penpot uses `color.border` in light mode and `color.border-1` in dark mode. The 
 
 ## Desktop dark
 
-For each row in the Penpot reference table, pair the **Desktop 1440 · Light** board for layout and interaction with the **Mobile 390 · Dark** board for color. At 1440 px, use the 1200 px content area, side-by-side campus photo and facts panel, single faculty tab row and three-column program grid. Use the shared desktop header and footer with the app’s existing theme switch. [Penpot references](#penpot-references)
+For each row in the Penpot reference table, pair the **Desktop 1440 · Light** board for layout and interaction with the **Mobile 390 · Dark** board for color. At 1440 px, use the 1160 px inner content area, side-by-side campus photo, facts and map panels, single faculty tab row and three-column program grid. Use the shared desktop header and footer with the app’s existing theme switch. [Penpot references](#penpot-references)
 
 | Element | Dark theme treatment |
 | --- | --- |
 | Page and text | Use `--color-bg` (`#472D30`) for the page, `--color-text` (`#FFE1A8`) for headings and program names, and `--color-muted` (`#C9CBA3`) for field labels and program counts. |
-| University cards, facts and program cards | Use `--color-surface` (`#5C3539`) with the 1.5 px `color.border-1` stroke (`--color-sage`, `#723D46`). Apply the card corner tokens above. |
+| University cards, facts, map and program cards | Use `--color-surface` (`#5C3539`) with the 1.5 px `color.border-1` stroke (`--color-sage`, `#723D46`). Apply the card corner tokens above. |
 | Directory filters | Use the primary button colors for the selected filter. Inactive filters use the secondary button palette, with a dark page fill, pale text and a pale outline. |
 | Faculty tabs | Use the primary button fill (`#FFE1A8`) and text (`#472D30`) for the selected faculty. Inactive tabs use the card surface, muted text and the 1.5 px card stroke. Apply the 6/18 px tab corners in both states. |
 | University forum | Match the dark detail board’s `#392529` section background, with thread cards on `--color-surface`. Define the section color in the theme layer so the forum can use one semantic background across themes. |
@@ -93,5 +97,5 @@ Use the existing `:root.dark` overrides. Switching themes should preserve the ac
 - Open two different university cards in succession. Verify that each URL contains its university slug and the same detail component renders the matching name, faculties, programs and forum. Reload the second URL, then try an unknown slug and verify the not-found state.
 - At 1440 px, select the private-university filter and toggle dark mode. Verify the filtered results and selected control. Open IUS, select FASS and check the VACD card in the three-column grid. Toggle themes again and verify that FASS stays selected, keyboard focus is visible and the forum clears the final row.
 - Switch faculties using touch and keyboard. Expose the selected tab and its associated panel to screen readers. On IUS, switch from FENS to LAW and back. Check each count against the returned programs and verify card contents, focus and scroll position.
-- Check BS and EN at 360, 390 and 1440 px in light and dark themes. Check long labels, minimum touch targets and spacing before the forum. Put localized labels, counts and accessible names in the [BS](../content/i18n/bs.json) and [EN](../content/i18n/en.json) dictionaries.
+- Check BS and EN at 360, 390 and 1440 px in light and dark themes. Check long labels, minimum touch targets and spacing before the forum. Put localized labels, counts and accessible names in the [BS](../content/locale/bs/) and [EN](../content/locale/en/) dictionaries.
 - After code changes, run `npx @biomejs/biome ci .`, `npm run check` and `npm run build` from `frontend/`. Record results in the branch tracker. Developers handle commits and pushes.

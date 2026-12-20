@@ -1,6 +1,10 @@
 {
 	"backToUniversities": "All universities",
 	"campusPhoto": "Campus photo",
+	"campusMap": {
+		"title": "Campus map",
+		"unavailable": "The map is currently unavailable."
+	},
 	"institutionType": {
 		"public": "Public university",
 		"private": "Private university"

@@ -10,6 +10,7 @@ import Header from "../header/Header";
 import BookmarkButton from "../ui/BookmarkButton";
 import Container from "../ui/Container";
 import { Icon } from "../ui/Icon";
+import CampusOverview from "./CampusOverview";
 import FacultyPrograms from "./FacultyPrograms";
 import UniversityForum from "./UniversityForum";
 
@@ -77,13 +78,6 @@ export default function UniversityDetail({
 
 	const uniName = university.name[locale] || university.name.en;
 	const uniFullName = university.fullName[locale] || university.fullName.en;
-	const uniLocation = university.location[locale] || university.location.en;
-	const uniAccreditation =
-		university.accreditation[locale] || university.accreditation.en;
-	const typeLabel =
-		university.type === "public"
-			? detailCopy.institutionType.public
-			: detailCopy.institutionType.private;
 
 	return (
 		<BaseLayout>
@@ -112,52 +106,11 @@ export default function UniversityDetail({
 						<BookmarkButton variant="compact" id={slug} name={uniFullName} />
 					</div>
 
-					{/* Campus photo & facts layout */}
-					<div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[1fr_436px] lg:gap-8">
-						{/* Campus photo placeholder */}
-						<div className="flex h-[170px] flex-col items-center justify-center gap-2 rounded-campus bg-campus-photo text-campus-caption lg:h-[264px]">
-							<svg
-								aria-hidden="true"
-								width="40"
-								height="40"
-								viewBox="0 0 40 40"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-							>
-								<rect x="4" y="6" width="32" height="28" rx="4" />
-								<circle cx="14" cy="15" r="3" />
-								<path d="m5 30 9-9 6 5 7-10 8 10" />
-							</svg>
-							<span className="text-sm font-medium">
-								{detailCopy.campusPhoto}
-							</span>
-						</div>
-
-						{/* University facts */}
-						<div className="flex flex-col rounded-campus border-[1.5px] border-sage bg-surface p-5 lg:p-6">
-							<span className="inline-flex min-h-7 min-w-[115px] items-center justify-center self-start rounded-[4px_12px] bg-campus-public px-3 text-sm font-bold text-campus-ink data-[type=private]:bg-campus-private">
-								{typeLabel}
-							</span>
-							<div className="mt-5">
-								<dt className="text-sm font-medium text-muted">
-									{detailCopy.location}
-								</dt>
-								<dd className="mt-1 text-lg font-normal text-text">
-									{uniLocation}
-								</dd>
-							</div>
-							<div className="my-4 h-[1px] w-full bg-sage lg:my-5" />
-							<div>
-								<dt className="text-sm font-medium text-muted">
-									{detailCopy.accreditation}
-								</dt>
-								<dd className="mt-1 text-lg font-normal text-text">
-									{uniAccreditation}
-								</dd>
-							</div>
-						</div>
-					</div>
+					<CampusOverview
+						university={university}
+						locale={locale}
+						copy={detailCopy}
+					/>
 
 					<FacultyPrograms university={university} locale={locale} t={t} />
 				</Container>

@@ -108,5 +108,11 @@
 				"href": "/terms"
 			}
 		]
+	},
+	"legal": {
+		"updated": "Posljednje ažuriranje",
+		"contents": "Na ovoj stranici",
+		"backToTop": "Povratak na vrh",
+		"contact": "Kontaktirajte nas"
 	}
 }

@@ -1,6 +1,10 @@
 {
 	"backToUniversities": "Svi univerziteti",
 	"campusPhoto": "Fotografija kampusa",
+	"campusMap": {
+		"title": "Mapa kampusa",
+		"unavailable": "Mapa trenutno nije dostupna."
+	},
 	"institutionType": {
 		"public": "Javni univerzitet",
 		"private": "Privatni univerzitet"

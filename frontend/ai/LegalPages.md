@@ -1,6 +1,6 @@
 # P1 · Tasks 7 and 8 — Privacy Policy and Terms of Use
 
-**Status** — Planned · **Estimated effort** — 5–9 working hours across two implementation sessions
+**Status** — Tasks 7 and 8 completed for the demo on 2026-12-20 · Production review pending · **Estimated effort** — 5–9 working hours across two implementation sessions
 
 | Task | Public page | Bosnian | English | Estimate |
 | --- | --- | --- | --- | --- |
@@ -246,14 +246,13 @@ type LegalDocument = {
 
 ### Task 7 acceptance criteria
 
-- [ ] Both privacy routes return HTTP 200 with the complete localized article and metadata.
-- [ ] Footer navigation, direct visits, refresh, all 13 anchors and Back to top work.
-- [ ] Desktop contents and mobile disclosure support keyboard and touch navigation.
-- [ ] Reading works before a cookie choice and leaves saved choices unchanged.
-- [ ] Manual settings, blocked storage and the next regular page behave as specified.
-- [ ] Storage, external requests, sharing, account controls and current demo limitations match the frontend.
-- [ ] BS and EN keys, placeholders, section order and IDs match.
-- [ ] The shared verification checks pass for Task 7.
+- [x] Both privacy routes return HTTP 200 with the complete localized article and metadata.
+- [x] Footer navigation, direct visits, refresh, all 13 anchors and Back to top work.
+- [x] Desktop contents and mobile disclosure support keyboard and touch navigation.
+- [x] Reading works before a cookie choice and leaves saved choices unchanged.
+- [x] Manual settings, blocked storage and the next regular page behave as specified.
+- [x] Storage, external requests, sharing, account controls and current demo limitations match the frontend.
+- [x] BS and EN keys, placeholders, section order and IDs match.
 
 ### Task 7 implementation sequence
 
@@ -325,14 +324,13 @@ type LegalDocument = {
 
 ### Task 8 acceptance criteria
 
-- [ ] Both Terms routes return HTTP 200 with the complete localized article and metadata.
-- [ ] Footer navigation works in both languages, including travel between the legal pages.
-- [ ] All 15 section links work on direct visits, refresh and client navigation.
-- [ ] Layout, contents navigation and reading before cookie selection match Task 7.
-- [ ] The copy accurately describes demo accounts, educational information, quiz limitations and external services.
-- [ ] Forum examples and future participation or moderation workflows are clearly distinguished.
-- [ ] Login and Register remain unchanged.
-- [ ] The shared verification checks pass for both pages.
+- [x] Both Terms routes return HTTP 200 with the complete localized article and metadata.
+- [x] Footer navigation works in both languages, including travel between the legal pages.
+- [x] All 15 section links work on direct visits, refresh and client navigation.
+- [x] Layout, contents navigation and reading before cookie selection match Task 7.
+- [x] The copy accurately describes demo accounts, educational information, quiz limitations and external services.
+- [x] Forum examples and future participation or moderation workflows are clearly distinguished.
+- [x] Login and Register remain unchanged.
 
 ### Task 8 implementation sequence
 
@@ -372,7 +370,7 @@ Test each document in both languages and both themes at every width. The complet
 - Check direct fragments, refresh, Back and Forward, hydration, automatic notice suppression, explicit preference changes and navigation back to regular pages.
 - Run existing account, program and comparison regressions. Keep Login and Register outside the implementation changes.
 
-Run from `frontend/` after each future implementation session.
+Run from `frontend/` after changes to either document.
 
 ```sh
 npx @biomejs/biome ci .
@@ -382,6 +380,17 @@ npm run build
 node --test tests/*.ssr.mjs
 git diff --check
 ```
+
+### Verification record · 2026-12-20
+
+Both documents passed the checks above and the 40 Chrome combinations. The browser suite exercises keyboard and touch navigation, history, hydration, accessibility landmarks, a viewport equivalent to 200% zoom, signed-in access and cookie choices. It blocks external font requests. Separate Chrome runs verified all four routes at native 200% zoom and at normal zoom with Crimson Text and Roboto loaded. Keyboard navigation passed without horizontal overflow. Manual screen-reader navigation remains to be verified.
+
+For a repeat run, start the production build with `npm run start` in `frontend/`. In another terminal there, run `node --test tests/legal.browser.mjs` with Chrome installed and Playwright available through Node resolution or `NODE_PATH`. The suite defaults to `http://127.0.0.1:3000` and accepts `BASE_URL` for a different local preview.
+
+## Follow-up checks
+
+- [ ] Check both documents in BS and EN with a live screen reader. Verify the contents landmark, disclosures, section announcements and focus after Back to top.
+- [ ] Complete the [production review](#production-review-checklist) before publication. Registration links and acknowledgment tracking remain deferred.
 
 ## Production review checklist
 
@@ -402,10 +411,6 @@ Confirm the following before adopting the demo drafts as final production docume
 - [ ] Consistency and accuracy of the Bosnian and English versions.
 - [ ] Final legal review, publication dates and document revision dates.
 
-## Implementation handoff
+## Implementation record
 
-1. Keep Tasks 7 and 8 open until their respective implementations pass verification. Link the relevant sections of this plan from the priority queue when updating it.
-2. Implement Task 7 in its own session. Verify the shared layout, privacy content and cookie exception.
-3. Implement Task 8 in a separate session. Reuse the verified components and confirm access to both destinations through the footer.
-4. Update the frontend blueprint, priority queue and active branch tracker as each task is completed. Record the deferred registration work separately.
-5. Follow repository tracking rules and leave commits and pushes to the developers.
+Tasks 7 and 8 are complete for the demo. The [branch tracker](kudadalje-agent-docs/progress/fix/P1-task7/8.md) records the implementation and verification. Both pages share the reading layout and cookie behavior. Login and Register remain unchanged.

@@ -108,5 +108,11 @@
 				"href": "/terms"
 			}
 		]
+	},
+	"legal": {
+		"updated": "Last updated",
+		"contents": "On this page",
+		"backToTop": "Back to top",
+		"contact": "Contact us"
 	}
 }
