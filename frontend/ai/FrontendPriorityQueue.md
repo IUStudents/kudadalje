@@ -38,7 +38,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 17 | Moderator panel | 🔵 P3 | 1–2 days |
 | 18 | Inline content editing | 🔵 P3 | 3–5 days |
 
-**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–8 are complete. Tasks 9–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
+**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–9 are complete. Task 10 has a tested frontend with live coverage pending. Tasks 11–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
 
 ## Phase 1 — Fixes and shared UI improvements
 
@@ -132,6 +132,8 @@ The [campus overview](UniversityDetailLayout.md) shows the photo placeholder, un
 ### 10. Google Maps integration
 
 **1–2 days · Builds on completed Task 9**
+
+The bilingual map panel and directions are implemented. UNSA, IUS, SSST and IBU remain unavailable until public entrances are approved. Embedding defaults off. Outstanding work includes licensed outlines, provider setup, privacy review and live verification.
 
 See the [Task 10 implementation plan](GoogleMapsIntegration.md) for campus verification, on-demand loading, directions, billing, privacy and release checks.
 

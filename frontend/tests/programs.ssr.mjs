@@ -8,6 +8,11 @@ import en from "../content/locale/en/universityDetail.json" with {
 	type: "json",
 };
 import server from "../dist/server/server.js";
+import {
+	campusesFor,
+	directions,
+	initialCampus,
+} from "../src/data/campuses.ts";
 import { universitiesData } from "../src/data/universities.ts";
 
 async function request(path) {
@@ -110,10 +115,26 @@ test("concurrent university requests render one localized campus overview in rea
 					/<div[^>]*bg-campus-photo[\s\S]*?(?=<h2\b)/,
 				)?.[0];
 				assert.ok(overview);
-				assert.doesNotMatch(
-					overview,
-					/<(?:a|button|input|select|textarea|summary|script)\b|tabindex=|contenteditable=/i,
-				);
+				const sites = campusesFor(university.slug);
+				const selected = initialCampus(sites);
+				if (!sites.length) {
+					assert.doesNotMatch(
+						overview,
+						/<(?:a|button|input|select|textarea|summary|script)\b|tabindex=|contenteditable=/i,
+					);
+				} else {
+					assert.equal(overview.includes("<select"), sites.length > 1);
+					assert.equal(overview.includes("<a "), !!selected);
+					if (selected) {
+						assert.ok(
+							overview.includes(
+								directions(selected.entrance).replaceAll("&", "&amp;"),
+							),
+						);
+					} else {
+						assert.doesNotMatch(overview, /<button/);
+					}
+				}
 				assert.ok(overview.includes(`data-type="${university.type}"`));
 				assert.equal(overview.match(/<dl\b/g)?.length, 1);
 				assert.equal(
@@ -125,7 +146,7 @@ test("concurrent university requests render one localized campus overview in rea
 				const rendered = Array.from(overview.matchAll(/>([^<]+)</g), (match) =>
 					match[1].replaceAll("&amp;", "&"),
 				);
-				assert.deepEqual(rendered, [
+				assert.deepEqual(rendered.slice(0, 7), [
 					copy.campusPhoto,
 					copy.institutionType[university.type],
 					copy.location,
@@ -133,8 +154,9 @@ test("concurrent university requests render one localized campus overview in rea
 					copy.accreditation,
 					university.accreditation[locale],
 					copy.campusMap.title,
-					copy.campusMap.unavailable,
 				]);
+				if (!sites.length)
+					assert.deepEqual(rendered.slice(7), [copy.campusMap.unavailable]);
 			}),
 		),
 	);
@@ -305,5 +327,59 @@ test("localized program, homepage, desktop, mobile and footer links lead to comp
 		const detail = await request(`${prefix}/programs/ius/fba/ekonomija`);
 		const main = detail.html.match(/<main\b[\s\S]*?<\/main>/)?.[0];
 		assert.ok(main?.includes(link) && main.includes(label));
+	}
+});
+
+test("campus SSR shows only local actions for the configured site and locale", async (t) => {
+	const { createServer } = await import("vite");
+	const { createElement } = await import("react");
+	const { renderToStaticMarkup } = await import("react-dom/server");
+	const { east, west } = await import("./campusFixtures.mjs");
+	for (const configured of [true, false]) {
+		const vite = await createServer({
+			configFile: false,
+			envDir: false,
+			server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+			optimizeDeps: { noDiscovery: true },
+			define: {
+				"import.meta.env.VITE_CAMPUS_MAPS_ENABLED": JSON.stringify("true"),
+				"import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY": JSON.stringify(
+					configured ? "test" : "",
+				),
+				"import.meta.env.VITE_GOOGLE_MAPS_MAP_ID": JSON.stringify("test"),
+			},
+		});
+		t.after(() => vite.close());
+		const { default: CampusMap } = await vite.ssrLoadModule(
+			"/src/components/universities/CampusMap.tsx",
+		);
+		for (const [locale, { campusMap: copy }] of Object.entries({ bs, en })) {
+			function render(sites) {
+				const html = renderToStaticMarkup(
+					createElement(CampusMap, { sites, locale, copy, location: "" }),
+				);
+				assert.doesNotMatch(
+					html,
+					/<iframe|<script|preconnect|maps\.googleapis/i,
+				);
+				return html;
+			}
+			assert.doesNotMatch(render([]), /<button|<select|<a\b|tabindex/);
+			const chooser = render([east, west]);
+			assert.ok(chooser.includes(copy.choose));
+			assert.doesNotMatch(chooser, /<button|<a\b/);
+			const single = render([east]);
+			assert.doesNotMatch(single, /<select/);
+			assert.ok(single.includes(east.address[locale]));
+			assert.ok(single.includes("destination=12.5%2C-30.25"));
+			assert.equal(single.includes(copy.load), configured);
+			assert.equal(single.includes(copy.unavailable), !configured);
+			assert.equal(single.includes(copy.notice), configured);
+			assert.ok(
+				render([east, { ...west, primary: true }]).includes(
+					west.address[locale],
+				),
+			);
+		}
 	}
 });

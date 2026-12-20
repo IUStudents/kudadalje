@@ -96,8 +96,11 @@
 			"id": "external-services",
 			"heading": "Vanjske poveznice i usluge",
 			"paragraphs": [
-				"Poveznice na stranice univerziteta i poveznice na profilima mogu vas odvesti na druge usluge. Za prikaz slova preglednik učitava fontove putem usluge Google Fonts. Obrazac za kontakt otvara aplikaciju za e-poštu, a dijeljenje rezultata može otvoriti drugu aplikaciju. Provjerite njene uslove i sadržaj poruke prije slanja."
-			]
+				"Poveznice na stranice univerziteta i poveznice na profilima mogu vas odvesti na druge usluge. Za prikaz slova preglednik učitava fontove putem usluge Google Fonts. Obrazac za kontakt otvara aplikaciju za e-poštu, a dijeljenje rezultata može otvoriti drugu aplikaciju. Provjerite njene uslove i sadržaj poruke prije slanja.",
+				"Kada je ta opcija dostupna, ovdje možete učitati mapu kampusa ili zasebno otvoriti upute na Google mapama. Pri korištenju ovih usluga primjenjuju se Googleovi uslovi korištenja i dodatni uslovi za Google Maps. Prije polaska provjerite s univerzitetom kako doći do kampusa."
+			],
+			"googleTerms": "Googleovi uslovi korištenja",
+			"mapsTerms": "Dodatni uslovi za Google Maps"
 		},
 		{
 			"id": "availability",
