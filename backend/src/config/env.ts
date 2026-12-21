@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+const strictBoolean = z.enum(["true", "false"]);
+const placeholderMarkers = [
+	"example.com",
+	"replace-me",
+	"changeme",
+	"placeholder",
+];
+const validFromAddress = z
+	.string()
+	.trim()
+	.refine((value) => {
+		const address = value.match(/^(?:[^<>]+\s)?<([^<>]+)>$/)?.[1] ?? value;
+		return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address);
+	}, "must be an email address or display-name/address format");
+
 const envSchema = z.object({
 	NODE_ENV: z
 		.enum(["development", "test", "production"])
@@ -17,7 +32,14 @@ const envSchema = z.object({
 		),
 	DATABASE_URL_TEST: z.string().url().optional(),
 	REDIS_URL: z.string().min(1),
-	EMAIL_VERIFICATION_ENABLED: z.enum(["true", "false"]).default("true"),
+	EMAIL_VERIFICATION_ENABLED: strictBoolean.default("false"),
+	APP_PUBLIC_URL: z.string().optional(),
+	SMTP_HOST: z.string().optional(),
+	SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+	SMTP_SECURE: strictBoolean.default("false"),
+	SMTP_USER: z.string().optional(),
+	SMTP_PASS: z.string().optional(),
+	SMTP_FROM: z.string().optional(),
 	SESSION_COOKIE_NAME: z.string().min(1).default("sid"),
 	// Only disable for explicit local HTTP development. Defaults to secure in production.
 	SESSION_COOKIE_SECURE: z.enum(["true", "false"]).optional(),
@@ -40,5 +62,81 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
 			.join("; ");
 		throw new Error(`Invalid environment: ${issues}`);
 	}
-	return parsed.data;
+	const env = parsed.data;
+	if (env.EMAIL_VERIFICATION_ENABLED === "true") {
+		const required = [
+			"SMTP_HOST",
+			"SMTP_USER",
+			"SMTP_PASS",
+			"SMTP_FROM",
+			"APP_PUBLIC_URL",
+		] as const;
+		const errors: string[] = [];
+		for (const name of required) {
+			const value = env[name];
+			if (!value?.trim()) {
+				errors.push(`${name}: required when email verification is enabled`);
+			} else if (
+				[
+					"SMTP_HOST",
+					"SMTP_USER",
+					"SMTP_PASS",
+					"SMTP_FROM",
+					"APP_PUBLIC_URL",
+				].includes(name) &&
+				placeholderMarkers.some((marker) =>
+					value.toLowerCase().includes(marker),
+				)
+			) {
+				errors.push(
+					`${name}: placeholder value is not allowed when email verification is enabled`,
+				);
+			}
+		}
+		if (env.APP_PUBLIC_URL?.trim()) {
+			try {
+				const url = new URL(env.APP_PUBLIC_URL);
+				if (
+					!["http:", "https:"].includes(url.protocol) ||
+					url.username ||
+					url.password
+				) {
+					errors.push(
+						"APP_PUBLIC_URL: must be an absolute HTTP(S) URL without credentials",
+					);
+				} else if (env.NODE_ENV === "production" && url.protocol !== "https:") {
+					errors.push(
+						"APP_PUBLIC_URL: must use HTTPS in production when email verification is enabled",
+					);
+				}
+			} catch {
+				errors.push(
+					"APP_PUBLIC_URL: must be an absolute HTTP(S) URL without credentials",
+				);
+			}
+		}
+		if (env.SMTP_FROM && !validFromAddress.safeParse(env.SMTP_FROM).success) {
+			errors.push(
+				"SMTP_FROM: must be an email address or display-name/address format",
+			);
+		}
+		if (errors.length)
+			throw new Error(`Invalid environment: ${errors.join("; ")}`);
+	} else if (env.APP_PUBLIC_URL?.trim()) {
+		try {
+			const url = new URL(env.APP_PUBLIC_URL);
+			if (
+				!["http:", "https:"].includes(url.protocol) ||
+				url.username ||
+				url.password
+			) {
+				throw new Error();
+			}
+		} catch {
+			throw new Error(
+				"Invalid environment: APP_PUBLIC_URL must be an absolute HTTP(S) URL without credentials",
+			);
+		}
+	}
+	return env;
 }
