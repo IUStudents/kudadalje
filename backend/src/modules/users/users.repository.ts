@@ -17,7 +17,7 @@ export class UsersRepository {
 	async findSavedQuizResults(userId: string): Promise<QuizResult[]> {
 		return this.prisma.quizResult.findMany({
 			where: { userId },
-			orderBy: { createdAt: "desc" },
+			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 		});
 	}
 

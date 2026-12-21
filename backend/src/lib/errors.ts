@@ -26,8 +26,8 @@ export class BadRequestError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-	constructor(message = "Authentication required") {
-		super(message, 401, "unauthorized");
+	constructor(message = "Authentication required", code = "unauthorized") {
+		super(message, 401, code);
 	}
 }
 

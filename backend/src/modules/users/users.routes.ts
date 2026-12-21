@@ -1,9 +1,9 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { z } from "zod";
 import {
 	profileSchema,
 	updateProfileBodySchema,
+	userMeResponseSchema,
 } from "../../contracts/users.js";
 import { UnauthorizedError } from "../../lib/errors.js";
 import { UsersRepository } from "./users.repository.js";
@@ -16,29 +16,15 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 		"/me",
 		{
 			schema: {
-				response: {
-					200: z.object({
-						profile: profileSchema,
-						savedQuiz: z.object({
-							quizResults: z.array(
-								z.object({
-									id: z.string(),
-									createdAt: z.string(),
-									hollandCode: z.string(),
-									quizVersion: z.number().int(),
-								}),
-							),
-						}),
-					}),
-				},
+				response: { 200: userMeResponseSchema },
 			},
 			preHandler: [app.requireAuth],
 		},
 		async (req) => {
-			const session = req.session;
-			if (!session) throw new UnauthorizedError();
+			const principal = req.principal;
+			if (!principal) throw new UnauthorizedError();
 			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.getMe(session.userId);
+			return svc.getMe(principal.userId);
 		},
 	);
 
@@ -52,10 +38,10 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 			preHandler: [app.requireAuth],
 		},
 		async (req) => {
-			const session = req.session;
-			if (!session) throw new UnauthorizedError();
+			const principal = req.principal;
+			if (!principal) throw new UnauthorizedError();
 			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.updateMe(session.userId, req.body);
+			return svc.updateMe(principal.userId, req.body);
 		},
 	);
 };

@@ -33,9 +33,6 @@ export const updateProfileBodySchema = z.object({
 
 export type UpdateProfileBody = z.infer<typeof updateProfileBodySchema>;
 
-export const userMeResponseSchema = z.object({
-	profile: profileSchema,
-});
 export const savedQuizStateSchema = z.object({
 	quizResults: z.array(
 		z.object({
@@ -48,3 +45,10 @@ export const savedQuizStateSchema = z.object({
 });
 
 export type SavedQuizState = z.infer<typeof savedQuizStateSchema>;
+
+export const userMeResponseSchema = z.object({
+	profile: profileSchema,
+	savedQuiz: savedQuizStateSchema,
+});
+
+export type UserMeResponse = z.infer<typeof userMeResponseSchema>;
