@@ -1,16 +1,15 @@
 import type {
 	LoginBody,
 	RegisterBody,
-	RegisterResponse,
 	SessionUser,
 } from "../../contracts/auth.js";
 import {
 	ConflictError,
 	ForbiddenError,
 	LockedError,
+	NotFoundError,
 	UnauthorizedError,
 } from "../../lib/errors.js";
-import type { VerificationEmail } from "../../lib/mail.js";
 import { verifyPassword } from "../../lib/password.js";
 import { PUBLIC_SIGNUP_ROLES, type Role } from "../../lib/permissions.js";
 import type { SessionStore } from "../../lib/session-store.js";
@@ -29,69 +28,26 @@ export class AuthService {
 	constructor(
 		private repo: AuthRepository,
 		private sessions: SessionStore,
-		private options: {
-			verificationEnabled?: boolean;
-			publicUrl?: string;
-			sendVerificationEmail?: (message: VerificationEmail) => Promise<void>;
-			logMailFailure?: () => void;
-		} = {},
 	) {}
 
 	async register(
 		body: RegisterBody,
 		meta: { ip?: string; ua?: string },
-	): Promise<RegisterResponse> {
+	): Promise<{ user: SessionUser }> {
+		// Only the four public roles may be self-declared at registration.
 		if (!PUBLIC_SIGNUP_ROLES.includes(body.role as Role)) {
-			throw new ForbiddenError(
-				"Role cannot be self-declared at registration",
-				"invalid_registration_role",
-			);
+			throw new ForbiddenError("Role cannot be self-declared at registration");
 		}
 
-		if (await this.repo.findByEmail(body.email)) {
-			throw new ConflictError("Email already registered", {
-				code: "email_already_registered",
-				field: "email",
-			});
-		}
-		if (await this.repo.findByUsername(body.username)) {
-			throw new ConflictError("Username already registered", {
-				code: "username_already_registered",
-				field: "username",
-			});
-		}
+		const existingEmail = await this.repo.findByEmail(body.email);
+		if (existingEmail) throw new ConflictError("Email already registered");
+		const existingUsername = await this.repo.findByUsername(body.username);
+		if (existingUsername)
+			throw new ConflictError("Username already registered");
 
-		const verificationEnabled = this.options.verificationEnabled ?? false;
-		const { user, rawToken } = await this.repo.createRegister(
-			body,
-			verificationEnabled,
-			meta,
-		);
-		let emailDelivery: RegisterResponse["emailDelivery"] = "not_required";
-		if (verificationEnabled) {
-			const publicUrl = this.options.publicUrl;
-			const send = this.options.sendVerificationEmail;
-			const path = body.locale === "en" ? "/en/verify-email" : "/verify-email";
-			const verificationUrl = new URL(path, publicUrl ?? "").toString();
-			const link = `${verificationUrl}?token=${encodeURIComponent(rawToken ?? "")}`;
-			try {
-				if (!publicUrl || !send || !rawToken) throw new Error();
-				await send({
-					to: body.email,
-					locale: body.locale,
-					verificationUrl: link,
-				});
-				emailDelivery = "sent";
-			} catch {
-				this.options.logMailFailure?.();
-				emailDelivery = "failed";
-			}
-		}
-		return {
-			user: toSessionUser(user),
-			verificationRequired: verificationEnabled,
-			emailDelivery,
-		};
+		const user = await this.repo.createRegister(body);
+		await this.repo.logLoginEvent(user.id, body.email, "register", meta);
+		return { user: toSessionUser(user) };
 	}
 
 	async login(
@@ -110,28 +66,9 @@ export class AuthService {
 				meta,
 				"unknown_user",
 			);
-			throw new UnauthorizedError("Invalid credentials", "invalid_credentials");
+			throw new UnauthorizedError("Invalid credentials");
 		}
-
-		const ok = await verifyPassword(
-			user.userCredentials.passwordHash,
-			body.password,
-		);
-		if (!ok) {
-			await this.repo.logLoginEvent(
-				user.id,
-				body.identifier,
-				"login_failure",
-				meta,
-				"bad_password",
-			);
-			throw new UnauthorizedError("Invalid credentials", "invalid_credentials");
-		}
-
-		if (
-			user.status === "pending" &&
-			this.options.verificationEnabled === true
-		) {
+		if (user.status === "pending") {
 			await this.repo.logLoginEvent(
 				user.id,
 				body.identifier,
@@ -158,21 +95,25 @@ export class AuthService {
 			);
 		}
 
+		const ok = await verifyPassword(
+			user.userCredentials.passwordHash,
+			body.password,
+		);
+		if (!ok) {
+			await this.repo.logLoginEvent(
+				user.id,
+				body.identifier,
+				"login_failure",
+				meta,
+				"bad_password",
+			);
+			throw new UnauthorizedError("Invalid credentials");
+		}
+
 		if (user.isDeactivated) {
 			const deactivatedAt = user.deactivatedDate?.getTime();
-			if (deactivatedAt === undefined) {
-				await this.repo.logLoginEvent(
-					null,
-					body.identifier,
-					"login_failure",
-					meta,
-					"deactivated_expired",
-				);
-				throw new UnauthorizedError(
-					"Invalid credentials",
-					"invalid_credentials",
-				);
-			}
+			if (deactivatedAt === undefined)
+				throw new UnauthorizedError("Account deactivation date is missing");
 			if (Date.now() - deactivatedAt >= 30 * 24 * 60 * 60 * 1000) {
 				await this.repo.deleteExpiredUser(user.id);
 				await this.repo.logLoginEvent(
@@ -182,10 +123,7 @@ export class AuthService {
 					meta,
 					"deactivated_expired",
 				);
-				throw new UnauthorizedError(
-					"Invalid credentials",
-					"invalid_credentials",
-				);
+				throw new NotFoundError("Account does not exist", "account_not_found");
 			}
 			await this.repo.reactivate(user.id);
 		}

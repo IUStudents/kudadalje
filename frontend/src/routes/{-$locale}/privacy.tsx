@@ -15,6 +15,6 @@ export const Route = createFileRoute("/{-$locale}/privacy")({
 
 function Privacy() {
 	return (
-		<LegalPageLayout document={Route.useLoaderData()} revision="2026-12-21" />
+		<LegalPageLayout document={Route.useLoaderData()} revision="2026-12-20" />
 	);
 }

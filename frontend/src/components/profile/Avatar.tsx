@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { PublicProfile } from "../../data/profiles";
-import type { AuthUser } from "../../lib/api";
 import { Icon } from "../ui/Icon";
 
 const roleBadges = {
@@ -36,19 +35,12 @@ export default function Avatar({
 	large = false,
 	showBadge = true,
 }: {
-	profile: PublicProfile | AuthUser;
+	profile: PublicProfile;
 	large?: boolean;
 	showBadge?: boolean;
 }) {
 	const [loadedPhoto, setLoadedPhoto] = useState<string>();
-	const { firstName, lastName } = profile;
-	const photo = "avatarUrl" in profile ? profile.avatarUrl : profile.photo;
-	const role =
-		profile.role === "student"
-			? "university"
-			: profile.role === "eif"
-				? "expert"
-				: profile.role;
+	const { photo, firstName, lastName } = profile;
 	const showPhoto = photo && photo === loadedPhoto;
 
 	return (
@@ -70,14 +62,13 @@ export default function Avatar({
 					className={`absolute inset-0 size-full rounded-full object-cover ${showPhoto ? "" : "invisible"}`}
 				/>
 			)}
-			{showBadge &&
-				(role === "university" || role === "alumni" || role === "expert") && (
-					<RoleBadge
-						role={role}
-						large={large}
-						className="absolute right-0 bottom-0"
-					/>
-				)}
+			{showBadge && (
+				<RoleBadge
+					role={profile.role}
+					large={large}
+					className="absolute right-0 bottom-0"
+				/>
+			)}
 		</span>
 	);
 }

@@ -3,7 +3,6 @@ import type { Redis } from "ioredis";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import type { Role } from "../lib/permissions.js";
 import type { SessionData } from "../lib/session-store.js";
-import type { Principal } from "../modules/auth/auth.repository.js";
 
 declare module "fastify" {
 	interface FastifyInstance {
@@ -22,8 +21,7 @@ declare module "fastify" {
 
 	interface FastifyRequest {
 		session: SessionData | null;
-		principal: Principal | null;
-		userRole: Role | null;
+		userRole?: Role;
 	}
 
 	interface FastifyReply {

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, afterEach, beforeEach, test } from "node:test";
-import { QueryClient } from "@tanstack/react-query";
 import { createServer } from "vite";
 
 // Load the same TypeScript modules as the app, without a listener.
@@ -17,7 +16,6 @@ const { getAuthHrefs, localizeHref } = await vite.ssrLoadModule(
 );
 
 const readText = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const sessionSource = readText("../src/lib/auth.tsx");
 const apiSource = readText("../src/lib/api.ts");
 const authPageSource = readText("../src/components/auth/AuthPage.tsx");
 const dashboardSource = readText("../src/components/profile/DashboardPage.tsx");
@@ -32,8 +30,6 @@ const realDateNow = Date.now;
 let calls;
 let now;
 let responder;
-let client;
-const getProfile = (id) => client.fetchQuery(api.dashboardQuery(id));
 
 function jsonResponse(status, payload) {
 	return {
@@ -81,7 +77,7 @@ beforeEach(() => {
 	responder = async () => {
 		throw new Error("Unexpected fetch");
 	};
-	client = new QueryClient();
+	api.clearDashboardCache();
 	Object.defineProperty(globalThis, "window", {
 		configurable: true,
 		value: {},
@@ -97,7 +93,7 @@ afterEach(() => {
 	Date.now = realDateNow;
 	delete globalThis.fetch;
 	delete globalThis.window;
-	client.clear();
+	api.clearDashboardCache();
 });
 
 test("auth checks distinguish expiry, invalid credentials and service failures", async () => {
@@ -143,7 +139,7 @@ test("auth checks distinguish expiry, invalid credentials and service failures",
 	await assert.rejects(api.getCurrentUser(), api.ApiNetworkError);
 });
 
-test("dashboard query expires after 30 seconds and rejects a mismatched owner", async () => {
+test("dashboard profile cache lasts 30 seconds and clears on login and logout", async () => {
 	let profileCalls = 0;
 	responder = async (path) => {
 		if (path === "/api/users/me") {
@@ -161,35 +157,33 @@ test("dashboard query expires after 30 seconds and rejects a mismatched owner", 
 		throw new Error(`Unexpected fetch: ${path}`);
 	};
 
-	await getProfile("user-1");
+	await api.getDashboardProfile("user-1");
 	now += api.DASHBOARD_CACHE_TTL_MS - 1;
-	await getProfile("user-1");
+	await api.getDashboardProfile("user-1");
 	assert.equal(profileCalls, 1);
 
 	now += 2;
-	await getProfile("user-1");
+	await api.getDashboardProfile("user-1");
 	assert.equal(profileCalls, 2);
 
 	await api.login({ identifier: "member@example.com", password: "secret" });
-	client.removeQueries({ queryKey: api.profileKey });
-	await getProfile("user-1");
+	await api.getDashboardProfile("user-1");
 	assert.equal(profileCalls, 3);
 
 	await api.logout();
-	client.removeQueries({ queryKey: api.profileKey });
 	const logoutCall = calls.at(-1);
 	assert.equal(logoutCall.path, "/api/auth/logout");
 	assert.equal(logoutCall.init.credentials, "include");
 	assert.equal(logoutCall.init.cache, "no-store");
 	assert.equal(logoutCall.init.redirect, "manual");
-	await getProfile("user-1");
+	await api.getDashboardProfile("user-1");
 	assert.equal(profileCalls, 4);
 
-	client.removeQueries({ queryKey: api.profileKey });
+	api.clearDashboardCache();
 	responder = async () => jsonResponse(200, profilePayload("other-user"));
-	await assert.rejects(getProfile("user-1"), api.ApiProtocolError);
+	await assert.rejects(api.getDashboardProfile("user-1"), api.ApiProtocolError);
 	responder = async () => jsonResponse(200, profilePayload());
-	assert.equal((await getProfile("user-1")).profile.id, "user-1");
+	assert.equal((await api.getDashboardProfile("user-1")).profile.id, "user-1");
 });
 
 test("auth navigation preserves locale and redirects on session expiry", () => {
@@ -208,43 +202,42 @@ test("auth navigation preserves locale and redirects on session expiry", () => {
 	assert.ok(dashboardSource.includes('to: "/{-$locale}/login"'));
 	assert.ok(authPageSource.includes("params: (prev) => ({ ...prev })"));
 	assert.ok(dashboardSource.includes("params: (prev) => ({ ...prev })"));
-	assert.ok(dashboardSource.includes("expireSession()"));
+	assert.ok(
+		dashboardSource.indexOf("await getCurrentUser()") <
+			dashboardSource.indexOf("getDashboardProfile(user.id)"),
+	);
+	assert.ok(
+		dashboardSource.includes(
+			"if (error instanceof UnauthenticatedError) goLogin();",
+		),
+	);
+	assert.ok(authPageSource.includes('? "invalid"'));
+	assert.ok(authPageSource.includes(': "service"'));
 });
 
-test("invalid account and dashboard payloads cannot render private content", async () => {
-	for (const payload of [
-		null,
-		{},
-		{ user: {} },
-		{ user: { ...userPayload().user, role: "unknown" } },
-	]) {
-		responder = async () => jsonResponse(200, payload);
-		await assert.rejects(api.getCurrentUser(), api.ApiProtocolError);
-		await assert.rejects(
-			api.login({ identifier: "member@example.com", password: "secret" }),
-			api.ApiProtocolError,
+test("demo preview requires the explicit build flag and stays isolated", () => {
+	for (const source of [authPageSource, dashboardSource])
+		assert.ok(
+			source.includes('import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === "true"'),
 		);
-	}
-	for (const payload of [
-		{},
-		{ profile: profilePayload().profile },
-		{ ...profilePayload(), savedQuiz: { quizResults: [null] } },
-	]) {
-		responder = async () => jsonResponse(200, payload);
-		await assert.rejects(getProfile("user-1"), api.ApiProtocolError);
-	}
-});
-
-test("shared authentication never falls back to a demo identity", () => {
-	for (const source of [
-		authPageSource,
-		dashboardSource,
-		sessionSource,
-		readText("../src/components/header/Header.tsx"),
-		readText("../src/components/header/AccountMenu.tsx"),
-	]) {
-		assert.doesNotMatch(source, /VITE_SHOW_DEMO_ACCOUNTS|useDemoSession/);
-	}
+	assert.ok(authPageSource.includes("showDemoAccounts &&"));
+	assert.ok(dashboardSource.includes("showDemoAccounts && viewer"));
+	assert.ok(
+		dashboardSource.includes('if (viewer) logoutDemoRef.current("current");'),
+	);
+	assert.ok(
+		readText("../Dockerfile").includes("ARG VITE_SHOW_DEMO_ACCOUNTS=false"),
+	);
+	assert.ok(
+		readText("../../.github/workflows/deploy-production.yml").includes(
+			'show_demo_accounts: "false"',
+		),
+	);
+	assert.ok(
+		readText("../../.github/workflows/deploy-staging.yml").includes(
+			'show_demo_accounts: "true"',
+		),
+	);
 });
 
 function translationKeys(value, prefix = "") {
@@ -265,12 +258,6 @@ function valueAt(object, path) {
 
 test("auth and dashboard copy is complete in Bosnian and English", () => {
 	const required = {
-		common: [
-			"header.retry",
-			"header.retrySession",
-			"header.sessionError",
-			"header.checking",
-		],
 		auth: [
 			"login.pending",
 			"login.authChecking",
@@ -305,7 +292,6 @@ test("auth and dashboard copy is complete in Bosnian and English", () => {
 test("credentials and private responses are not persisted or shared-cached", () => {
 	for (const source of [
 		apiSource,
-		sessionSource,
 		authPageSource,
 		dashboardSource,
 		loginFormSource,

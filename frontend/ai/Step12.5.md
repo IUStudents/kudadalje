@@ -1,6 +1,6 @@
 # Step 12.5 · Edit and delete forum questions
 
-**Implemented 2026-12-21 · 🟡 P2 · Frontend · `fix/P2-task12.5`**
+**Planned · 🟡 P2 · 4–6 hours · Frontend**
 
 Build on [Task 12 · Forum question submission](ForumQuestions.md) before [Task 13 · Forum comments and replies](FrontendPriorityQueue.md#13-forum-comments-and-replies). The planning branch is `fix/P2-task12`.
 
@@ -179,15 +179,15 @@ Update both Privacy Policy data management sections to explain individual editin
 
 ### Test checklist
 
-- [x] All four roles can manage their own submissions from the forum and Posts. Guests and other accounts cannot. Prewritten examples remain read-only even for matching usernames.
-- [x] Direct calls reject missing, deleted and unauthorized IDs without changing other account data.
-- [x] Test blank titles, 150/151-character titles, 3,000/3,001-character details, original-language text, multiline input, adding details and clearing them.
-- [x] Unchanged saves create no edit marker. Real edits preserve the ID, author, university, creation date, position and link. The marker survives refresh and sign-out.
-- [x] Test Cancel, Escape, keeping a draft, discarding changes, switching editors, duplicate actions and retry after a failed write.
-- [x] Confirming deletion removes exactly one question from both views, storage and future exports. Cancelling leaves it intact. Check focus after deleting the first, middle and last cards.
-- [x] Test a deleted direct link, delayed session restoration, blocked storage, old records and malformed edit timestamps.
-- [x] Recheck Task 12 creation, guest login return, bookmark return, faculty navigation, profile visibility, sample replies, SSR and hydration.
-- [x] Verify both languages and themes at 360, 390, 768, 1024 and 1440px. Check long titles, keyboard navigation, live regions and the Chrome accessibility tree, focus restoration and touch targets.
+- [ ] All four roles can manage their own submissions from the forum and Posts. Guests and other accounts cannot. Prewritten examples remain read-only even for matching usernames.
+- [ ] Direct calls reject missing, deleted and unauthorized IDs without changing other account data.
+- [ ] Test blank titles, 150/151-character titles, 3,000/3,001-character details, original-language text, multiline input, adding details and clearing them.
+- [ ] Unchanged saves create no edit marker. Real edits preserve the ID, author, university, creation date, position and link. The marker survives refresh and sign-out.
+- [ ] Test Cancel, Escape, keeping a draft, discarding changes, switching editors, duplicate actions and retry after a failed write.
+- [ ] Confirming deletion removes exactly one question from both views, storage and future exports. Cancelling leaves it intact. Check focus after deleting the first, middle and last cards.
+- [ ] Test a deleted direct link, delayed session restoration, blocked storage, old records and malformed edit timestamps.
+- [ ] Recheck Task 12 creation, guest login return, bookmark return, faculty navigation, profile visibility, sample replies, SSR and hydration.
+- [ ] Verify both languages and themes at 360, 390, 768, 1024 and 1440px. Check long titles, keyboard navigation, screen reader announcements, focus restoration and touch targets.
 
 ### Required checks during implementation
 
@@ -209,9 +209,3 @@ node --test tests/forum.browser.mjs tests/universities.browser.mjs tests/legal.b
 ```
 
 Update the [forum](ForumQuestions.md), [dashboard](Dashboard.md), [university](Universities.md) and [legal](LegalPages.md) handoffs. Record actions and verification results in the current branch tracker. Mark Step 12.5 complete in the [priority queue](FrontendPriorityQueue.md) only after implementation and verification. Only developers commit and push.
-
-## Verification · 21 December 2026
-
-On Node 24, Biome CI, TypeScript, 46 unit tests, the production build, 17 SSR tests and the whitespace check passed. The existing quiz PDF bundle size warning remains. The demo-enabled preview passed all 13 forum, university and legal Chrome tests twice. The second run added explicit checks for delayed hydration, selected dashboard section and scroll position.
-
-Keyboard focus, live regions, accessible names and the edit date were checked in Chrome. A listening pass with a physical screen reader remains outstanding. See the [branch tracker](kudadalje-agent-docs/progress/fix/P2-task12.5.md).

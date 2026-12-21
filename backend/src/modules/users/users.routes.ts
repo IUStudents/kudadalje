@@ -1,14 +1,9 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
 import {
-	dashboardBookmarksQuerySchema,
-	dashboardBookmarksResponseSchema,
-	dashboardPostsResponseSchema,
-	dashboardQuerySchema,
-	dashboardRepliesResponseSchema,
 	profileSchema,
 	updateProfileBodySchema,
-	userMeResponseSchema,
 } from "../../contracts/users.js";
 import { UnauthorizedError } from "../../lib/errors.js";
 import { UsersRepository } from "./users.repository.js";
@@ -21,66 +16,29 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 		"/me",
 		{
 			schema: {
-				response: { 200: userMeResponseSchema },
+				response: {
+					200: z.object({
+						profile: profileSchema,
+						savedQuiz: z.object({
+							quizResults: z.array(
+								z.object({
+									id: z.string(),
+									createdAt: z.string(),
+									hollandCode: z.string(),
+									quizVersion: z.number().int(),
+								}),
+							),
+						}),
+					}),
+				},
 			},
 			preHandler: [app.requireAuth],
 		},
 		async (req) => {
-			const principal = req.principal;
-			if (!principal) throw new UnauthorizedError();
+			const session = req.session;
+			if (!session) throw new UnauthorizedError();
 			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.getMe(principal.userId);
-		},
-	);
-
-	typed.get(
-		"/me/posts",
-		{
-			schema: {
-				querystring: dashboardQuerySchema,
-				response: { 200: dashboardPostsResponseSchema },
-			},
-			preHandler: [app.requireAuth],
-		},
-		async (req) => {
-			const principal = req.principal;
-			if (!principal) throw new UnauthorizedError();
-			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.getMyPosts(principal.userId, req.query);
-		},
-	);
-
-	typed.get(
-		"/me/replies",
-		{
-			schema: {
-				querystring: dashboardQuerySchema,
-				response: { 200: dashboardRepliesResponseSchema },
-			},
-			preHandler: [app.requireAuth],
-		},
-		async (req) => {
-			const principal = req.principal;
-			if (!principal) throw new UnauthorizedError();
-			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.getMyReplies(principal.userId, req.query);
-		},
-	);
-
-	typed.get(
-		"/me/bookmarks",
-		{
-			schema: {
-				querystring: dashboardBookmarksQuerySchema,
-				response: { 200: dashboardBookmarksResponseSchema },
-			},
-			preHandler: [app.requireAuth],
-		},
-		async (req) => {
-			const principal = req.principal;
-			if (!principal) throw new UnauthorizedError();
-			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.getMyBookmarks(principal.userId, req.query);
+			return svc.getMe(session.userId);
 		},
 	);
 
@@ -94,10 +52,10 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 			preHandler: [app.requireAuth],
 		},
 		async (req) => {
-			const principal = req.principal;
-			if (!principal) throw new UnauthorizedError();
+			const session = req.session;
+			if (!session) throw new UnauthorizedError();
 			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.updateMe(principal.userId, req.body);
+			return svc.updateMe(session.userId, req.body);
 		},
 	);
 };

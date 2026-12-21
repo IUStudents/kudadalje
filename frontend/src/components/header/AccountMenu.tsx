@@ -1,7 +1,7 @@
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
-import type { AuthUser } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
+import type { PublicProfile } from "../../data/profiles";
+import { useDemoSession } from "../../lib/demoSession";
 import {
 	getTranslations,
 	type Locale,
@@ -11,7 +11,7 @@ import Avatar from "../profile/Avatar";
 import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 
-const rootRoute = getRouteApi("__root__");
+const localeRoute = getRouteApi("/{-$locale}");
 
 const rowClass =
 	"flex min-h-11 w-full items-center gap-3 rounded-leaf px-3 font-bold hover:bg-alt focus-visible:outline-2 focus-visible:outline-text";
@@ -20,18 +20,18 @@ export default function AccountMenu({
 	viewer,
 	onAccountClick,
 }: {
-	viewer: AuthUser;
+	locale: Locale;
+	viewer: PublicProfile;
 	onAccountClick?: () => void;
 }) {
-	const {
-		locale,
-		t: { common },
-	} = rootRoute.useLoaderData();
+	const { locale } = localeRoute.useRouteContext();
+	const { common } = localeRoute.useLoaderData().t;
 	const [translations, setTranslations] = useState<{
 		locale: Locale;
 		profile: Translations<"profile">["profile"];
 	} | null>(null);
-	const { logout, loggingOut, logoutError } = useAuth();
+	const { logout } = useDemoSession();
+	const navigate = useNavigate();
 	const id = useId();
 	const container = useRef<HTMLDivElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
@@ -42,7 +42,7 @@ export default function AccountMenu({
 		let active = true;
 		void getTranslations(locale, ["profile"])
 			.then(({ profile }) => {
-				if (active) setTranslations({ locale, profile });
+				if (active) setTranslations({ locale, profile: profile });
 			})
 			.catch((error: unknown) => {
 				if (active)
@@ -77,15 +77,14 @@ export default function AccountMenu({
 		};
 	}, [open]);
 
-	if (translations?.locale !== locale)
-		return <span className="size-11 shrink-0" />;
+	if (translations?.locale !== locale) return null;
 	const { profile } = translations;
 
 	return (
 		<div ref={container} className="relative">
 			<IconButton
 				ref={trigger}
-				aria-label={`${common.header.account}, ${name}, ${profile.dashboard.roles[viewer.role]}`}
+				aria-label={`${common.header.account}, ${name}, ${profile.roles[viewer.role]}`}
 				aria-controls={id}
 				aria-expanded={open}
 				onClick={() => {
@@ -106,7 +105,6 @@ export default function AccountMenu({
 					<div className="min-w-0 wrap-anywhere">
 						<p className="font-bold">{name}</p>
 						<p className="text-sm text-muted">@{viewer.username}</p>
-						<p className="text-sm">{profile.dashboard.roles[viewer.role]}</p>
 					</div>
 				</div>
 				<Link
@@ -121,16 +119,29 @@ export default function AccountMenu({
 					<Icon name="user-v1" className="size-5" />
 					{profile.mine}
 				</Link>
-				{logoutError && (
-					<p role="alert" className="px-3 py-2 text-sm text-danger">
-						{profile.dashboard.logoutError}
-					</p>
-				)}
+				<Link
+					to="/{-$locale}/settings"
+					params={(prev) => ({ ...prev })}
+					className={rowClass}
+					onClick={() => {
+						setOpen(false);
+						trigger.current?.focus();
+					}}
+				>
+					<Icon name="settings" className="size-5" />
+					{profile.settings}
+				</Link>
 				<button
 					type="button"
-					className={`${rowClass} cursor-pointer text-muted disabled:opacity-60`}
-					disabled={loggingOut}
-					onClick={() => void logout()}
+					className={`${rowClass} cursor-pointer text-muted`}
+					onClick={() => {
+						logout();
+						void navigate({
+							to: "/{-$locale}/login",
+							params: (prev) => ({ ...prev }),
+							replace: true,
+						});
+					}}
 				>
 					<Icon name="logout" className="size-5" />
 					{profile.logOut}
