@@ -1,5 +1,6 @@
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-	createRootRoute,
+	createRootRouteWithContext,
 	HeadContent,
 	Outlet,
 	Scripts,
@@ -7,43 +8,51 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import NotFound from "../components/NotFound.tsx";
+import { AuthProvider } from "../lib/auth";
 import "../styles/global.css";
 import { DemoSessionProvider } from "../lib/demoSession.tsx";
 import { defaultLocale, getTranslations } from "../lib/locale.ts";
 
-export const Route = createRootRoute({
-	component: Root,
-	shellComponent: RootDocument,
-	notFoundComponent: NotFound,
-	loader: async ({ location }) => {
-		const locale =
-			location.pathname.split("/")[1] === "en" ? "en" : defaultLocale;
-		return { locale, t: await getTranslations(locale, ["common"]) };
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
+	{
+		component: Root,
+		shellComponent: RootDocument,
+		notFoundComponent: NotFound,
+		loader: async ({ location }) => {
+			const locale =
+				location.pathname.split("/")[1] === "en" ? "en" : defaultLocale;
+			return { locale, t: await getTranslations(locale, ["common"]) };
+		},
+		head: () => ({
+			meta: [{ title: "KudaDalje.info" }],
+			links: [
+				{
+					rel: "icon",
+					type: "image/png",
+					sizes: "32x32",
+					href: "/favicon-32.png",
+				},
+				{
+					rel: "icon",
+					type: "image/svg+xml",
+					sizes: "any",
+					href: "/favicon.svg",
+				},
+			],
+		}),
 	},
-	head: () => ({
-		meta: [{ title: "KudaDalje.info" }],
-		links: [
-			{
-				rel: "icon",
-				type: "image/png",
-				sizes: "32x32",
-				href: "/favicon-32.png",
-			},
-			{
-				rel: "icon",
-				type: "image/svg+xml",
-				sizes: "any",
-				href: "/favicon.svg",
-			},
-		],
-	}),
-});
+);
 
 function Root() {
+	const { queryClient } = Route.useRouteContext();
 	return (
-		<DemoSessionProvider>
-			<Outlet />
-		</DemoSessionProvider>
+		<QueryClientProvider client={queryClient}>
+			<AuthProvider>
+				<DemoSessionProvider>
+					<Outlet />
+				</DemoSessionProvider>
+			</AuthProvider>
+		</QueryClientProvider>
 	);
 }
 

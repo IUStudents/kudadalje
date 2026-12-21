@@ -1,5 +1,10 @@
-import { Link, useLocation, useSearch } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+	Link,
+	useLocation,
+	useNavigate,
+	useSearch,
+} from "@tanstack/react-router";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { discussions } from "../../lib/activity";
 import { useDemoSession } from "../../lib/demoSession";
 import type { Locale, Translations } from "../../lib/locale";
@@ -8,6 +13,7 @@ import Container from "../ui/Container";
 import { submitButton } from "../ui/FormField";
 import ForumQuestionForm from "./ForumQuestionForm";
 import ForumThreadCard from "./ForumThreadCard";
+import { useQuestionManager } from "./QuestionManagement";
 
 type ForumProps = {
 	slug: string;
@@ -59,35 +65,44 @@ function Forum({ slug, uniName, locale, t }: ForumProps) {
 	);
 	const hash = useLocation({ select: (location) => location.hash });
 	const target = threads.find((thread) => thread.id === hash)?.id;
-	const [editing, setEditing] = useState(false);
-	const [posted, setPosted] = useState<string>();
-	const ask = useRef<HTMLButtonElement>(null);
-	const returnFocus = useRef(false);
-
+	const navigate = useNavigate();
+	const manager = useQuestionManager(threads, forum.question, (id) => {
+		if (hash === id)
+			void navigate({
+				to: "/{-$locale}/universities/$uni",
+				params: { locale: locale === "en" ? "en" : undefined, uni: slug },
+				hash: "forum",
+				search: true,
+				replace: true,
+				resetScroll: false,
+				hashScrollIntoView: false,
+			});
+	});
+	const { request, setMessage } = manager;
+	const handled = useRef<string | undefined>(undefined);
+	const openAfterLogin = useEffectEvent(() => request("create"));
 	useEffect(() => {
-		if (viewer && takeQuestionIntent(slug)) setEditing(true);
+		if (viewer && takeQuestionIntent(slug)) openAfterLogin();
 	}, [viewer, slug, takeQuestionIntent]);
 
-	// On a direct load the router can try to scroll before tab data is restored.
+	// Resolve a direct link once per hash after restoring tab data. Deleting
+	// the selected thread has its own announcement and focus destination.
 	useEffect(() => {
-		if (!target) return;
-		const frame = requestAnimationFrame(() => focusThread(target));
+		if (!ready || handled.current === hash) return;
+		if (!target && hash.startsWith("question-")) {
+			setMessage(forum.question.unavailable);
+			document.getElementById("forum")?.scrollIntoView({ block: "start" });
+		}
+		if (!target) {
+			handled.current = hash;
+			return;
+		}
+		const frame = requestAnimationFrame(() => {
+			handled.current = hash;
+			focusThread(target);
+		});
 		return () => cancelAnimationFrame(frame);
-	}, [target]);
-
-	useEffect(() => {
-		if (editing || !returnFocus.current) return;
-		returnFocus.current = false;
-		if (posted) {
-			document
-				.getElementById("question-status")
-				?.scrollIntoView({ block: "start" });
-			document
-				.getElementById(posted)
-				?.querySelector("h3")
-				?.focus({ preventScroll: true });
-		} else ask.current?.focus();
-	}, [editing, posted]);
+	}, [ready, hash, target, forum.question.unavailable, setMessage]);
 
 	return (
 		<section
@@ -111,40 +126,36 @@ function Forum({ slug, uniName, locale, t }: ForumProps) {
 					{!viewer ? (
 						<SignIn slug={slug} locale={locale} label={forum.signIn} />
 					) : (
-						!editing && (
+						manager.editor !== "create" && (
 							<button
-								ref={ask}
+								ref={(node) => {
+									manager.start.current = node;
+								}}
+								disabled={manager.pending}
 								type="button"
 								className={action}
-								onClick={() => {
-									setPosted(undefined);
-									setEditing(true);
-								}}
+								onClick={() => request("create")}
 							>
 								{forum.question.ask}
 							</button>
 						)
 					)}
 				</div>
-				{editing && viewer && (
+				{manager.editor === "create" && viewer && (
 					<ForumQuestionForm
 						slug={slug}
 						locale={locale}
 						t={t}
-						viewer={viewer}
-						onClose={(id) => {
-							returnFocus.current = true;
-							setPosted(id);
-							setEditing(false);
-						}}
+						{...manager.form}
 					/>
 				)}
+				{manager.dialog}
 				<p
 					role="status"
 					id="question-status"
 					className="scroll-mt-28 font-bold text-text not-empty:mt-5"
 				>
-					{posted && forum.question.success}
+					{manager.message}
 				</p>
 				{memoryOnly && (
 					<p role="status" className="mt-4 text-danger">
@@ -165,6 +176,7 @@ function Forum({ slug, uniName, locale, t }: ForumProps) {
 								<ForumThreadCard
 									key={thread.id}
 									thread={thread}
+									manager={manager}
 									locale={locale}
 									t={t}
 								/>
