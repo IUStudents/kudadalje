@@ -156,14 +156,6 @@ services:
       REDIS_URL: ${REDIS_URL:?set REDIS_URL with redis service DNS in .env}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-sid}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
-      EMAIL_VERIFICATION_ENABLED: ${EMAIL_VERIFICATION_ENABLED:-false}
-      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8080}
-      SMTP_HOST: ${SMTP_HOST:-smtp.example.com}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:-replace-me}
-      SMTP_PASS: ${SMTP_PASS:-replace-me}
-      SMTP_FROM: ${SMTP_FROM:-no-reply@example.com}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       # Host-side port can differ by environment (e.g. staging 7001, prod 3001);
