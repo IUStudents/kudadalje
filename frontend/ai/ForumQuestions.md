@@ -24,9 +24,17 @@ An older account starts with an empty questions list. Restore skips malformed qu
 
 [Shared activity](../src/lib/activity.ts) derives forum threads, personal Posts and exported activity. The original sample identity remains the fallback for restricted authors. Deactivation preserves questions and hides the profile. Deletion removes the account and its activity. The dashboard link uses the current locale, university slug and stable thread fragment. The forum restores focus after the account data becomes available.
 
+## [Step 12.5](Step12.5.md) · Managing questions
+
+All four demo roles can edit or permanently delete their own submissions on university cards and in Dashboard → Posts. The active account must own the stored question for that university. Guests, other authors and prewritten examples have no controls. Replies and public profiles stay read-only.
+
+- [Question management](../src/components/universities/QuestionManagement.tsx) coordinates one form per page, discard prompts, confirmation, feedback and keyboard focus. Saving uses the posting limits. Clearing details removes the field. Failed writes leave the form or confirmation available for retry.
+- The session checks the active account and question again on each write. Edits preserve the original ID, university, author, date and order. Only a meaningful change sets the UTC `updatedAt`. Restore accepts older entries and skips malformed edit timestamps. Posts and future JSON exports reflect the latest saved version.
+- Deletion removes one record. Focus moves to the next card, the previous card or the empty view’s action. Deleting the linked question replaces its fragment with `#forum`. A later visit to a missing question announces its absence after tab data loads.
+
 ## Future forum service
 
-Replace the demo write with an authenticated create operation. Agree on endpoint paths, field limits, optional details and error responses with the backend developer. The server must establish the author and role, validate permissions and university membership of the thread, and return a stable question ID and timestamp. Fetch public discussions by university and private activity by authenticated owner. Preserve original text. Revisit storage disclosures, reporting, moderation and privacy before enabling shared publishing.
+Replace the demo operations with authenticated creation, editing and deletion. Agree on ownership checks and timestamp assignment on the server. Decide how to preserve other authors’ replies before Task 13. Agree on endpoint paths, field limits, optional details and error responses with the backend developer. The server must establish the author and role, validate permissions and university membership of the thread, and return a stable question ID and timestamp. Fetch public discussions by university and private activity by authenticated owner. Preserve original text. Revisit storage disclosures, reporting, moderation and privacy before enabling shared publishing.
 
 ## Verification · 20 December 2026
 
@@ -37,3 +45,7 @@ With Playwright on `NODE_PATH` and the production server on `BASE_URL`, run `nod
 - Checked submit, title-only cards, cancellation, retry, duplicate submission, login return, bookmarks, faculty changes, nested sample replies, dashboard links, export, account deletion, restricted authors and blocked storage.
 - Checked both languages and themes in Chrome at 360, 390, 768, 1024 and 1440px. Reviewed mobile screenshots and verified keyboard focus, accessible names, required states, the browser accessibility tree and touch targets.
 - A manual screen reader listening pass on physical devices remains outstanding.
+
+## Step 12.5 verification · 21 December 2026
+
+With `VITE_SHOW_DEMO_ACCOUNTS=true`, all 13 production browser checks passed twice. Coverage includes both surfaces and all four roles, BS and EN, light and dark themes, 360 to 1440px, failed writes and retries, storage failure, keyboard focus, delayed hydration and JSON exports. See the [verification record](Step12.5.md#verification--21-december-2026) for build and accessibility details.

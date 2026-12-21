@@ -30,8 +30,8 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `/privacy` | [Privacy Policy](LegalPages.md#task-7--privacy-policy) for the demo with 13 sections, stable section IDs and manual Cookie Settings |
 | `/terms` | [Terms of Use](LegalPages.md#task-8--terms-of-use) for the demo with 15 sections and the shared responsive contents navigation |
 | `/contact` | Validates the fields and opens an email draft |
-| `/login`, `/signup` | Local form validation and four roles. Login opens a sample account for this tab. |
-| `/dashboard` | My profile, public preview, editing shortcut, posts, replies and bookmarks. High school students also see saved quiz results. Guests see a Login prompt. |
+| `/login`, `/signup` | Login uses the API session and redirects signed-in visitors to My profile. Signup remains a local form preview. |
+| `/dashboard` | My profile and saved quiz summaries from `/api/users/me`. Guests go to the localized Login page. Posts, Replies and Bookmarks await their API integration. |
 | `/profile/$username` | Public profile or restricted state based on demo visibility. Unknown usernames return 404. |
 | `/settings` | Profile, Account, Security and Notifications. Local JSON export and simulated account actions. Password and two-factor setup are previews. |
 | `/survey` | Local preview of the beta feedback form |
@@ -60,7 +60,7 @@ A language switcher remains a product target. The following table includes plann
 | `/settings` | Profile, Account, Security and Notifications preferences. |
 | `/survey` | Short anonymous survey for high school students. Ask how easy it was to find a program and how useful the site was (1–5 each). Add optional “What did you like?” and “What didn’t you like?” fields. |
 
-**Forums.** A question starts a thread under its university. The demo accepts a title and optional details, stores them with the author’s account and includes them in Posts and account export. Users of the same tab can read these questions. Replies are examples. Show the author’s display name and role beside each question or answer. One list of replies per question is sufficient for the first release.
+**Forums.** A question starts a thread under its university. The demo accepts a title and optional details, stores them with the author’s account and includes them in Posts and account export. Users of the same tab can read these questions. Authors can [edit or delete their own submissions](Step12.5.md) from the forum and Posts. Future exports reflect the latest saved questions. Replies are examples. Show the author’s display name and role beside each question or answer. One list of replies per question is sufficient for the first release.
 
 **Accessibility.** Design from 360px with touch targets of at least 44 × 44px. Offer selectable palettes for red–green and blue–yellow color vision differences alongside light/dark themes. Use text or icons as well as color for errors, selected items and comparison differences. Give forms visible labels, use semantic headings and landmarks, and announce quiz results and new chat replies. Test the quiz and forum with keyboard navigation and a screen reader in BS and EN.
 

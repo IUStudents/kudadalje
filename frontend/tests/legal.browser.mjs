@@ -28,6 +28,24 @@ async function open(browser, path, width, theme, storage = "empty") {
 			errors.push(msg.text());
 	});
 	await page.route("https://fonts.**/*", (route) => route.abort());
+	if (storage === "saved") {
+		await page.route("**/api/auth/me", (route) =>
+			route.fulfill({
+				json: {
+					user: {
+						id: "legal-reader",
+						firstName: "Lejla",
+						lastName: "B",
+						username: "reader",
+						email: "reader@example.com",
+						locale: "en",
+						role: "eif",
+						avatarUrl: null,
+					},
+				},
+			}),
+		);
+	}
 	await page.addInitScript(
 		({ key, storage }) => {
 			if (storage === "blocked") {
@@ -38,7 +56,6 @@ async function open(browser, path, width, theme, storage = "empty") {
 				});
 			}
 			if (storage === "saved") {
-				sessionStorage.setItem("kudadalje.demo-profile", "lejlabb");
 				localStorage.setItem(
 					key,
 					JSON.stringify({ analytics: true, marketing: false }),

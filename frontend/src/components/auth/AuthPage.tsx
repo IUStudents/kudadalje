@@ -4,17 +4,11 @@ import {
 	useLocation,
 	useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import BaseLayout from "../../layouts/BaseLayout";
-import {
-	ApiError,
-	getCurrentUser,
-	type LoginRequest,
-	login as loginWithApi,
-	UnauthenticatedError,
-} from "../../lib/api.ts";
+import { type LoginRequest, UnauthenticatedError } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { resolveBookmarkIntent } from "../../lib/bookmarkIntent";
-import { useDemoSession } from "../../lib/demoSession";
 import { resolveForumIntent } from "../../lib/forum/intent";
 import {
 	getTranslations,
@@ -32,7 +26,6 @@ import RegisterForm from "./RegisterForm";
 import type { Mode } from "./useAuthModeTransition";
 
 const localeRoute = getRouteApi("/{-$locale}");
-const showDemoAccounts = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === "true";
 type LoginError = "invalid" | "service";
 
 /** Where focus goes once the incoming form has landed. */
@@ -55,12 +48,12 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 	const { locale } = localeRoute.useRouteContext();
 	const [loaded, setLoaded] = useState<{
 		locale: Locale;
-		t: Translations<"auth" | "profile">;
+		t: Translations<"auth">;
 	} | null>(null);
 
 	useEffect(() => {
 		let active = true;
-		void getTranslations(locale, ["auth", "profile"])
+		void getTranslations(locale, ["auth"])
 			.then((t) => {
 				if (active) setLoaded({ locale, t });
 			})
@@ -78,80 +71,55 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 
 function AuthPageContent({
 	mode,
-	t: { auth: t, profile },
+	t: { auth: t },
 }: {
 	mode: Mode;
-	t: Translations<"auth" | "profile">;
+	t: Translations<"auth">;
 }) {
-	const {
-		viewer,
-		accounts,
-		login,
-		logout: logoutDemo,
-		ready,
-	} = useDemoSession();
-	const logoutDemoRef = useRef(logoutDemo);
+	const { login, user, status, verified } = useAuth();
 	const { locale } = localeRoute.useRouteContext();
 	const bookmarkIntent = useLocation({
 		select: (location) => location.state.bookmarkIntent,
 	});
-	const bookmark = !viewer
+	const bookmark = !user
 		? resolveBookmarkIntent(bookmarkIntent, locale)
 		: undefined;
 	const forumIntent = useLocation({
 		select: (location) => location.state.forumIntent,
 	});
 	const forum =
-		!viewer && !bookmark ? resolveForumIntent(forumIntent, locale) : undefined;
-	const [selected, setSelected] = useState("");
-	const demo =
-		accounts.find((a) => a.profile.username === selected) ?? accounts[0];
+		!user && !bookmark ? resolveForumIntent(forumIntent, locale) : undefined;
 	const navigate = useNavigate();
 	const heading = useRouteHeadingFocus();
 
 	const signup = mode === "signup";
 	const copy = t[mode];
 	const nextMode: Mode = signup ? "login" : "signup";
-	const [authChecking, setAuthChecking] = useState(mode === "login");
-	const [authCheckError, setAuthCheckError] = useState(false);
+	const authChecking = !signup && (!verified || !!user);
 	const [loginPending, setLoginPending] = useState(false);
 	const [loginError, setLoginError] = useState<LoginError | null>(null);
 
 	useEffect(() => {
-		if (signup) return;
-		let active = true;
-		void getCurrentUser()
-			.then(() => {
-				if (!active) return;
-				logoutDemoRef.current("current");
-				void navigate({
-					to: "/{-$locale}/dashboard",
-					params: (prev) => ({ ...prev }),
-					replace: true,
-				});
-			})
-			.catch((error: unknown) => {
-				if (!active) return;
-				setAuthChecking(false);
-				if (!(error instanceof UnauthenticatedError)) setAuthCheckError(true);
+		if (!signup && verified && user) {
+			void navigate({
+				to: "/{-$locale}/dashboard",
+				params: (prev) => ({ ...prev }),
+				replace: true,
 			});
-		return () => {
-			active = false;
-		};
-	}, [navigate, signup]);
+		}
+	}, [navigate, signup, verified, user]);
 
 	// A switch remounts the page, so focus the incoming form's first field on
 	// mount only when the previous page was the partner route.
 	// Header links and history land on
 	// the page heading instead, via the route focus hook above.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: mount only
 	useEffect(() => {
-		if (takePendingFocus()) {
+		if (!authChecking && takePendingFocus()) {
 			document
 				.getElementById(focusTargetId(mode))
 				?.focus({ preventScroll: true });
 		}
-	}, []);
+	}, [mode, authChecking]);
 
 	function switchModes() {
 		requestPendingFocus();
@@ -167,26 +135,25 @@ function AuthPageContent({
 		setLoginError(null);
 		setLoginPending(true);
 		try {
-			await loginWithApi(input);
-			logoutDemoRef.current("current");
-			void navigate({
-				to: "/{-$locale}/dashboard",
-				params: (prev) => ({ ...prev }),
-				replace: true,
-			});
-		} catch (error: unknown) {
+			await login(input);
+		} catch (error) {
 			setLoginError(
-				error instanceof UnauthenticatedError ||
-					(error instanceof ApiError && error.status === 401)
-					? "invalid"
-					: "service",
+				error instanceof UnauthenticatedError ? "invalid" : "service",
 			);
 		} finally {
 			setLoginPending(false);
 		}
 	}
 
-	if (!signup && authChecking) return null;
+	if (authChecking)
+		return (
+			<BaseLayout>
+				<Header />
+				<main className="min-h-dvh pt-28 text-center text-muted">
+					<p role="status">{t.login.authChecking}</p>
+				</main>
+			</BaseLayout>
+		);
 
 	return (
 		<BaseLayout>
@@ -225,7 +192,7 @@ function AuthPageContent({
 					</div>
 
 					<div className="auth-panel min-w-0">
-						{authCheckError && !signup && (
+						{status === "error" && !signup && (
 							<p
 								role="alert"
 								className="mb-4 rounded-leaf bg-danger/10 px-4 py-3 font-semibold text-danger"
@@ -258,63 +225,6 @@ function AuthPageContent({
 								}
 							/>
 						)}
-						{!signup &&
-							showDemoAccounts &&
-							!viewer &&
-							ready &&
-							(demo ? (
-								<div className="mt-5 rounded-campus border-[1.5px] border-sage bg-surface p-5">
-									<label className="block font-bold text-text">
-										{profile.demoRole}
-										<select
-											value={demo.profile.username}
-											onChange={(e) => setSelected(e.target.value)}
-											className="mt-2 min-h-11 w-full rounded-leaf border border-muted bg-bg px-3 font-normal text-text"
-										>
-											{accounts.map((a) => (
-												<option
-													key={a.profile.username}
-													value={a.profile.username}
-												>
-													{profile.roles[a.profile.role]} · @
-													{a.profile.username}
-												</option>
-											))}
-										</select>
-									</label>
-									<p className="mt-2 text-sm text-muted">{profile.demoInfo}</p>
-									<button
-										type="button"
-										className="mt-4 min-h-11 w-full cursor-pointer rounded-leaf border-2 border-muted bg-surface px-4 py-2 font-bold text-text transition-colors hover:bg-alt focus-visible:outline-2 focus-visible:outline-offset-2"
-										onClick={() => {
-											login(
-												demo.profile.username,
-												bookmark?.key,
-												forum?.params.uni,
-											);
-											if (forum) {
-												void navigate({ ...forum, replace: true });
-												return;
-											}
-											if (bookmark) {
-												void navigate({
-													...bookmark.destination,
-													replace: true,
-												});
-												return;
-											}
-											void navigate({
-												to: "/{-$locale}/dashboard",
-												params: (prev) => ({ ...prev }),
-											});
-										}}
-									>
-										{demo.inactive ? profile.reactivate : t.login.demo}
-									</button>
-								</div>
-							) : (
-								<p className="mt-4 text-muted">{profile.noAccounts}</p>
-							))}
 						<p className="mt-5 border-t border-sage pt-3 text-center text-muted">
 							{copy.switchPrompt}{" "}
 							<Link

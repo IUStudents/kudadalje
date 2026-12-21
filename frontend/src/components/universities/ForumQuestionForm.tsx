@@ -1,10 +1,13 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import type { PublicProfile } from "../../data/profiles";
 import { useDemoSession } from "../../lib/demoSession";
-import { questionErrors, questionLimits } from "../../lib/forum/questions";
+import {
+	type DemoQuestion,
+	questionErrors,
+	questionLimits,
+} from "../../lib/forum/questions";
 import type { Locale, Translations } from "../../lib/locale";
 import { formatMessage } from "../../lib/quiz/format";
-import { ConfirmationDialog, outline } from "../ui/ConfirmationDialog";
+import { outline } from "../ui/ConfirmationDialog";
 import {
 	card,
 	ErrorSlot,
@@ -15,23 +18,37 @@ import {
 type Field = "title" | "content";
 export default function ForumQuestionForm({
 	slug,
-	viewer,
+	question,
 	locale,
 	t,
-	onClose,
+	onSaved,
+	onCancel,
+	onDirty,
+	onPending,
 }: {
 	slug: string;
-	viewer: PublicProfile;
+	question?: DemoQuestion;
 	locale: Locale;
 	t: Translations<"profile" | "universityDetail">;
-	onClose: (id?: string) => void;
+	onSaved: (id: string) => void;
+	onCancel: () => void;
+	onDirty: (dirty: boolean) => void;
+	onPending: (pending: boolean) => void;
 }) {
-	const { submitQuestion } = useDemoSession();
+	const { submitQuestion, updateQuestion, viewer } = useDemoSession();
 	const copy = t.universityDetail.forum.question;
 	const title = useRef<HTMLInputElement>(null);
 	const content = useRef<HTMLTextAreaElement>(null);
-	const [lengths, setLengths] = useState({ title: 0, content: 0 });
-	const [confirm, setConfirm] = useState(false);
+	const prefix = question?.id ?? "question";
+	const [values, setValues] = useState({
+		title: question?.title ?? "",
+		content: question?.content ?? "",
+	});
+	const changed =
+		!question ||
+		values.title.trim() !== question.title ||
+		values.content.trim() !== (question.content ?? "");
+	const progress = question ? copy.saving : copy.pending;
 	const [status, setStatus] = useState<"editing" | "pending" | "failed">(
 		"editing",
 	);
@@ -42,8 +59,9 @@ export default function ForumQuestionForm({
 		const field = title.current;
 		if (!field || field.form?.contains(document.activeElement)) return;
 		field.focus({ preventScroll: true });
-		field.form?.scrollIntoView({ block: "start" });
-	}, []);
+		if (question) field.scrollIntoView({ block: "nearest" });
+		else field.form?.scrollIntoView({ block: "start" });
+	}, [question]);
 
 	// The browser may not ship Bosnian number data. Both locales group by thousands.
 	function formatCount(value: number) {
@@ -74,16 +92,21 @@ export default function ForumQuestionForm({
 	const fields = useFieldValidation<Field>(validate);
 
 	function fieldProps(name: Field) {
-		const id = `question-${name}`;
+		const id = `${prefix}-${name}`;
 		return {
 			id,
 			name,
+			value: values[name],
 			readOnly: pending,
 			"aria-invalid": !!fields.errors[name],
 			"aria-describedby": `${id}-count ${id}-error`,
 			onChange: (event: FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-				const length = event.currentTarget.value.length;
-				setLengths((prev) => ({ ...prev, [name]: length }));
+				const next = { ...values, [name]: event.currentTarget.value };
+				setValues(next);
+				onDirty(
+					next.title !== (question?.title ?? "") ||
+						next.content !== (question?.content ?? ""),
+				);
 				fields.validateOnChange(name);
 				if (status === "failed") setStatus("editing");
 			},
@@ -96,15 +119,15 @@ export default function ForumQuestionForm({
 	function feedback(name: Field) {
 		return (
 			<div className="flex justify-between gap-2">
-				<ErrorSlot id={`question-${name}-error`}>
+				<ErrorSlot id={`${prefix}-${name}-error`}>
 					{fields.errors[name]}
 				</ErrorSlot>
 				<span
-					id={`question-${name}-count`}
+					id={`${prefix}-${name}-count`}
 					className="shrink-0 pt-1 text-sm tabular-nums text-muted"
 				>
 					{formatMessage(copy.counter, {
-						count: formatCount(lengths[name]),
+						count: formatCount(values[name].length),
 						limit: limits[name],
 					})}
 				</span>
@@ -112,15 +135,10 @@ export default function ForumQuestionForm({
 		);
 	}
 
-	function cancel() {
-		if (sending.current) return;
-		if (title.current?.value || content.current?.value) setConfirm(true);
-		else onClose();
-	}
-
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (sending.current || !title.current || !content.current) return;
+		if (!changed || sending.current || !title.current || !content.current)
+			return;
 		const errors = validate();
 		fields.showAllErrors(errors);
 		if (errors.title || errors.content) {
@@ -129,16 +147,17 @@ export default function ForumQuestionForm({
 		}
 		sending.current = true;
 		setStatus("pending");
+		onPending(true);
 		try {
-			const created = await submitQuestion({
-				universitySlug: slug,
-				title: title.current.value,
-				content: content.current.value,
-			});
-			if (title.current) onClose(created.id);
+			const result = question
+				? await updateQuestion({ id: question.id, ...values })
+				: await submitQuestion({ universitySlug: slug, ...values });
+			if (title.current) onSaved(result.id);
 		} catch {
 			sending.current = false;
 			setStatus("failed");
+		} finally {
+			onPending(false);
 		}
 	}
 
@@ -146,33 +165,35 @@ export default function ForumQuestionForm({
 		<>
 			<form
 				noValidate
-				aria-labelledby="question-heading"
+				aria-labelledby={`${prefix}-heading`}
 				aria-busy={pending}
 				onSubmit={submit}
 				onKeyDown={(event) => {
 					if (event.key === "Escape" && !event.nativeEvent.isComposing) {
 						event.preventDefault();
-						cancel();
+						if (!sending.current) onCancel();
 					}
 				}}
-				className={`${card} mt-6 grid scroll-mt-28 gap-5 text-text lg:gap-6`}
+				className={`${question ? "mt-3" : `${card} mt-6`} grid min-w-0 grid-cols-1 scroll-mt-28 gap-5 text-text lg:gap-6`}
 			>
 				<div>
 					<h3
-						id="question-heading"
+						id={`${prefix}-heading`}
 						className="font-display text-2xl font-semibold lg:text-[28px]"
 					>
-						{copy.ask}
+						{question ? copy.editTitle : copy.ask}
 					</h3>
-					<p className="mt-1 text-sm text-muted wrap-anywhere">
-						{formatMessage(copy.author, {
-							name: `${viewer.firstName} ${viewer.lastName.charAt(0)}.`,
-							role: t.profile.roles[viewer.role],
-						})}
-					</p>
+					{!question && viewer && (
+						<p className="mt-1 text-sm text-muted wrap-anywhere">
+							{formatMessage(copy.author, {
+								name: `${viewer.firstName} ${viewer.lastName.charAt(0)}.`,
+								role: t.profile.roles[viewer.role],
+							})}
+						</p>
+					)}
 				</div>
 				<div>
-					<label htmlFor="question-title" className="font-bold">
+					<label htmlFor={`${prefix}-title`} className="font-bold">
 						{copy.title} <span aria-hidden="true">*</span>
 					</label>
 					<input
@@ -189,7 +210,7 @@ export default function ForumQuestionForm({
 					{feedback("title")}
 				</div>
 				<div>
-					<label htmlFor="question-content" className="font-bold">
+					<label htmlFor={`${prefix}-content`} className="font-bold">
 						{copy.content}
 					</label>
 					<textarea
@@ -206,21 +227,21 @@ export default function ForumQuestionForm({
 				<p className="text-sm text-muted">{copy.demo}</p>
 				{status === "failed" && (
 					<p role="alert" className="font-bold text-danger">
-						{copy.error}
+						{question ? copy.editError : copy.error}
 					</p>
 				)}
 				<div className="flex flex-col gap-3 sm:flex-row-reverse">
 					<button
 						type="submit"
-						disabled={pending}
+						disabled={pending || !changed}
 						className={`${submitButton} sm:w-auto disabled:opacity-60`}
 					>
-						{pending ? copy.pending : copy.post}
+						{pending ? progress : question ? copy.save : copy.post}
 					</button>
 					<button
 						type="button"
 						disabled={pending}
-						onClick={cancel}
+						onClick={onCancel}
 						className={outline}
 					>
 						{copy.cancel}
@@ -228,21 +249,8 @@ export default function ForumQuestionForm({
 				</div>
 			</form>
 			<span role="status" className="sr-only">
-				{pending ? copy.pending : ""}
+				{pending ? progress : ""}
 			</span>
-			{confirm && (
-				<ConfirmationDialog
-					dismiss={copy.keep}
-					onClose={() => setConfirm(false)}
-					options={{
-						title: copy.discardTitle,
-						body: copy.discardBody,
-						destructive: true,
-						confirm: copy.discard,
-						onConfirm: () => onClose(),
-					}}
-				/>
-			)}
 		</>
 	);
 }
