@@ -29,3 +29,5 @@
 
 2026-12-21 18:01 CET | Junie | Started Task 05 SMTP configuration and verification toggle on feat/canonical-user-routes | Preserved existing unrelated worktree changes; implementation pending
 2026-12-21 18:20 CET | Junie | Implemented Task 05 SMTP config, lazy mail client, bilingual templates, Compose passthrough, and backend tests | `EMAIL_VERIFICATION_ENABLED=false` is the local default; enabled config validates required SMTP/public URL values and production HTTPS; deployment must supply `EMAIL_VERIFICATION_ENABLED=true`, HTTPS `APP_PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` through environment/secrets; backend targeted tests passed 28/28, typecheck/build, Compose validation, and git diff --check passed
+
+2026-12-21 18:35 CET | Junie | Removed SMTP non-null assertions in mail delivery and guarded required SMTP values | Code updated; typecheck/build/tests not run per backend/ai/AGENTS.md
