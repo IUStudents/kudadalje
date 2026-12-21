@@ -8,6 +8,7 @@ import {
 	ConflictError,
 	ForbiddenError,
 	LockedError,
+	NotFoundError,
 	UnauthorizedError,
 } from "../../lib/errors.js";
 import type { VerificationEmail } from "../../lib/mail.js";
