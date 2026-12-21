@@ -52,8 +52,20 @@ async function makeApp(authenticated = false) {
 		quizResult: { findMany: mocks.findMany },
 	} as never);
 	instance.decorateRequest("session", null);
+	instance.decorateRequest("principal", null);
+	instance.decorateRequest("userRole", null);
 	instance.decorate("requireAuth", async (request: Fastify.FastifyRequest) => {
-		if (authenticated) request.session = { userId: ownerId } as never;
+		if (authenticated) {
+			request.session = { userId: ownerId } as never;
+			request.principal = {
+				userId: ownerId,
+				role: "student",
+				status: "active",
+				emailVerified: true,
+				isDeactivated: false,
+			} as never;
+			request.userRole = "student";
+		}
 		if (!request.session) {
 			const { UnauthorizedError } = await import("../../src/lib/errors.js");
 			throw new UnauthorizedError();

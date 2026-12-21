@@ -21,10 +21,10 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 			preHandler: [app.requireAuth],
 		},
 		async (req) => {
-			const session = req.session;
-			if (!session) throw new UnauthorizedError();
+			const principal = req.principal;
+			if (!principal) throw new UnauthorizedError();
 			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.getMe(session.userId);
+			return svc.getMe(principal.userId);
 		},
 	);
 
@@ -38,10 +38,10 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 			preHandler: [app.requireAuth],
 		},
 		async (req) => {
-			const session = req.session;
-			if (!session) throw new UnauthorizedError();
+			const principal = req.principal;
+			if (!principal) throw new UnauthorizedError();
 			const svc = new UsersService(new UsersRepository(req.server.prisma));
-			return svc.updateMe(session.userId, req.body);
+			return svc.updateMe(principal.userId, req.body);
 		},
 	);
 };

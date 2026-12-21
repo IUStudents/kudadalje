@@ -6,7 +6,16 @@ import type {
 	UserCredential,
 } from "../../generated/prisma/client.js";
 import { hashPassword } from "../../lib/password.js";
+import type { Role } from "../../lib/permissions.js";
 import { toAppError } from "../../lib/prisma-errors.js";
+
+export interface Principal {
+	userId: string;
+	role: Role;
+	status: string;
+	emailVerified: boolean;
+	isDeactivated: boolean;
+}
 
 export interface UserWithCredentials extends User {
 	userCredentials: UserCredential | null;
@@ -39,6 +48,25 @@ export class AuthRepository {
 
 	async findById(userId: string): Promise<User | null> {
 		return this.prisma.user.findUnique({ where: { id: userId } });
+	}
+
+	async findPrincipalById(userId: string): Promise<{
+		id: string;
+		role: string;
+		status: string;
+		emailVerified: boolean;
+		isDeactivated: boolean;
+	} | null> {
+		return this.prisma.user.findUnique({
+			where: { id: userId },
+			select: {
+				id: true,
+				role: true,
+				status: true,
+				emailVerified: true,
+				isDeactivated: true,
+			},
+		});
 	}
 
 	async createRegister(body: RegisterBody): Promise<User> {
