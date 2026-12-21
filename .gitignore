@@ -160,3 +160,4 @@ keys/
 .DS_Store
 .junie/
 backend/src/generated/
+*.md

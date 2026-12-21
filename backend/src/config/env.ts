@@ -17,7 +17,6 @@ const envSchema = z.object({
 		),
 	DATABASE_URL_TEST: z.string().url().optional(),
 	REDIS_URL: z.string().min(1),
-	EMAIL_VERIFICATION_ENABLED: z.enum(["true", "false"]).default("true"),
 	SESSION_COOKIE_NAME: z.string().min(1).default("sid"),
 	// Only disable for explicit local HTTP development. Defaults to secure in production.
 	SESSION_COOKIE_SECURE: z.enum(["true", "false"]).optional(),

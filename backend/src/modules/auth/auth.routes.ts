@@ -68,20 +68,27 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 		},
 	);
 
-	typed.post("/logout", async (req, reply) => {
-		const token = req.cookies[req.server.env.SESSION_COOKIE_NAME];
-		if (!token) throw new UnauthorizedError();
-		const svc = new AuthService(
-			new AuthRepository(req.server.prisma),
-			req.server.sessions,
-		);
-		await svc.logout(token);
-		reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, {
-			path: "/",
-		});
-		reply.clearCookie("auth_token", { path: "/" });
-		return reply.redirect("/", 303);
-	});
+	typed.post(
+		"/logout",
+		{
+			preHandler: [app.requireAuth],
+		},
+		async (req, reply) => {
+			const token = req.cookies[req.server.env.SESSION_COOKIE_NAME];
+			if (token) {
+				const svc = new AuthService(
+					new AuthRepository(req.server.prisma),
+					req.server.sessions,
+				);
+				await svc.logout(token);
+			}
+			reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, {
+				path: "/",
+			});
+			reply.clearCookie("auth_token", { path: "/" });
+			return reply.redirect("/", 303);
+		},
+	);
 
 	typed.get(
 		"/me",
@@ -90,13 +97,13 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 			preHandler: [app.requireAuth],
 		},
 		async (req) => {
-			const principal = req.principal;
-			if (!principal) throw new UnauthorizedError();
+			const session = req.session;
+			if (!session) throw new UnauthorizedError();
 			const svc = new AuthService(
 				new AuthRepository(req.server.prisma),
 				req.server.sessions,
 			);
-			const user = await svc.me(principal.userId);
+			const user = await svc.me(session.userId);
 			return { user };
 		},
 	);

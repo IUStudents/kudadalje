@@ -13,7 +13,6 @@ export const errorHandlerPlugin = fp(async (app) => {
 				type: `https://http.api.kudadalje.info/errors/${error.code}`,
 				title: error.code.replaceAll("_", " "),
 				status: error.statusCode,
-				code: error.code,
 				detail: error.message,
 				instance: request.url,
 			};
@@ -29,7 +28,6 @@ export const errorHandlerPlugin = fp(async (app) => {
 				type: "https://http.api.kudadalje.info/errors/validation_failed",
 				title: "validation failed",
 				status: 400,
-				code: "validation_failed",
 				detail: error.message,
 				instance: request.url,
 			};
@@ -41,7 +39,6 @@ export const errorHandlerPlugin = fp(async (app) => {
 			type: "https://http.api.kudadalje.info/errors/internal_error",
 			title: "internal server error",
 			status: 500,
-			code: "internal_error",
 			detail: "An unexpected error occurred.",
 			instance: request.url,
 		};
