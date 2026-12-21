@@ -54,11 +54,7 @@
 		"search": "Pretraga",
 		"account": "Otvori račun",
 		"menu": "Otvori meni",
-		"theme": "Promijeni temu",
-		"checking": "Provjeravamo prijavu…",
-		"sessionError": "Ne možemo provjeriti prijavu.",
-		"retry": "Pokušaj ponovo",
-		"retrySession": "Ne možemo provjeriti prijavu. Pokušaj ponovo."
+		"theme": "Promijeni temu"
 	},
 	"footer": {
 		"tagline": "Opće informacije o univerzitetima i fakultetima u Sarajevu.",

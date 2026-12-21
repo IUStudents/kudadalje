@@ -1,6 +1,6 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { getAuthHrefs, getPrimaryNav } from "../../data/navigation";
-import { useAuth } from "../../lib/auth";
+import { useDemoSession } from "../../lib/demoSession";
 import type { Locale } from "../../lib/locale.ts";
 import { useTheme } from "../../lib/theme";
 import Container from "../ui/Container";
@@ -33,7 +33,7 @@ export default function Header({
 	const t = translations.common.header;
 	const nav = getPrimaryNav(locale, t);
 	const authHrefs = getAuthHrefs(locale);
-	const { user, status, refreshSession } = useAuth();
+	const { viewer } = useDemoSession();
 	const [theme, toggleTheme] = useTheme();
 
 	const isDark = theme === "dark";
@@ -96,13 +96,13 @@ export default function Header({
 						</div>
 					)}
 					{themeButton}
-					{user ? (
+					{viewer ? (
 						<AccountMenu
-							key={user.id}
-							viewer={user}
+							locale={locale}
+							viewer={viewer}
 							onAccountClick={onAccountClick}
 						/>
-					) : status === "guest" ? (
+					) : (
 						<div className="hidden items-center gap-2 lg:flex">
 							<Link
 								to={authHrefs.login}
@@ -117,27 +117,12 @@ export default function Header({
 								{t.signup}
 							</Link>
 						</div>
-					) : status === "error" ? (
-						<button
-							type="button"
-							title={t.sessionError}
-							aria-label={t.retrySession}
-							onClick={() => void refreshSession()}
-							className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-sm font-bold text-danger hover:bg-alt focus-visible:outline-2"
-						>
-							<span aria-hidden="true">↻</span>
-							<span className="hidden sm:inline">{t.retry}</span>
-						</button>
-					) : (
-						<span className="size-11 shrink-0" role="status">
-							<span className="sr-only">{t.checking}</span>
-						</span>
 					)}
 
 					<MenuButton
 						locale={locale}
 						onMenuClick={onMenuClick}
-						showAuth={status === "guest"}
+						showAuth={!viewer}
 					/>
 				</div>
 			</Container>

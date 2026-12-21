@@ -31,7 +31,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 10 | [Google Maps integration](GoogleMapsIntegration.md) | 🟠 P1 | 1–2 days |
 | 11 | [x] [Quiz PDF and PNG export](QuizResultsExport.md) | 🟡 P2 | 1–2 days |
 | 12 | [x] [Forum question submission](ForumQuestions.md) | 🟡 P2 | 1–2 days |
-| 12.5 | [x] [Edit and delete forum questions](Step12.5.md) | 🟡 P2 | 4–6 h |
+| 12.5 | [Edit and delete forum questions](Step12.5.md) | 🟡 P2 | 4–6 h |
 | 13 | Forum comments and replies | 🟡 P2 | 1–1.5 days |
 | 14 | Upvotes and downvotes | 🟡 P2 | 1–1.5 days |
 | 15 | Administrative architecture | 🔵 P3 | 1–2 days |
@@ -39,7 +39,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 17 | Moderator panel | 🔵 P3 | 1–2 days |
 | 18 | Inline content editing | 🔵 P3 | 3–5 days |
 
-**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–9 are complete. Task 10 has a tested frontend with live coverage pending. Tasks 11, 12 and 12.5 are complete. Tasks 13–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
+**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–9 are complete. Task 10 has a tested frontend with live coverage pending. Tasks 11 and 12 are complete. Step 12.5 and Tasks 13–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
 
 ## Phase 1 — Fixes and shared UI improvements
 
@@ -173,11 +173,11 @@ All four demo roles can [ask a question](ForumQuestions.md) on a university page
 
 Questions appear in the university forum, the author's Posts and the local account export. The demo preserves original text in the current tab. The handoff records API integration requirements and verification coverage.
 
-### 12.5. [x] Edit and delete forum questions
+### 12.5. Edit and delete forum questions
 
 **4–6 hours · Builds on Task 12**
 
-[Step 12.5](Step12.5.md) lets authors edit and delete questions they submitted in the current tab. The controls appear on university forum cards and in Dashboard → Posts. Deletion requires confirmation with the question title. Prewritten examples remain read-only.
+[Step 12.5](Step12.5.md) lets authors edit and delete questions they submitted in the current tab. Add the controls to university forum cards and Dashboard → Posts. Confirm deletion with the question title and keep prewritten examples read-only.
 
 ### 13. Forum comments and replies
 

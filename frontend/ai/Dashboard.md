@@ -2,15 +2,11 @@
 
 Use the current frontend for shared styling, navigation and interaction. Use the [Penpot boards](#penpot-boards) for account content, hierarchy and states. The team chose the university dropdown on small screens even though the mobile designs show tabs.
 
-## Current sign-in and dashboard
+Updated on `feat/dashboard-v2` (14 December 2026). Start with the [frontend guide](../AGENTS.md) and [blueprint](blueprint.md).
 
-Use the Docker site at `http://localhost:8080`. [Login](../src/components/auth/AuthPage.tsx) posts credentials to `/api/auth/login`. The [shared session provider](../src/lib/auth.tsx) checks `/api/auth/me` after hydration, on completed navigations including public pages and when the window regains focus. Concurrent checks share one request. A 401 means guest. Other failures offer a retry. The [account menu](../src/components/header/AccountMenu.tsx) shows the signed-in identity, **My profile** and **Log out** in both languages.
+## Current preview
 
-The [dashboard](../src/components/profile/DashboardPage.tsx) waits for the current route’s check before requesting `/api/users/me`. It shows the profile and saved quiz summaries. The browser caches profile data by user ID for 30 seconds and clears it on sign-out or an identity change. Logout posts to `/api/auth/logout`. Guests go to the localized Login page.
-
-Signup, Settings, public profiles, bookmarks, forum posting and quiz progress still use their previous local behavior. Real login does not sign in a sample account or replay its pending actions. The earlier preview instructions below describe the legacy screens and data. The demo selector and demo dashboard are retired, including in builds with the former preview flag.
-
-## Legacy account preview
+On [Login](../src/components/auth/AuthPage.tsx), select a sample account and choose **Open demo profile**. Use [the avatar menu](../src/components/header/AccountMenu.tsx) to open **My profile**, **Settings** or **Log out**. Log out to try another role. Login and Signup validate fields locally. Signup offers the same four roles and does not create an account.
 
 | Sample username | Role | Try this |
 | --- | --- | --- |
@@ -25,7 +21,7 @@ The [session provider](../src/lib/demoSession.tsx) restores [sample accounts](..
 
 [Settings](../src/components/settings/SettingsPage.tsx) opens on Profile. Drafts survive section changes until you leave the page. Save changes within each section. A saved language preference does not switch the site language. Photos are center-cropped in the browser to a 256px square. The input accepts JPEG, PNG and WebP files up to 5 MB.
 
-[Forum questions](ForumQuestions.md) belong to the author’s demo account. Posts shows the latest saved title and details, the university, original date, edit marker when applicable, reply count and link to the exact thread. [Step 12.5](Step12.5.md) lets authors edit their own submissions inline or confirm deletion by title. The forum and future exports reflect both actions. Sample posts, Replies and public profiles remain read-only. Removing the final post focuses the exploration link. Guests who start a question return to that forum with the title focused after demo login. A fresh independent tab has only example discussions.
+[Forum questions](ForumQuestions.md) belong to the author’s demo account. Posts includes the original title and any details, the university, date, reply count and link to the exact thread. Guests who start a question return to that forum with the title focused after demo login. A fresh independent tab has only example discussions.
 
 Account export downloads JSON locally, including submitted questions. Deactivation hides the account until you reopen it from Login. Deletion removes the sample and its activity for this tab. A fresh, independent tab starts with the original data. Security uses example devices and login history. Password and two-factor dialogs are informational previews. Notification and email changes send no messages.
 
