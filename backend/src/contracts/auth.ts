@@ -5,16 +5,6 @@ import { localeSchema, uuidSchema } from "./common.js";
 export const signupRoleSchema = z.enum(["user", "student"]);
 export type SignupRole = z.infer<typeof signupRoleSchema>;
 
-const allowedSignupEmailDomains = new Set([
-	"students.ius.edu.ba",
-	"gmail.com",
-	"hotmail.com",
-	"icloud.com",
-	"outlook.com",
-	"unsa.ba",
-	"ibu.edu.ba",
-]);
-
 export const passwordSchema = z
 	.string()
 	.min(8, "password must be at least 8 characters")
@@ -34,24 +24,19 @@ export const usernameSchema = z
 		"username must be 3-16 letters, digits or underscores",
 	);
 
-export const registerBodySchema = z.object({
-	username: usernameSchema,
-	email: z
-		.email()
-		.max(254)
-		.refine(
-			(email) =>
-				allowedSignupEmailDomains.has(
-					email.slice(email.lastIndexOf("@") + 1).toLowerCase(),
-				),
-			"email domain is not allowed",
-		),
-	password: passwordSchema,
-	firstName: z.string().min(1).max(50),
-	lastName: z.string().min(1).max(50),
-	role: signupRoleSchema,
-	locale: localeSchema.default("bs"),
-});
+export const registerBodySchema = z
+	.object({
+		username: z.string().trim().pipe(usernameSchema),
+		email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+		password: passwordSchema,
+		firstName: z.string().trim().min(1).max(50),
+		lastName: z.string().trim().min(1).max(50),
+		role: signupRoleSchema,
+		locale: localeSchema,
+		termsAccepted: z.literal(true),
+		termsVersion: z.string().trim().min(1).max(32),
+	})
+	.strip();
 
 export type RegisterBody = z.infer<typeof registerBodySchema>;
 
@@ -75,6 +60,14 @@ export const sessionUserSchema = z.object({
 });
 
 export type SessionUser = z.infer<typeof sessionUserSchema>;
+
+export const registerResponseSchema = z.object({
+	user: sessionUserSchema,
+	verificationRequired: z.boolean(),
+	emailDelivery: z.enum(["sent", "failed", "not_required"]),
+});
+
+export type RegisterResponse = z.infer<typeof registerResponseSchema>;
 
 export const meResponseSchema = z.object({
 	user: sessionUserSchema,
