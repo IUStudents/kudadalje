@@ -24,7 +24,10 @@ export const errorHandlerPlugin = fp(async (app) => {
 		}
 
 		// Zod / fastify-type-provider-zod validation errors.
-		if (error instanceof Error && error.name === "ZodError") {
+		if (
+			error instanceof Error &&
+			(error.name === "ZodError" || "validation" in error)
+		) {
 			const problem = {
 				type: "https://http.api.kudadalje.info/errors/validation_failed",
 				title: "validation failed",

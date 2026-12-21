@@ -50,6 +50,12 @@ async function makeApp(authenticated = false) {
 	instance.decorate("prisma", {
 		user: { findUnique: mocks.findUnique, update: mocks.update },
 		quizResult: { findMany: mocks.findMany },
+		question: { findMany: vi.fn(), count: vi.fn() },
+		reply: { findMany: vi.fn(), count: vi.fn() },
+		universityBookmark: { findMany: vi.fn(), count: vi.fn() },
+		facultyBookmark: { findMany: vi.fn(), count: vi.fn() },
+		programBookmark: { findMany: vi.fn(), count: vi.fn() },
+		$transaction: vi.fn(),
 	} as never);
 	instance.decorateRequest("session", null);
 	instance.decorateRequest("principal", null);
@@ -107,6 +113,15 @@ describe("canonical user routes", () => {
 		await setup();
 		expect(app?.hasRoute({ method: "GET", url: "/api/users/me" })).toBe(true);
 		expect(app?.hasRoute({ method: "PATCH", url: "/api/users/me" })).toBe(true);
+		expect(app?.hasRoute({ method: "GET", url: "/api/users/me/posts" })).toBe(
+			true,
+		);
+		expect(app?.hasRoute({ method: "GET", url: "/api/users/me/replies" })).toBe(
+			true,
+		);
+		expect(
+			app?.hasRoute({ method: "GET", url: "/api/users/me/bookmarks" }),
+		).toBe(true);
 		expect(app?.hasRoute({ method: "GET", url: "/api/users/users/me" })).toBe(
 			false,
 		);
@@ -127,6 +142,30 @@ describe("canonical user routes", () => {
 			"application/problem+json",
 		);
 		expect(response?.json().status).toBe(401);
+	});
+
+	it.each([
+		"/api/users/me/posts",
+		"/api/users/me/replies",
+		"/api/users/me/bookmarks",
+	])("requires auth for %s", async (url) => {
+		await setup();
+		const response = await app?.inject(url);
+		expect(response?.statusCode).toBe(401);
+	});
+
+	it.each([
+		"/api/users/me/posts?page=0",
+		"/api/users/me/posts?pageSize=101",
+		"/api/users/me/replies?page=1.5",
+		"/api/users/me/bookmarks?locale=fr",
+	])("rejects invalid dashboard query %s", async (url) => {
+		await setup(true);
+		const response = await app?.inject(url);
+		expect(response?.statusCode).toBe(400);
+		expect(response?.headers["content-type"]).toContain(
+			"application/problem+json",
+		);
 	});
 
 	it("returns the owner profile and newest owner quiz results", async () => {
