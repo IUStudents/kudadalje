@@ -39,7 +39,7 @@ export interface SavedQuizResult {
 	quizVersion: number;
 }
 
-/** Actual GET /api/users/me route response; backend's exported schema omits savedQuiz. */
+/** GET /api/users/me response: profile plus saved quiz state. */
 export interface UserMeResponse {
 	profile: UserProfile;
 	savedQuiz: {
