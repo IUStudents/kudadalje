@@ -25,7 +25,6 @@ export const problemDetailsSchema = z.object({
 	title: z.string(),
 	status: z.number().int(),
 	code: z.string(),
-	field: z.string().optional(),
 	detail: z.string(),
 	instance: z.string().optional(),
 });

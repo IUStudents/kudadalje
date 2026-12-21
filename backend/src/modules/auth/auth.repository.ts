@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
 import { v7 as uuidv7 } from "uuid";
 import type { RegisterBody } from "../../contracts/auth.js";
 import type {
@@ -6,10 +5,9 @@ import type {
 	User,
 	UserCredential,
 } from "../../generated/prisma/client.js";
-import { Prisma } from "../../generated/prisma/client.js";
-import { ConflictError, InternalError } from "../../lib/errors.js";
 import { hashPassword } from "../../lib/password.js";
 import type { Role } from "../../lib/permissions.js";
+import { toAppError } from "../../lib/prisma-errors.js";
 
 export interface Principal {
 	userId: string;
@@ -40,14 +38,12 @@ export class AuthRepository {
 
 	async findByEmail(email: string): Promise<User | null> {
 		return this.prisma.user.findUnique({
-			where: { email: email.trim().toLowerCase() },
+			where: { email: email.toLowerCase() },
 		});
 	}
 
 	async findByUsername(username: string): Promise<User | null> {
-		return this.prisma.user.findUnique({
-			where: { username: username.trim() },
-		});
+		return this.prisma.user.findUnique({ where: { username } });
 	}
 
 	async findById(userId: string): Promise<User | null> {
@@ -73,106 +69,25 @@ export class AuthRepository {
 		});
 	}
 
-	async createRegister(
-		body: RegisterBody,
-		verificationEnabled: boolean,
-		meta: { ip?: string; ua?: string },
-	): Promise<{ user: User; rawToken: string | null }> {
+	async createRegister(body: RegisterBody): Promise<User> {
 		const passwordHash = await hashPassword(body.password);
-		const rawToken = verificationEnabled
-			? randomBytes(32).toString("base64url")
-			: null;
-		const tokenHash = rawToken
-			? createHash("sha256").update(rawToken).digest("hex")
-			: null;
 		try {
-			return await this.prisma.$transaction(async (tx) => {
-				const user = await tx.user.create({
-					data: {
-						id: uuidv7(),
-						username: body.username,
-						email: body.email,
-						firstName: body.firstName,
-						lastName: body.lastName,
-						displayName: `${body.firstName} ${body.lastName}`,
-						role: body.role,
-						locale: body.locale,
-						status: verificationEnabled ? "pending" : "active",
-						emailVerified: false,
-						termsAcceptedAt: new Date(),
-						termsVersion: body.termsVersion,
-						userCredentials: { create: { passwordHash } },
-					},
-				});
-				if (tokenHash) {
-					await tx.emailVerificationToken.create({
-						data: {
-							userId: user.id,
-							tokenHash,
-							expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-						},
-					});
-				}
-				const ua = meta.ua ?? "";
-				await tx.loginEvent.create({
-					data: {
-						userId: user.id,
-						attemptedIdentifier: body.email,
-						eventType: "register",
-						ip: meta.ip ?? null,
-						userAgent: meta.ua ?? null,
-						browser: /Edg\//.test(ua)
-							? "Edge"
-							: /Firefox\//.test(ua)
-								? "Firefox"
-								: /Chrome\//.test(ua)
-									? "Chrome"
-									: /Safari\//.test(ua)
-										? "Safari"
-										: null,
-						os: /Windows/.test(ua)
-							? "Windows"
-							: /Android/.test(ua)
-								? "Android"
-								: /iPhone|iPad|iOS/.test(ua)
-									? "iOS"
-									: /Mac OS/.test(ua)
-										? "macOS"
-										: /Linux/.test(ua)
-											? "Linux"
-											: null,
-						deviceType: /iPad|Tablet/.test(ua)
-							? "tablet"
-							: /Mobile|iPhone|Android/.test(ua)
-								? "mobile"
-								: ua
-									? "desktop"
-									: null,
-					},
-				});
-				return { user, rawToken };
+			return await this.prisma.user.create({
+				data: {
+					id: uuidv7(),
+					username: body.username,
+					email: body.email.toLowerCase(),
+					firstName: body.firstName,
+					lastName: body.lastName,
+					displayName: `${body.firstName} ${body.lastName}`.trim(),
+					role: body.role,
+					locale: body.locale,
+					userCredentials: { create: { passwordHash } },
+				},
+				include: { userCredentials: true },
 			});
 		} catch (err) {
-			if (
-				err instanceof Prisma.PrismaClientKnownRequestError &&
-				err.code === "P2002"
-			) {
-				const target = String(err.meta?.target ?? "");
-				if (target.includes("email")) {
-					throw new ConflictError("Email already registered", {
-						code: "email_already_registered",
-						field: "email",
-					});
-				}
-				if (target.includes("username")) {
-					throw new ConflictError("Username already registered", {
-						code: "username_already_registered",
-						field: "username",
-					});
-				}
-			}
-			if (err instanceof ConflictError) throw err;
-			throw new InternalError("Registration could not be completed");
+			toAppError(err);
 		}
 	}
 

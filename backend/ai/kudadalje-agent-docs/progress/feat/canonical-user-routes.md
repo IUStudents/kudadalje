@@ -15,6 +15,7 @@
 2026-12-21 15:00 CET | Agent | Added focused authenticated-principal tests | Passed 12/12 covering session/account matrix, role/capability guards, logout cookie clearing, and public stale-cookie behavior
 2026-12-21 15:00 CET | Agent | Ran backend verification | Full backend suite passed 27/27; typecheck, build, and git diff --check passed
 2026-12-21 15:00 CET | Agent | Completed Task 02 checkpoint | Task 03 not started; unrelated worktree changes preserved
+
 2026-12-21 17:16 CET | Agent | Started Task 03 owner-only dashboard content APIs on feat/canonical-user-routes | Tasks 01 and 02 confirmed complete; unrelated worktree changes preserved
 2026-12-21 17:30 CET | Agent | Implemented dashboard contracts, repository queries, mappers, and authenticated content routes | Three canonical GET routes added; owner filters, status exclusions, translation fallback, merged paging are implemented
 2026-12-21 17:30 CET | Agent | Added dashboard route registration/auth/query validation tests | 30 tests passed; four invalid-query cases expose existing shared error-handler behavior returning 500 rather than required 400
@@ -25,12 +26,8 @@
 2026-12-21 17:44 CET | Agent | Started Task 04 terms acceptance and email-verification token storage | Existing unrelated worktree changes preserved; no database credentials inspected
 2026-12-21 17:51 CET | Agent | Implemented Task 04 schema and additive migration | Added nullable terms fields and hash-only email-verification token storage; no backfill, seed tokens, or database execution
 2026-12-21 17:51 CET | Agent | Verified Task 04 | Prisma generation, backend typecheck/build, and git diff --check passed; database checks not run; deployment requires normal migration process
+
 2026-12-21 18:01 CET | Junie | Started Task 05 SMTP configuration and verification toggle on feat/canonical-user-routes | Preserved existing unrelated worktree changes; implementation pending
 2026-12-21 18:20 CET | Junie | Implemented Task 05 SMTP config, lazy mail client, bilingual templates, Compose passthrough, and backend tests | `EMAIL_VERIFICATION_ENABLED=false` is the local default; enabled config validates required SMTP/public URL values and production HTTPS; deployment must supply `EMAIL_VERIFICATION_ENABLED=true`, HTTPS `APP_PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` through environment/secrets; backend targeted tests passed 28/28, typecheck/build, Compose validation, and git diff --check passed
+
 2026-12-21 18:35 CET | Junie | Removed SMTP non-null assertions in mail delivery and guarded required SMTP values | Code updated; typecheck/build/tests not run per backend/ai/AGENTS.md
-2026-12-21 18:40 CET | Junie | Started Task 06 on `feat/canonical-user-routes`; inspected branch and worktree | Preserved pre-existing `.gitignore` modification and untracked Task 01–10 plan documents.
-2026-12-21 18:40 CET | Junie | Confirmed prerequisite plans and reviewed backend guidance | Tasks 02, 04, and 05 are marked complete; Task 06 scope stops before Task 07.
-2026-12-21 19:12 CET | Junie | Implemented Task 06 backend auth registration contract/service, transactional persistence, mail delivery, stable problem codes, and login state ordering | Task 06 tests, typecheck, build, and diff check are passing; remaining detailed database/error cases are documented as unchecked in the plan.
-2026-12-21 19:12 CET | Junie | Ran backend verification | `npm run typecheck`, `npm run build`, `npm test -- --reporter=dot` (5 files, 58 tests), and `git diff --check` passed.
-2026-12-21 19:17 CET | Junie | Added registration schema and login-order focused tests; documented Task 06 progress and remaining coverage | Final `npm run typecheck`, `npm run build`, `npm test -- --reporter=dot` (6 files, 73 tests), and `git diff --check` passed; database integration/duplicate conflict and session regression tests remain incomplete.
-2026-12-21 19:21 CET | Junie | Restored prior tracker history and updated Task 06 verification notes | Preserved all earlier branch entries; 73 backend tests, typecheck, build and diff check pass; duplicate conflict and transactional DB integration tests remain incomplete, so Task 06 is not complete and Task 07 was not started.
