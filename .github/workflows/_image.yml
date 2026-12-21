@@ -44,6 +44,11 @@ on:
         required: false
         type: string
         default: default
+      build_args:
+        description: Newline-separated Docker build arguments
+        required: false
+        type: string
+        default: ""
       require_file:
         description: Repo-relative path that must exist before building. The job skips cleanly when it is missing (used for the not-yet-existing backend).
         required: false
@@ -131,3 +136,4 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ inputs.cache_scope }}
           cache-to: type=gha,mode=max,scope=${{ inputs.cache_scope }}
+          build-args: ${{ inputs.build_args }}

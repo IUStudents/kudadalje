@@ -33,6 +33,7 @@ jobs:
       extra_tags: |
         production
         latest
+      show_demo_accounts: "false"
       domain: kudadalje.info
       caddyfile: production.caddy
       docker_caddy: false

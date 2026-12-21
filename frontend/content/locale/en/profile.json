@@ -58,5 +58,25 @@
 	"programs": "Browse programs",
 	"take": "Take the quiz",
 	"more": "Show {count} more replies",
-	"hide": "Hide replies"
+	"hide": "Hide replies",
+	"dashboard": {
+		"loading": "Loading your dashboard…",
+		"errorTitle": "We could not load your dashboard",
+		"errorText": "Your session could not be verified or your profile could not be loaded. Try again in a moment.",
+		"retry": "Try again",
+		"email": "Email",
+		"memberSince": "Member since",
+		"hollandCode": "Holland code",
+		"logoutError": "We could not log you out. Try again in a moment.",
+		"roles": {
+			"user": "Member",
+			"student": "University student",
+			"alumni": "Alumni",
+			"eif": "Expert in field",
+			"moderator": "Moderator",
+			"admin": "Administrator"
+		},
+		"unavailableTitle": "Not connected yet",
+		"unavailableText": "This part of your dashboard is waiting for a backend endpoint, so no sample or demo data is shown here."
+	}
 }

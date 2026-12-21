@@ -1,8 +1,15 @@
 #
 # Local, no Caddy:  docker compose up --build               -> http://localhost:3000
 # Local with Caddy: docker compose --profile local up --build -d    -> http://localhost:8080
+#                   docker compose --profile local up --build --force-recreate -d
 #                   docker compose --profile local down --volumes --remove-orphans
 #                   (DOMAIN=localhost, plain HTTP on :8080, ./Caddyfile.local)
+#                    For normal frontend-only changes:
+#                      docker compose build frontend
+#                      docker compose up -d frontend
+#                    For backend changes:
+#                      docker compose build backend migrate
+#                      docker compose up -d backend
 # VPS:              docker compose --profile prod up -d     -> app containers only.
 #                   The system-wide host Caddy owns :80/:443 and proxies to
 #                   127.0.0.1:${FRONTEND_LOCAL_PORT} / ${BACKEND_LOCAL_PORT}.
@@ -75,6 +82,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_CAMPUS_MAPS_ENABLED: ${VITE_CAMPUS_MAPS_ENABLED:-false}
+        VITE_SHOW_DEMO_ACCOUNTS: ${VITE_SHOW_DEMO_ACCOUNTS:-true}
         VITE_GOOGLE_MAPS_BROWSER_KEY: ${VITE_GOOGLE_MAPS_BROWSER_KEY:-}
         VITE_GOOGLE_MAPS_MAP_ID: ${VITE_GOOGLE_MAPS_MAP_ID:-}
     container_name: kudadalje-frontend

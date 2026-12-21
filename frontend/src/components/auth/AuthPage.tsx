@@ -4,8 +4,15 @@ import {
 	useLocation,
 	useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BaseLayout from "../../layouts/BaseLayout";
+import {
+	ApiError,
+	getCurrentUser,
+	type LoginRequest,
+	login as loginWithApi,
+	UnauthenticatedError,
+} from "../../lib/api.ts";
 import { resolveBookmarkIntent } from "../../lib/bookmarkIntent";
 import { useDemoSession } from "../../lib/demoSession";
 import { resolveForumIntent } from "../../lib/forum/intent";
@@ -25,6 +32,8 @@ import RegisterForm from "./RegisterForm";
 import type { Mode } from "./useAuthModeTransition";
 
 const localeRoute = getRouteApi("/{-$locale}");
+const showDemoAccounts = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === "true";
+type LoginError = "invalid" | "service";
 
 /** Where focus goes once the incoming form has landed. */
 const focusTargetId = (mode: Mode) =>
@@ -74,7 +83,14 @@ function AuthPageContent({
 	mode: Mode;
 	t: Translations<"auth" | "profile">;
 }) {
-	const { viewer, accounts, login, ready } = useDemoSession();
+	const {
+		viewer,
+		accounts,
+		login,
+		logout: logoutDemo,
+		ready,
+	} = useDemoSession();
+	const logoutDemoRef = useRef(logoutDemo);
 	const { locale } = localeRoute.useRouteContext();
 	const bookmarkIntent = useLocation({
 		select: (location) => location.state.bookmarkIntent,
@@ -96,6 +112,33 @@ function AuthPageContent({
 	const signup = mode === "signup";
 	const copy = t[mode];
 	const nextMode: Mode = signup ? "login" : "signup";
+	const [authChecking, setAuthChecking] = useState(mode === "login");
+	const [authCheckError, setAuthCheckError] = useState(false);
+	const [loginPending, setLoginPending] = useState(false);
+	const [loginError, setLoginError] = useState<LoginError | null>(null);
+
+	useEffect(() => {
+		if (signup) return;
+		let active = true;
+		void getCurrentUser()
+			.then(() => {
+				if (!active) return;
+				logoutDemoRef.current("current");
+				void navigate({
+					to: "/{-$locale}/dashboard",
+					params: (prev) => ({ ...prev }),
+					replace: true,
+				});
+			})
+			.catch((error: unknown) => {
+				if (!active) return;
+				setAuthChecking(false);
+				if (!(error instanceof UnauthenticatedError)) setAuthCheckError(true);
+			});
+		return () => {
+			active = false;
+		};
+	}, [navigate, signup]);
 
 	// A switch remounts the page, so focus the incoming form's first field on
 	// mount only when the previous page was the partner route.
@@ -120,9 +163,30 @@ function AuthPageContent({
 		});
 	}
 
-	// Account access is not wired up yet, so the forms only validate on this
-	// device; submitting leaves the page where it is.
-	function handleSubmit() {}
+	async function handleSubmit(input: LoginRequest) {
+		setLoginError(null);
+		setLoginPending(true);
+		try {
+			await loginWithApi(input);
+			logoutDemoRef.current("current");
+			void navigate({
+				to: "/{-$locale}/dashboard",
+				params: (prev) => ({ ...prev }),
+				replace: true,
+			});
+		} catch (error: unknown) {
+			setLoginError(
+				error instanceof UnauthenticatedError ||
+					(error instanceof ApiError && error.status === 401)
+					? "invalid"
+					: "service",
+			);
+		} finally {
+			setLoginPending(false);
+		}
+	}
+
+	if (!signup && authChecking) return null;
 
 	return (
 		<BaseLayout>
@@ -161,6 +225,14 @@ function AuthPageContent({
 					</div>
 
 					<div className="auth-panel min-w-0">
+						{authCheckError && !signup && (
+							<p
+								role="alert"
+								className="mb-4 rounded-leaf bg-danger/10 px-4 py-3 font-semibold text-danger"
+							>
+								{t.login.authCheckError}
+							</p>
+						)}
 						{bookmark && !signup && (
 							<p
 								role="status"
@@ -170,15 +242,24 @@ function AuthPageContent({
 							</p>
 						)}
 						{signup ? (
-							<RegisterForm
+							<RegisterForm className="auth-form" t={t} onSubmit={() => {}} />
+						) : (
+							<LoginForm
 								className="auth-form"
 								t={t}
 								onSubmit={handleSubmit}
+								pending={loginPending}
+								error={
+									loginError === "invalid"
+										? t.login.invalidCredentials
+										: loginError === "service"
+											? t.login.serviceError
+											: undefined
+								}
 							/>
-						) : (
-							<LoginForm className="auth-form" t={t} onSubmit={handleSubmit} />
 						)}
 						{!signup &&
+							showDemoAccounts &&
 							!viewer &&
 							ready &&
 							(demo ? (

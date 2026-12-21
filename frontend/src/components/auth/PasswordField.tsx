@@ -15,6 +15,7 @@ type PasswordFieldProps = {
 	onAnimationEnd?: () => void;
 	/** Extra sizing classes (height/padding) for the input. */
 	className?: string;
+	disabled?: boolean;
 	hint?: string;
 	hintId?: string;
 	/** Renders the show/hide toggle. Omit it for a plain password input. */
@@ -37,6 +38,7 @@ export default function PasswordField({
 	shaking = false,
 	onAnimationEnd,
 	className = "",
+	disabled = false,
 	hint,
 	hintId,
 	eye = false,
@@ -56,6 +58,7 @@ export default function PasswordField({
 			</label>
 			<div className="relative">
 				<input
+					disabled={disabled}
 					className={fieldClassName(
 						!!error,
 						shaking,
@@ -79,6 +82,7 @@ export default function PasswordField({
 						onClick={onToggleShow}
 						aria-label={show ? hideLabel : showLabel}
 						aria-controls={id}
+						disabled={disabled}
 					>
 						{show ? (
 							<Icon name="eye-off" className="size-6"></Icon>
