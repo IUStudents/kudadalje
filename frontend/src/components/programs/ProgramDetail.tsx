@@ -1,0 +1,128 @@
+import { Link } from "@tanstack/react-router";
+import { type ProgramDetailData, programFacts } from "../../data/programs";
+import BaseLayout from "../../layouts/BaseLayout";
+import type { Locale, Translations } from "../../lib/locale";
+import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
+import Footer from "../footer/Footer";
+import Header from "../header/Header";
+import BookmarkButton from "../ui/BookmarkButton";
+import Container from "../ui/Container";
+import ProgramLists from "./ProgramLists";
+
+type ProgramDetailProps = {
+	uni: string;
+	faculty: string;
+	slug: string;
+	locale: Locale;
+	program: ProgramDetailData;
+	copy: Translations<"programDetail">["programDetail"];
+};
+
+const sectionHeading =
+	"mb-6 font-display text-[27px] font-semibold leading-[1.17] lg:text-[34px]";
+const card = "rounded-campus border-[1.5px] border-sage bg-surface";
+
+export default function ProgramDetail({
+	uni,
+	faculty,
+	slug,
+	locale,
+	program,
+	copy,
+}: ProgramDetailProps) {
+	const heading = useRouteHeadingFocus();
+	const { details } = program;
+	const insight = details.verifiedInsight;
+
+	return (
+		<BaseLayout>
+			<Header locale={locale} />
+			<main className="min-h-dvh pt-19 pb-16 text-text wrap-anywhere lg:pt-22 lg:pb-26">
+				<Container>
+					<Link
+						to="/{-$locale}/universities/$uni"
+						params={{ locale: locale === "en" ? "en" : undefined, uni }}
+						search={{ faculty }}
+						hash={`program-${program.id}`}
+						className="inline-flex min-h-11 items-center gap-2 rounded-leaf font-bold text-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+					>
+						<span aria-hidden="true">‹</span>
+						{copy.back} · {program.abbreviation} / {program.tabLabel}
+					</Link>
+
+					<div className="mt-6 lg:mt-8">
+						<div className="flex items-start gap-2 lg:gap-4">
+							<h1
+								ref={heading}
+								tabIndex={-1}
+								className="min-w-0 font-display text-[40px] font-semibold leading-[1.17] lg:text-[60px]"
+							>
+								{program.name}
+							</h1>
+							<div className="mt-px lg:mt-[13px]">
+								<BookmarkButton
+									id={program.bookmarkKey}
+									name={program.name}
+									variant="title"
+									labels={copy.bookmark}
+								/>
+							</div>
+						</div>
+						<p className="mt-4 text-lg text-muted lg:text-[19px]">
+							{program.university} · {program.faculty}
+						</p>
+						<Link
+							to="/{-$locale}/compare"
+							params={{ locale: locale === "en" ? "en" : undefined }}
+							state={{ compareIntent: { uni, faculty, program: slug } }}
+							className="mt-4 inline-flex min-h-11 items-center rounded-leaf border-2 border-btn-secondary-border bg-btn-secondary-bg px-5 font-bold text-btn-secondary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+						>
+							{copy.compare}
+						</Link>
+					</div>
+
+					<section className="mt-12 lg:mt-17">
+						<h2 className={sectionHeading}>{copy.study}</h2>
+						<dl
+							className={`${card} grid divide-y divide-sage px-4 py-1 lg:grid-cols-5 lg:divide-x lg:divide-y-0 lg:px-0 lg:py-5`}
+						>
+							{programFacts.map((key) => (
+								<div key={key} className="py-1.5 lg:px-6 lg:py-0">
+									<dt className="text-sm font-bold text-muted">
+										{copy.facts[key]}
+									</dt>
+									<dd className="lg:mt-3 lg:text-[19px]">
+										{details[key]?.toString() || copy.unavailable}
+									</dd>
+								</div>
+							))}
+						</dl>
+					</section>
+
+					<section className="mt-10 lg:mt-14">
+						<h2 className={sectionHeading}>{copy.prosAndCons}</h2>
+						<div className="grid gap-3 lg:grid-cols-2 lg:gap-6">
+							<ProgramLists details={details} copy={copy} />
+						</div>
+					</section>
+
+					{insight?.text && insight.source && insight.url && (
+						<section className={`${card} mt-6 p-5`}>
+							<h2 className="font-display text-[23px] font-semibold">
+								{copy.insight}
+							</h2>
+							<p className="mt-4">{insight.text}</p>
+							<a
+								href={insight.url}
+								className="mt-2 inline-flex min-h-11 items-center text-sm text-muted underline focus-visible:outline-2"
+							>
+								{copy.source} · {insight.source}
+							</a>
+						</section>
+					)}
+				</Container>
+			</main>
+			<Footer locale={locale} />
+		</BaseLayout>
+	);
+}

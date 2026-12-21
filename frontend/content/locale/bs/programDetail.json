@@ -1,0 +1,33 @@
+{
+	"compare": "Uporedi ovaj program",
+	"back": "Nazad na programe",
+	"fields": {
+		"general": "Studijski program",
+		"technical": "Tehničke nauke",
+		"social": "Društvene nauke",
+		"arts": "Umjetnost",
+		"humanities": "Humanističke nauke",
+		"education": "Obrazovanje",
+		"health": "Medicinske i zdravstvene nauke"
+	},
+	"bookmark": {
+		"add": "Sačuvaj program",
+		"saved": "Program sačuvan",
+		"remove": "Ukloni program iz sačuvanih"
+	},
+	"study": "Studiranje i upis",
+	"facts": {
+		"ects": "ECTS",
+		"tuition": "Godišnja školarina",
+		"duration": "Trajanje studija",
+		"language": "Jezik nastave",
+		"entranceExam": "Prijemni ispit"
+	},
+	"unavailable": "Podatak još nije dostupan",
+	"prosAndCons": "Prednosti i nedostaci",
+	"pros": "Prednosti",
+	"cons": "Nedostaci",
+	"pending": "Čekamo provjerene informacije o ovom programu.",
+	"insight": "Šta ti niko ne kaže",
+	"source": "Izvor"
+}

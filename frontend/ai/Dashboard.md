@@ -15,11 +15,15 @@ On [Login](../src/components/auth/AuthPage.tsx), select a sample account and cho
 | `adnanh` | University student | Open empty Posts and Bookmarks, then save a program from a university page. |
 | `ninamaric` | Alumni | Open a forum reply and edit the public profile. |
 
+Guests who select a bookmark see the item name on Login. Opening a demo account saves it once and returns focus to that control on the original localized page. The validated catalog key and source view travel in router history state through Login and Signup. Ordinary demo login still opens the dashboard. The dashboard uses the shared filled bookmark icon to remove an item. Focus moves to Undo after removal and back to the restored button after Undo.
+
 The [session provider](../src/lib/demoSession.tsx) restores [sample accounts](../src/lib/demoAccounts.ts) after hydration. It uses `sessionStorage` for per-tab account data (`kudadalje.accounts.v2`), active username (`kudadalje.demo-profile`) and separate guest quiz progress (`kudadalje.quiz.v1`). Log out preserves saved edits. Storage failure switches to memory with a warning. Use fictional details only.
 
 [Settings](../src/components/settings/SettingsPage.tsx) opens on Profile. Drafts survive section changes until you leave the page. Save changes within each section. A saved language preference does not switch the site language. Photos are center-cropped in the browser to a 256px square. The input accepts JPEG, PNG and WebP files up to 5 MB.
 
-Account export downloads JSON locally. Deactivation hides the account until you reopen it from Login. Deletion removes the sample and its activity for this tab. A fresh, independent tab starts with the original data. Security uses example devices and login history. Password and two-factor dialogs are informational previews. Notification and email changes send no messages.
+[Forum questions](ForumQuestions.md) belong to the author’s demo account. Posts includes the original title and any details, the university, date, reply count and link to the exact thread. Guests who start a question return to that forum with the title focused after demo login. A fresh independent tab has only example discussions.
+
+Account export downloads JSON locally, including submitted questions. Deactivation hides the account until you reopen it from Login. Deletion removes the sample and its activity for this tab. A fresh, independent tab starts with the original data. Security uses example devices and login history. Password and two-factor dialogs are informational previews. Notification and email changes send no messages.
 
 ## What to keep from the frontend
 
@@ -27,13 +31,13 @@ Account export downloads JSON locally. Deactivation hides the account until you 
 - **Typography and surfaces.** Use [global theme tokens](../src/styles/global.css) for Crimson Text headings and Roboto body text. Penpot uses Fraunces and DM Sans. Keep the existing page patterns, light and dark palettes, button colors, focus rings and reduced-motion behavior. Use `rounded-campus` (8/24px), `bg-surface` and a 1.5px sage outline for cards. Use `rounded-leaf` (6/18px) for controls.
 - **Section navigation.** Match the faculty selector on both account pages. Below 1024px use a labeled native select. From 1024px use the keyboard-accessible tab list with selected state, associated panels, arrow keys, Home and End. Both layouts share one selection. Preserve it across resizing and theme changes.
 - **Controls.** Reuse [FormField](../src/components/ui/FormField.tsx) for field styles, validation feedback and error motion. Give each field a visible label. [Button](../src/components/ui/Button.tsx) renders a link. Use native buttons for actions and [IconButton](../src/components/ui/IconButton.tsx) for labeled icon controls. Check the existing [Icon](../src/components/ui/Icon.tsx) names and [sprite](../public/assets/icons/sprite.svg) before adding symbols.
-- **Language and focus.** Use [getTranslations](../src/lib/locale.ts) with matching [English](../content/i18n/en.json) and [Bosnian](../content/i18n/bs.json) keys. English is the current default. Use localized route titles and [route heading focus](../src/lib/useRouteHeadingFocus.ts) on client navigation.
+- **Language and focus.** Use [getTranslations](../src/lib/locale.ts) with matching [English](../content/locale/en/) and [Bosnian](../content/locale/bs/) keys. English routes begin with `/en`. Bosnian is the default. Use localized route titles and [route heading focus](../src/lib/useRouteHeadingFocus.ts) on client navigation.
 
 ## Signed-in navigation and profiles
 
 Preserve the homepage order **Hero → Popular Programs → UniversityStrip → How It Works → Beta Feedback**. The full-width [university strip](../src/components/home/UniversityStrip.tsx) pairs circular logo placeholders with the four linked university acronyms. It moves left at 40px per second with faded edges. Hover pauses the row and bounces just the hovered pair. On release, the strip recovers the missed distance while continuing its normal travel. The burst lasts one eighth of the accumulated pause, with a 250ms minimum. A five-second hover adds 200px over 625ms. Hovering again preserves any remaining distance. Keyboard focus pauses movement and reveals the focused link. Time spent offscreen, in a hidden tab or paused for keyboard focus adds no distance. Only one set of links appears in the tab order. Reduced motion uses a static, horizontally scrollable row. The signed-in home boards illustrate the header change only.
 
-For guests, keep the current login and signup links. When signed in, replace those desktop links with the avatar and add it next to the mobile menu. Keep search, theme and menu controls at their current breakpoints. Hide guest account actions in [MenuButton](../src/components/header/MenuButton.tsx) when signed in. The avatar opens **My profile**, **Settings** and **Log out**. Support keyboard use, Escape, outside dismissal and focus return.
+For guests, keep the current login and signup links. When signed in, replace those desktop links with the avatar and add it next to the mobile menu. Hide header search on both homepages. Keep search on other pages, theme and menu controls at their existing breakpoints. Hide guest account actions in [MenuButton](../src/components/header/MenuButton.tsx) when signed in. The avatar opens **My profile**, **Settings** and **Log out**. Support keyboard use, Escape, outside dismissal and focus return.
 
 | Viewer | Content |
 | --- | --- |
@@ -65,8 +69,8 @@ In Settings, the pen badge on the avatar opens the photo picker. The role badge 
 
 ## Linked flows and service integration
 
-- [University pages](../src/components/universities/UniversityDetail.tsx) and the dashboard use [shared discussion and bookmark data](../src/lib/activity.ts). Faculty links use `?faculty=`, program links add `#program-<id>`, and discussion links target a thread ID. Forum authors with sample accounts link to public profiles.
-- The [quiz](../src/lib/quiz/useQuizState.ts) keeps each role’s work separate. High school students retain their latest completion during a retake. Share offers the browser share sheet, clipboard or manual copy. No public results URL is created.
+- [University pages](../src/components/universities/UniversityDetail.tsx) and the dashboard use [shared discussion and bookmark data](../src/lib/activity.ts). Faculty links use `?faculty=` and discussion links target a thread ID. Program bookmarks retain `universitySlug/facultyId/programId` as the saved key. Resolve the program slug and active language for the [program detail link](Universities.md#program-details). Forum authors with sample accounts link to public profiles.
+- The [quiz](../src/lib/quiz/useQuizState.ts) keeps each role’s work separate. High school students retain their latest completion during a retake. [Share](QuizResultsExport.md) offers direct sharing, clipboard or manual copy, a named student PDF and an anonymous PNG. No public results URL is created.
 - The [public route](../src/routes/%7B-$locale%7D/profile/$username.tsx) returns 404 for unknown usernames. It waits for browser state before displaying details for known usernames. Locally deleted and deactivated profiles show the missing-page view after hydration. All sample data is client-accessible. Before real accounts launch, enforce identity, ownership, roles and visibility on the server, including during SSR.
 - Future services must handle authentication, credential changes, session revocation, storage, uploads, delivery, account actions and forum writes. Keep stable catalog and author identifiers when replacing fixtures.
 

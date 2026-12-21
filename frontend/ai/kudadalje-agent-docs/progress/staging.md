@@ -13,3 +13,7 @@
 2026-12-11 16:24 CET | Codex | Verified both background changes in production Chrome | The hero transitioned to and from all four academic pages and through browser history. At 1440 and 360px, quiz content measured 1160 and 320px and screenshot pixels matched the half-strength center gradient in light and dark. Results, exit, and reduced motion passed.
 2026-12-11 16:26 CET | Codex | Adjusted the active quiz gradient | The gradient now removes five sixths of the 6 percent pattern at the center, leaving 1 percent.
 2026-12-11 16:26 CET | Codex | Verified the quiz opacity adjustment | Biome CI, TypeScript, production build, and git diff --check passed. Compiled CSS retains the five-sixths overlay.
+2026-12-18 14:34 CET | Codex | Reviewed Markdown API prefixes and the staging tracker | Found one versioned reference in the frontend blueprint.
+2026-12-18 14:34 CET | Codex | Updated API references in blueprint.md | Documented routes under `/api` without a version segment.
+2026-12-18 14:34 CET | Codex | Verified all seven route edits and rescanned 54 project Markdown files | No old API prefixes remain. Documentation only. No tests or builds run.
+2026-12-18 15:23 CET | Codex | Recreated the complete auth/dashboard implementation plan directly under `ai/` at `ai/auth-dashboard-implementation-plan.md` | Preserved the plan text and checkbox/checkpoint requirements; no application code changed

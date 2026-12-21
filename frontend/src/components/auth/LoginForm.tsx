@@ -1,4 +1,5 @@
 import { type SubmitEvent, useRef, useState } from "react";
+import type { LoginRequest } from "../../lib/api.ts";
 import type { Translations } from "../../lib/locale.ts";
 import {
 	authField,
@@ -21,13 +22,17 @@ const textFields: LoginField[] = ["email", "password"];
 
 type LoginFormProps = {
 	t: Copy;
-	onSubmit: () => void;
+	onSubmit: (input: LoginRequest) => Promise<void>;
+	pending?: boolean;
+	error?: string;
 	className?: string;
 };
 
 export default function LoginForm({
 	t,
 	onSubmit,
+	pending = false,
+	error,
 	className = "",
 }: LoginFormProps) {
 	const copy = t.login;
@@ -52,7 +57,8 @@ export default function LoginForm({
 		) as HTMLInputElement | null;
 		if (!emailInput?.value.trim() || !emailInput.validity.valid)
 			issues.email = t.emailError;
-		if (!passwordInput?.value) issues.password = t.passwordError;
+		if (!passwordInput?.value || passwordInput.value.length < 8)
+			issues.password = t.passwordError;
 		return issues;
 	}
 
@@ -83,7 +89,11 @@ export default function LoginForm({
 				?.focus();
 			return;
 		}
-		onSubmit();
+		void onSubmit({
+			identifier: email.trim(),
+			password,
+			rememberMe: remember,
+		});
 	}
 
 	return (
@@ -119,6 +129,7 @@ export default function LoginForm({
 						name="email"
 						type="email"
 						value={email}
+						disabled={pending}
 						onChange={(event) => setEmail(event.target.value)}
 						placeholder={t.emailPlaceholder}
 						autoComplete="email"
@@ -135,6 +146,7 @@ export default function LoginForm({
 					className={authField}
 					value={password}
 					onChange={setPassword}
+					disabled={pending}
 					eye
 					show={showPassword}
 					onToggleShow={() => setShowPassword(!showPassword)}
@@ -152,6 +164,7 @@ export default function LoginForm({
 							<input
 								type="checkbox"
 								name="remember"
+								disabled={pending}
 								checked={remember}
 								onChange={(event) => setRemember(event.target.checked)}
 								className={checkbox}
@@ -183,11 +196,20 @@ export default function LoginForm({
 					<button
 						className={submitButton}
 						type="submit"
+						disabled={pending}
 						aria-describedby="auth-preview"
 					>
-						{copy.action}
+						{pending ? copy.pending : copy.action}
 					</button>
 				</div>
+				{error && (
+					<p
+						role="alert"
+						className="rounded-leaf bg-danger/10 px-3 py-2 text-sm font-semibold text-danger"
+					>
+						{error}
+					</p>
+				)}
 				<p role="status" className="text-sm font-semibold">
 					{attempted && Object.keys(errors).length === 0 ? t.valid : null}
 				</p>

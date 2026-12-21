@@ -1,8 +1,17 @@
 {
+	"bookmark": {
+		"add": "Sačuvaj",
+		"remove": "Ukloni iz sačuvanih",
+		"signIn": "Prijavi se da sačuvaš „{name}“",
+		"added": "Sačuvano je „{name}“.",
+		"removed": "„{name}“ je uklonjeno iz sačuvanih."
+	},
+	"clearSearch": "Obriši pretragu",
 	"mobileNavigation": {
 		"destinations": {
 			"about": "O nama",
 			"universities": "Univerziteti",
+			"compare": "Uporedi",
 			"programs": "Programi",
 			"contact": "Kontakt",
 			"quiz": "Kviz",
@@ -35,9 +44,9 @@
 		"save": "Sačuvaj izbor"
 	},
 	"header": {
+		"backToTop": "KudaDalje.info — Povratak na vrh",
 		"primaryNavLabel": "Glavna navigacija",
 		"universities": "Univerziteti",
-		"programs": "Programi",
 		"compare": "Uporedi",
 		"quiz": "Kviz za smjer",
 		"login": "Prijava",
@@ -55,10 +64,6 @@
 			{
 				"label": "Univerziteti",
 				"href": "/universities"
-			},
-			{
-				"label": "Programi",
-				"href": "/programs"
 			},
 			{
 				"label": "Uporedi",
@@ -103,5 +108,11 @@
 				"href": "/terms"
 			}
 		]
+	},
+	"legal": {
+		"updated": "Posljednje ažuriranje",
+		"contents": "Na ovoj stranici",
+		"backToTop": "Povratak na vrh",
+		"contact": "Kontaktirajte nas"
 	}
 }

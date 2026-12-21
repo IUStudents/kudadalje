@@ -1,8 +1,10 @@
 import {
 	createContext,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
+	useRef,
 	useState,
 } from "react";
 import {
@@ -13,6 +15,7 @@ import {
 	restoreDemo,
 	viewerKey,
 } from "./demoAccounts";
+import { type CreateQuestionInput, createQuestion } from "./forum/questions";
 import { initialState, type QuizState, STORAGE_KEY } from "./quiz/state";
 
 function useDemoStore() {
@@ -45,9 +48,24 @@ function useDemoStore() {
 				},
 		);
 	}
-	function login(username: string) {
+	// A one-shot focus request for the destination, never persisted in account data.
+	const savedOnLogin = useRef<string | undefined>(undefined);
+	const takeBookmarkFocus = useCallback((key: string) => {
+		if (savedOnLogin.current !== key) return false;
+		savedOnLogin.current = undefined;
+		return true;
+	}, []);
+	const askOnLogin = useRef<string | undefined>(undefined);
+	const takeQuestionIntent = useCallback((slug: string) => {
+		if (askOnLogin.current !== slug) return false;
+		askOnLogin.current = undefined;
+		return true;
+	}, []);
+	function login(username: string, bookmarkKey?: string, forumSlug?: string) {
+		askOnLogin.current = forumSlug;
+		savedOnLogin.current = bookmarkKey;
 		const time = Date.now();
-		setState((prev) => prev && enterDemo(prev, username, time));
+		setState((prev) => prev && enterDemo(prev, username, time, bookmarkKey));
 	}
 	function logout(
 		mode: "current" | "all" | "deactivate" | "delete" = "current",
@@ -73,6 +91,15 @@ function useDemoStore() {
 					}),
 				},
 		);
+	}
+	async function submitQuestion(input: CreateQuestionInput) {
+		const question = createQuestion(account, input);
+		update((owner) =>
+			owner.profile.username === account?.profile.username
+				? { ...owner, questions: [question, ...owner.questions] }
+				: owner,
+		);
+		return question;
 	}
 	function toggleBookmark(key: string) {
 		update((a) => ({
@@ -104,6 +131,9 @@ function useDemoStore() {
 		account,
 		viewer: state ? (account?.profile ?? null) : undefined,
 		login,
+		takeBookmarkFocus,
+		takeQuestionIntent,
+		submitQuestion,
 		logout,
 		update,
 		toggleBookmark,

@@ -1,6 +1,21 @@
 {
 	"backToUniversities": "Svi univerziteti",
 	"campusPhoto": "Fotografija kampusa",
+	"campusMap": {
+		"title": "Mapa kampusa",
+		"unavailable": "Mapa trenutno nije dostupna.",
+		"site": "Kampus",
+		"choose": "Odaberite kampus",
+		"notice": "Učitavanjem mape povezujete se s Googleom.",
+		"load": "Učitaj Google Maps",
+		"loading": "Mapa se učitava…",
+		"ready": "Mapa je učitana.",
+		"error": "Mapa se nije učitala.",
+		"retry": "Pokušaj ponovo",
+		"entrance": "Ulaz u kampus · {campus}",
+		"directions": "Upute do kampusa na Google mapama",
+		"newTab": "Otvara se u novoj kartici"
+	},
 	"institutionType": {
 		"public": "Javni univerzitet",
 		"private": "Privatni univerzitet"
@@ -19,7 +34,29 @@
 			"body": "Budi prvi/la koji će postaviti pitanje o ovom univerzitetu."
 		},
 		"replies": "{count} odgovora",
-		"noReplies": "Još nema odgovora"
+		"noReplies": "Još nema odgovora",
+		"question": {
+			"ask": "Postavi pitanje",
+			"author": "Objavljuješ kao {name} · {role}",
+			"title": "Naslov pitanja",
+			"titleHint": "Šta želiš pitati?",
+			"content": "Detalji (opcionalno)",
+			"contentHint": "Dodaj pojedinosti koje drugima mogu pomoći da odgovore.",
+			"counter": "{count} / {limit}",
+			"required": "Unesi naslov pitanja.",
+			"titleLimit": "Naslov može imati najviše {limit} znakova.",
+			"contentLimit": "Detalji mogu imati najviše {limit} znakova.",
+			"post": "Objavi pitanje",
+			"cancel": "Odustani",
+			"pending": "Objavljivanje…",
+			"success": "Pitanje je objavljeno.",
+			"error": "Pitanje nije moguće objaviti. Pokušaj ponovo.",
+			"demo": "Pitanje se čuva samo u ovoj kartici i mogu ga pročitati svi koji je koriste. Ne dijeli lične podatke.",
+			"discardTitle": "Odbaciti pitanje?",
+			"discardBody": "Ako odustaneš, uneseni tekst će se izgubiti.",
+			"keep": "Nastavi pisati",
+			"discard": "Odbaci pitanje"
+		}
 	},
 	"notFound": {
 		"heading": "Univerzitet nije pronađen",

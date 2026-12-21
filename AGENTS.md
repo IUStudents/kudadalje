@@ -12,6 +12,12 @@ Apply the universal rules below and the guide for each area you work on. Paths i
 
 Entry format: `YYYY-MM-DD HH:mm CET/CEST | Actor | Action | Result`
 
+## Localization
+
+- Bosnian (`bs`) is the default. Frontend URLs are unprefixed for Bosnian and start with `/en` for English (`en`). The prefix applies only to frontend routes.
+- Supply both languages for new interface text and authored catalog content. Keep IDs, slugs, database keys, enum values and bookmark keys stable across languages. Preserve user submissions in the original language.
+- Follow the [frontend guide](frontend/AGENTS.md#localization) for UI dictionaries and local data, or the [backend guide](backend/ai/AGENTS.md#localization) for persisted translations and account preferences.
+
 ## How to pick the right files
 
 Start from where the session is opened, then narrow to what you touch:

@@ -3,8 +3,6 @@ import {
 	type ComponentPropsWithoutRef,
 	type ReactNode,
 	useEffect,
-	useId,
-	useRef,
 	useState,
 } from "react";
 import { useDemoSession } from "../../lib/demoSession";
@@ -13,6 +11,10 @@ import {
 	type Locale,
 	type Translations,
 } from "../../lib/locale.ts";
+import {
+	ConfirmationDialog,
+	type DialogOptions,
+} from "../ui/ConfirmationDialog";
 import { card, focus, submitButton } from "../ui/FormField";
 
 const localeRoute = getRouteApi("/{-$locale}");
@@ -67,8 +69,7 @@ function useSaveTranslations() {
 }
 
 export const grid = "grid gap-5 lg:grid-cols-2 lg:gap-6";
-export const outline = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-leaf border-[1.5px] border-muted px-4 py-2 text-sm font-bold text-muted hover:bg-alt ${focus}`;
-export const danger = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-leaf bg-danger px-5 py-2 font-bold text-surface hover:brightness-95 ${focus}`;
+export { type DialogOptions, danger, outline } from "../ui/ConfirmationDialog";
 export const input = `mt-1 block h-12 w-full min-w-0 rounded-leaf border-[1.5px] border-sage bg-bg px-3 font-normal text-text ${focus}`;
 export const caption = "text-sm font-medium text-muted";
 
@@ -141,13 +142,6 @@ export function Save({
 		</div>
 	);
 }
-export type DialogOptions = {
-	title: string;
-	body: string;
-	confirm?: string;
-	destructive?: boolean;
-	onConfirm?: () => void;
-};
 export function Dialog({
 	options,
 	onClose,
@@ -155,67 +149,14 @@ export function Dialog({
 	options: DialogOptions;
 	onClose: () => void;
 }) {
-	const translations = useSettingsTranslations();
-	const translationsReady = translations !== null;
-	const ref = useRef<HTMLDialogElement>(null);
-	const id = useId();
-	useEffect(() => {
-		if (!translationsReady) return;
-		const dialog = ref.current;
-		if (!dialog) return;
-		const trigger = document.activeElement;
-		const before = document.documentElement.style.overflow;
-		document.documentElement.style.overflow = "hidden";
-		dialog.showModal();
-		dialog.querySelector("button")?.focus();
-		return () => {
-			dialog.close();
-			document.documentElement.style.overflow = before;
-			if (trigger instanceof HTMLElement && trigger.isConnected)
-				trigger.focus();
-		};
-	}, [translationsReady]);
-	if (!translations) return null;
-	const t = translations;
+	const t = useSettingsTranslations();
 	return (
-		<dialog
-			ref={ref}
-			aria-labelledby={id}
-			aria-describedby={`${id}-body`}
-			onCancel={(e) => {
-				e.preventDefault();
-				onClose();
-			}}
-			className={
-				card +
-				" fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-md overflow-y-auto text-text shadow-xl backdrop:bg-menu-backdrop backdrop:backdrop-blur-sm"
-			}
-		>
-			<h2 id={id} className="font-display text-3xl font-semibold">
-				{options.title}
-			</h2>
-			<p id={`${id}-body`} className="my-5 text-muted">
-				{options.body}
-			</p>
-			<div className="flex flex-wrap justify-end gap-3">
-				<button type="button" className={outline} onClick={onClose}>
-					{options.confirm ? t.cancel : t.close}
-				</button>
-				{options.confirm && (
-					<button
-						type="button"
-						className={
-							options.destructive ? danger : `${submitButton} sm:w-auto`
-						}
-						onClick={() => {
-							onClose();
-							options.onConfirm?.();
-						}}
-					>
-						{options.confirm}
-					</button>
-				)}
-			</div>
-		</dialog>
+		t && (
+			<ConfirmationDialog
+				options={options}
+				onClose={onClose}
+				dismiss={options.confirm ? t.cancel : t.close}
+			/>
+		)
 	);
 }

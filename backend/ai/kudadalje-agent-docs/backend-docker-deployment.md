@@ -198,7 +198,7 @@ are stale; the files inspected in this checkout determine startup.
 - Docker backend, migration, and frontend image builds: PASS.
 - Full local Compose profile: Postgres/Redis healthy; migrations and opt-in seed
   exit 0; frontend/backend healthy; Caddy serves frontend (`200`) and unauthenticated
-  API `/api/v1/auth/me` (`401`). `docker compose --wait` is not used with the full
+  API `/api/auth/me` (`401`). `docker compose --wait` is not used with the full
   local profile because the completed one-shot seed is correctly exited; the same
   startup without `--wait` succeeds.
 - Seed rerun keeps fixture counts stable (3 demo users, 2 sample questions, 3
@@ -211,7 +211,7 @@ are stale; the files inspected in this checkout determine startup.
 - Isolated clean-volume `prisma migrate deploy`: PASS after fixing the confirmed
   duplicate-primary-key defect in `user_degrees`; migration rerun with no pending
   migrations: PASS.
-- Live `/health` and unauthenticated `/api/v1/auth/me`: PASS (`200` and `401`).
+- Live `/health` and unauthenticated `/api/auth/me`: PASS (`200` and `401`).
 - PostgreSQL and Redis markers survived container recreation without volume deletion:
   PASS. Redis outage produced non-sensitive readiness `503`; recovery: PASS.
 - Backend SIGTERM stopped cleanly with exit code `0`: PASS. Disposable containers,

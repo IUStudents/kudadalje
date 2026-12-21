@@ -1,61 +1,47 @@
-import type { Locale, Translations } from "../lib/locale.ts";
-import { localizeHref } from "./navigation";
+import type { Locale } from "../lib/locale";
+import { resolveProgram } from "./programs";
 
-// TODO (Q11): PLACEHOLDER DATA ONLY.
-// The real Popular Programs list will be held in the database and served
-// by the Catalog API once the database is implemented (Dev 2).
-// When that lands, replace `getPopularPrograms` with an API/DB fetch that
-// returns the same `ProgramSummary[]` shape — do NOT change the components.
-// Until then, names/descriptions come from content/i18n/{en,bs}.json only.
+// Keep old category links working independently of the featured offerings.
+const legacyCategories = new Set([
+	"engineering",
+	"economics",
+	"medicine",
+	"law",
+	"psychology",
+]);
 
-type HomeTranslations = Translations<"home">["home"];
-type PopularTranslations = HomeTranslations["popular"];
-
-export type ProgramSlug = keyof PopularTranslations["programs"];
-export type ProgramIconId = ProgramSlug;
-
-export type ProgramSummary = {
-	id: ProgramSlug;
-	slug: ProgramSlug;
-	href: string;
-	iconId: ProgramIconId;
-	nameKey: ProgramSlug;
-};
-
-type PopularProgramEntry = { slug: ProgramSlug; iconId: ProgramIconId };
-
-const POPULAR_PROGRAM_ORDER: PopularProgramEntry[] = [
-	{ slug: "engineering", iconId: "engineering" },
-	{ slug: "economics", iconId: "economics" },
-	{ slug: "medicine", iconId: "medicine" },
-	{ slug: "law", iconId: "law" },
-	{ slug: "psychology", iconId: "psychology" },
-];
-
-export function getPopularPrograms(
-	locale: Locale,
-	translations: PopularTranslations,
-): Array<ProgramSummary & { name: string; description: string }> {
-	return POPULAR_PROGRAM_ORDER.map(({ slug, iconId }) => ({
-		id: slug,
-		slug,
-		href: localizeHref(`/programs/${slug}`, locale),
-		iconId,
-		nameKey: slug,
-		name: translations.programs[slug].name,
-		description: translations.programs[slug].description,
-	}));
+export function isPopularProgramCategory(slug: string) {
+	return legacyCategories.has(slug);
 }
 
-export function getPopularSection(
-	locale: Locale,
-	translations: PopularTranslations,
-) {
-	return {
-		title: translations.title,
-		seeAll: translations.seeAll,
-		seeAllHref: localizeHref(translations.seeAllHref, locale),
-		allPrograms: translations.allPrograms,
-		programs: getPopularPrograms(locale, translations),
-	};
+// Editorial selection until the catalog provides popularity data.
+const selections = [
+	{
+		uni: "ius",
+		faculty: "fens",
+		program: "softverski-inzinjering",
+		icon: "engineering",
+	},
+	{
+		uni: "ibu",
+		faculty: "ekonomija",
+		program: "ekonomija-i-finansije",
+		icon: "economics",
+	},
+	{ uni: "ssst", faculty: "medicina", program: "medicina", icon: "medicine" },
+	{ uni: "unsa", faculty: "pravo", program: "pravo", icon: "law" },
+	{ uni: "ius", faculty: "fass", program: "psihologija", icon: "psychology" },
+	{ uni: "ssst", faculty: "medicina", program: "farmacija", icon: "pharmacy" },
+] as const;
+
+export function getPopularPrograms(locale: Locale) {
+	return selections.flatMap((selection) => {
+		const offering = resolveProgram(selection, locale);
+		if (!offering) return [];
+		return [
+			{ ...selection, name: offering.name, university: offering.abbreviation },
+		];
+	});
 }
+
+export type ProgramSummary = ReturnType<typeof getPopularPrograms>[number];

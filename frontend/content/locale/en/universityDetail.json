@@ -1,6 +1,21 @@
 {
 	"backToUniversities": "All universities",
 	"campusPhoto": "Campus photo",
+	"campusMap": {
+		"title": "Campus map",
+		"unavailable": "The map is currently unavailable.",
+		"site": "Campus",
+		"choose": "Choose a campus",
+		"notice": "Loading the map connects you to Google.",
+		"load": "Load Google Maps",
+		"loading": "Loading map…",
+		"ready": "Map loaded.",
+		"error": "The map could not load.",
+		"retry": "Try again",
+		"entrance": "Campus entrance · {campus}",
+		"directions": "Directions in Google Maps",
+		"newTab": "Opens in a new tab"
+	},
 	"institutionType": {
 		"public": "Public university",
 		"private": "Private university"
@@ -19,7 +34,29 @@
 			"body": "Be the first to ask about this university."
 		},
 		"replies": "{count} replies",
-		"noReplies": "No replies yet"
+		"noReplies": "No replies yet",
+		"question": {
+			"ask": "Ask a question",
+			"author": "Posting as {name} · {role}",
+			"title": "Question title",
+			"titleHint": "What would you like to ask?",
+			"content": "Details (optional)",
+			"contentHint": "Add context that could help others answer your question.",
+			"counter": "{count} / {limit}",
+			"required": "Enter a question title.",
+			"titleLimit": "The title can contain up to {limit} characters.",
+			"contentLimit": "Details can contain up to {limit} characters.",
+			"post": "Post question",
+			"cancel": "Cancel",
+			"pending": "Posting…",
+			"success": "Your question has been posted.",
+			"error": "Couldn’t post your question. Please try again.",
+			"demo": "This demo saves your question only in this tab. Anyone using it can read your question. Leave out personal details.",
+			"discardTitle": "Discard question?",
+			"discardBody": "You’ll lose the text you’ve entered.",
+			"keep": "Keep writing",
+			"discard": "Discard question"
+		}
 	},
 	"notFound": {
 		"heading": "Page not found",

@@ -1,6 +1,6 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { localizeHref } from "../../data/navigation";
+import { useEffect, useRef, useState } from "react";
+import { localizeHref, programLink } from "../../data/navigation";
 import { resolveBookmark } from "../../lib/activity";
 import { useDemoSession } from "../../lib/demoSession";
 import {
@@ -8,7 +8,7 @@ import {
 	type Locale,
 	type Translations,
 } from "../../lib/locale.ts";
-import { Icon } from "../ui/Icon";
+import BookmarkButton from "../ui/BookmarkButton";
 import EmptyState from "./EmptyState";
 
 const localeRoute = getRouteApi("/{-$locale}");
@@ -37,12 +37,24 @@ export default function ProfileBookmarks() {
 
 	const { account, toggleBookmark } = useDemoSession();
 	const [removed, setRemoved] = useState<string>();
+	const undo = useRef<HTMLButtonElement>(null);
+	const restored = useRef<string | undefined>(undefined);
+	useEffect(() => {
+		if (removed) undo.current?.focus();
+		else if (restored.current) {
+			document
+				.getElementById(`saved-${restored.current}`)
+				?.querySelector("button")
+				?.focus();
+			restored.current = undefined;
+		}
+	}, [removed]);
 
 	if (loaded?.locale !== locale) return null;
 	const { profile: t, universityDetail } = loaded.t;
 	const items =
 		account?.bookmarks
-			.map(resolveBookmark)
+			.map((key) => resolveBookmark(key, locale))
 			.filter((item) => item !== undefined) ?? [];
 	return (
 		<>
@@ -55,44 +67,37 @@ export default function ProfileBookmarks() {
 							name,
 							uni,
 							faculty,
-							program,
+							programSlug,
 							university,
 							type,
 							location,
 						}) => (
 							<article
+								id={`saved-${key}`}
 								key={key}
 								className="flex min-w-0 flex-col gap-3 rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text lg:p-6"
 							>
 								<div className="flex items-center justify-between gap-2 text-sm font-bold text-muted">
 									{t[kind]}
-									<button
-										type="button"
-										aria-label={`${t.remove} · ${name}`}
-										title={t.remove}
-										onClick={() => {
-											toggleBookmark(key);
-											setRemoved(key);
-										}}
-										className="grid size-11 cursor-pointer place-items-center rounded-leaf border border-sage bg-bg hover:bg-alt focus-visible:outline-2"
-									>
-										<Icon name="bookmark" className="size-5" />
-									</button>
+									<BookmarkButton
+										variant="compact"
+										name={name}
+										id={key}
+										onRemoved={setRemoved}
+									/>
 								</div>
 								<Link
-									to="/{-$locale}/universities/$uni"
-									params={{
-										locale: locale === "en" ? "en" : undefined,
-										uni,
-									}}
-									search={{ faculty }}
-									hash={
-										program
-											? `program-${program}`
-											: faculty
-												? "faculty"
-												: undefined
-									}
+									{...(faculty && programSlug
+										? programLink(locale, uni, faculty, programSlug)
+										: {
+												to: "/{-$locale}/universities/$uni" as const,
+												params: {
+													locale: locale === "en" ? "en" : undefined,
+													uni,
+												},
+												search: { faculty },
+												hash: faculty ? "faculty" : undefined,
+											})}
 									className="flex min-h-11 flex-col justify-center hover:underline focus-visible:outline-2"
 								>
 									<h2 className="font-display text-[25px] font-semibold leading-tight">
@@ -123,8 +128,10 @@ export default function ProfileBookmarks() {
 					<div className="mt-3 flex items-center gap-3 text-sm text-muted">
 						{t.removed}
 						<button
+							ref={undo}
 							type="button"
 							onClick={() => {
+								restored.current = removed;
 								toggleBookmark(removed);
 								setRemoved(undefined);
 							}}

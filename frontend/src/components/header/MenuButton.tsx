@@ -9,7 +9,7 @@ import Logo from "./Logo";
 const destinations = [
 	"about",
 	"universities",
-	"programs",
+	"compare",
 	"contact",
 	"quiz",
 ] as const;
@@ -76,7 +76,9 @@ export default function MenuButton({
 			return;
 		dialog.current?.close();
 		if (event.currentTarget.pathname === window.location.pathname)
-			document.querySelector<HTMLElement>("main h1")?.focus();
+			document
+				.querySelector<HTMLElement>("main h1")
+				?.focus({ preventScroll: true });
 	};
 	return (
 		<>

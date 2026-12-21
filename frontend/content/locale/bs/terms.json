@@ -1,0 +1,127 @@
+{
+	"title": "Uslovi korištenja",
+	"description": "Pročitajte kako koristiti KudaDalje, provjeriti informacije o studiju i odgovorno učestvovati u zajednici.",
+	"introduction": "Ovi uslovi objašnjavaju kako koristiti demo verziju i šta možete očekivati od podataka o studiju i preporuka iz kviza.",
+	"sections": [
+		{
+			"id": "introduction",
+			"heading": "Uvod",
+			"paragraphs": [
+				"KudaDalje je namijenjen učenicima koji biraju studij, njihovim porodicama i svima koji im pomažu pri izboru. Ovi uslovi obuhvataju pregled kataloga, poređenje programa, kviz i korištenje oglednih profila u trenutnoj demo verziji."
+			]
+		},
+		{
+			"id": "purpose",
+			"heading": "Svrha platforme",
+			"paragraphs": [
+				"Istražite univerzitete u Sarajevu, upoznajte njihove fakultete i uporedite dva programa koja vas zanimaju. Kviz vam može predložiti još neke mogućnosti. Iskoristite ih za sastavljanje vlastite liste i pitanja za fakultete."
+			]
+		},
+		{
+			"id": "platform-use",
+			"heading": "Korištenje platforme",
+			"paragraphs": [
+				"Kao gost možete pregledati univerzitete i programe, porediti ih i riješiti kviz bez otvaranja računa.",
+				"Na oglednom profilu možete uređivati podatke i sačuvati omiljene univerzitete, fakultete i programe. Profil srednjoškolca prikazuje i posljednji rezultat kviza."
+			]
+		},
+		{
+			"id": "accounts",
+			"heading": "Korisnički računi",
+			"paragraphs": [
+				"Prijava otvara ogledni račun u trenutnoj kartici. Odaberite ulogu koja najbolje odgovara načinu na koji želite isprobati platformu. Izbjegavajte korištenje tuđeg imena ili predstavljanje u ime ustanove.",
+				"Registracija provjerava unos lokalno. Lozinka i prijava u dva koraka služe za prikaz funkcija. Koristite izmišljene podatke i probnu lozinku. Neko ko koristi istu karticu može otvoriti isti profil i nakon što se odjavite, bez obzira na postavke vidljivosti."
+			]
+		},
+		{
+			"id": "conduct",
+			"heading": "Prihvatljivo ponašanje",
+			"paragraphs": [
+				"Poštujte druge i pomozite da informacije budu korisne svima koji biraju studij."
+			],
+			"items": [
+				"Čuvajte svoju i tuđu privatnost. Ne objavljujte privatne poruke ni lične podatke drugih osoba.",
+				"Izbjegavajte uvrede, uznemiravanje, prijetnje i diskriminaciju.",
+				"Ne predstavljajte se lažno, ne šaljite neželjene reklame i ne širite obmanjujuće tvrdnje.",
+				"Ne ometajte rad stranice ni pristup drugih posjetilaca."
+			]
+		},
+		{
+			"id": "community",
+			"heading": "Forumi i zajednica",
+			"paragraphs": [
+				"Primjeri rasprava pokazuju kako studenti mogu razmijeniti iskustva o nastavi, ispitima i studentskom životu. Iskustvo jedne osobe može se razlikovati od vašeg. Zvanične informacije potražite kod univerziteta.",
+				"Uz ogledni račun možete postaviti pitanje koje se vidi samo u ovoj kartici preglednika. Pitanja se ne objavljuju na internetu. Odgovori su ogledni, a komentarisanje i glasanje još nisu dostupni."
+			]
+		},
+		{
+			"id": "content",
+			"heading": "Korisnički sadržaj",
+			"paragraphs": [
+				"Na profil dodajte samo fotografije, tekst i druge materijale koje smijete podijeliti. Izostavite povjerljive dokumente i podatke iz privatnih razgovora.",
+				"Neka sadržaj bude tačan i povezan s temom. Jasno označite lično mišljenje i navedite izvor za podatke koje drugi mogu provjeriti."
+			]
+		},
+		{
+			"id": "moderation",
+			"heading": "Moderacija",
+			"paragraphs": [
+				"Svrha moderacije je da rasprave ostanu sigurne i korisne za učenike. Primjeri neprikladnog sadržaja su prijetnje, objavljivanje nečije adrese i lažne obavijesti o upisu. Demo nema aktivan sistem za prijavu sadržaja."
+			]
+		},
+		{
+			"id": "education",
+			"heading": "Informacije o studijskim programima",
+			"paragraphs": [
+				"Podaci u katalogu mogu biti nepotpuni ili se promijeniti. Prije prijave provjerite školarinu, uslove upisa, rokove i akreditaciju direktno kod univerziteta.",
+				"Ako podatak o školarini nedostaje, to ne znači da je studij besplatan. Pri poređenju oznaka razlike samo pokazuje gdje se poznate vrijednosti razlikuju. Sami odlučujete koliko vam je ta razlika važna."
+			]
+		},
+		{
+			"id": "quiz",
+			"heading": "Kviz i preporuke",
+			"paragraphs": [
+				"Kviz koristi vaše odgovore, želje i podatke o primjerima programa. Postotak podudaranja pokazuje koliko se program uklapa u vaše odgovore. Iz njega se ne može zaključiti kolike su vam šanse za upis.",
+				"Rezultati ne garantuju upis, uspjeh na studiju ni zaposlenje. Razmotrite svoje ciljeve, troškove i druge okolnosti. O mogućnostima razgovarajte s nastavnikom, savjetnikom ili studentima."
+			]
+		},
+		{
+			"id": "intellectual-property",
+			"heading": "Intelektualno vlasništvo",
+			"paragraphs": [
+				"Dizajn i tekstovi platforme, nazivi i logotipi univerziteta, nastavni materijali, izvori kviza i korisnički doprinosi mogu imati različite nosioce prava. Prije ponovne upotrebe provjerite izvor, uslove korištenja i potrebne dozvole. Navedite autora kada je to potrebno."
+			]
+		},
+		{
+			"id": "external-services",
+			"heading": "Vanjske poveznice i usluge",
+			"paragraphs": [
+				"Poveznice na stranice univerziteta i poveznice na profilima mogu vas odvesti na druge usluge. Za prikaz slova preglednik učitava fontove putem usluge Google Fonts. Obrazac za kontakt otvara aplikaciju za e-poštu, a dijeljenje rezultata može otvoriti drugu aplikaciju. Provjerite njene uslove i sadržaj poruke prije slanja.",
+				"Kada je ta opcija dostupna, ovdje možete učitati mapu kampusa ili zasebno otvoriti upute na Google mapama. Pri korištenju ovih usluga primjenjuju se Googleovi uslovi korištenja i dodatni uslovi za Google Maps. Prije polaska provjerite s univerzitetom kako doći do kampusa."
+			],
+			"googleTerms": "Googleovi uslovi korištenja",
+			"mapsTerms": "Dodatni uslovi za Google Maps"
+		},
+		{
+			"id": "availability",
+			"heading": "Dostupnost platforme",
+			"paragraphs": [
+				"Funkcije i podaci mogu se mijenjati, a pristup može biti privremeno prekinut. Demo se oslanja na pohranu u pregledniku. Ako zatvorite karticu, obrišete podatke stranice ili blokirate pohranu, možete izgubiti izmjene i napredak. Važne podatke sačuvajte zasebno."
+			]
+		},
+		{
+			"id": "changes",
+			"heading": "Izmjene uslova korištenja",
+			"paragraphs": [
+				"Uslovi se mogu mijenjati s razvojem platforme. Datum na vrhu ove stranice pokazuje kada je ova verzija posljednji put ažurirana."
+			]
+		},
+		{
+			"id": "contact",
+			"heading": "Kontakt",
+			"paragraphs": [
+				"Ako imate pitanja o korištenju platforme, pišite nam direktno ili otvorite obrazac za kontakt. Obrazac priprema nacrt koji sami šaljete iz aplikacije za e-poštu."
+			]
+		}
+	]
+}

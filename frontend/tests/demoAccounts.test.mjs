@@ -117,3 +117,33 @@ test("sample bookmarks resolve to real university, faculty and program records",
 	assert.deepEqual(kinds.sort(), ["faculty", "program", "university"]);
 	assert.equal(resolveBookmark("ius/fens/missing"), undefined);
 });
+
+test("bookmark login adds once to the selected account and preserves existing saves", () => {
+	const state = restoreDemo();
+	const student = state.accounts.find((a) => a.profile.role === "university");
+	const key = "ius/fba/ekonomija";
+	const user = student.profile.username;
+	const first = enterDemo(state, user, Date.now(), key);
+	const again = enterDemo(first, user, Date.now(), key);
+	for (const original of state.accounts) {
+		const current = again.accounts.find(
+			(a) => a.profile.username === original.profile.username,
+		);
+		if (original === student) assert.deepEqual(current.bookmarks, [key]);
+		else assert.equal(current, original);
+	}
+	assert.deepEqual(student.bookmarks, []);
+	const existing = state.accounts.find((a) => a.bookmarks.includes("ius"));
+	const loggedIn = enterDemo(
+		state,
+		existing.profile.username,
+		Date.now(),
+		"ius",
+	);
+	assert.deepEqual(
+		loggedIn.accounts.find(
+			(a) => a.profile.username === existing.profile.username,
+		).bookmarks,
+		existing.bookmarks,
+	);
+});

@@ -9,33 +9,7 @@
 		"secondaryCta": "Uporedi programe"
 	},
 	"popular": {
-		"title": "Popularni programi",
-		"seeAll": "Pogledaj sve programe",
-		"seeAllHref": "/programs",
-		"allPrograms": "Svi programi",
-		"descriptionPlaceholder": "Kratak opis programa",
-		"programs": {
-			"engineering": {
-				"name": "Inženjerstvo",
-				"description": "Dizajn, jezici, historija"
-			},
-			"economics": {
-				"name": "Ekonomija",
-				"description": "Finansije, menadžment, marketing"
-			},
-			"medicine": {
-				"name": "Medicina",
-				"description": "Medicina, stomatologija, sestrinstvo"
-			},
-			"law": {
-				"name": "Pravo",
-				"description": "Pravo, politika, psihologija"
-			},
-			"psychology": {
-				"name": "Psihologija",
-				"description": "Savjetovanje, istraživanje, obrazovanje"
-			}
-		}
+		"title": "Popularni programi"
 	},
 	"howItWorks": {
 		"title": "Kako funkcioniše",

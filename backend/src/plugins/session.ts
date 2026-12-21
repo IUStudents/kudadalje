@@ -40,7 +40,7 @@ export const sessionPlugin = fp(async (app) => {
 		const session = token ? await app.sessions.get(token, authToken) : null;
 		req.session = session;
 		if (session && token) {
-			await reply.setCookie(cookieName, token, {
+			reply.setCookie(cookieName, token, {
 				httpOnly: true,
 				secure,
 				sameSite: "lax",
@@ -49,7 +49,7 @@ export const sessionPlugin = fp(async (app) => {
 			});
 		}
 		if (session?.authToken) {
-			await reply.setCookie("auth_token", session.authToken, {
+			reply.setCookie("auth_token", session.authToken, {
 				httpOnly: true,
 				secure,
 				sameSite: "lax",

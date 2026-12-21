@@ -1,8 +1,37 @@
 # KudaDalje.info — backend MVP blueprint
 
-This checkout contains the backend area guide and blueprint. The Fastify service, database schema, ERD and shared TypeScript contracts are pending. The [frontend blueprint](../../frontend/ai/blueprint.md) records current routes and the product roadmap.
+The [Fastify application](../src/app.ts) registers authentication, user, catalog, comparison and forum routes. The backend uses [Zod contracts](../src/contracts/) and [Prisma with PostgreSQL](../prisma/schema.prisma). The frontend still reads its local university catalog. See the [frontend blueprint](../../frontend/ai/blueprint.md#localization) for UI dictionaries and locale routing.
 
-## Planned catalog and services
+## Localization
+
+### Supported locales and account preferences
+
+The Prisma `Locale` model maps to `locales`. Its primary key is `code`, with `name`, `isEnabled` and `sortOrder` for each language. The [seed data](../prisma/seed/seed.sql) includes Bosnian (`bs`) and English (`en`). Reuse the Zod [localeSchema](../src/contracts/common.ts) for these values.
+
+[Registration](../src/contracts/auth.ts) and `User.locale` both default to `bs`. The [profile update contract](../src/contracts/users.ts) accepts an optional `locale`. This saved preference references `Locale.code`. The frontend URL controls the interface language separately. The `/en` prefix applies only to frontend pages.
+
+### Storing catalog text
+
+Each translation row references one entity and one `Locale.code`. The composite primary key allows one translation per entity per language. When adding seed content, create the entity once and provide `bs` and `en` rows with the same entity ID in `backend/prisma/seed/seed.sql`.
+
+| Prisma model | PostgreSQL table | Primary key | Authored fields |
+| --- | --- | --- | --- |
+| `UniversityTranslation` | `university_translations` | `universityId`, `locale` | `name`, optional `about` |
+| `FacultyTranslation` | `faculty_translations` | `facultyId`, `locale` | `name` |
+| `ProgramTranslation` | `program_translations` | `programId`, `locale` | `name`, `content` |
+| `OccupationTranslation` | `occupation_translations` | `occupationId`, `locale` | `name`, optional `description` |
+
+Keep codes, slugs, relationships and numeric facts on their owning models. For example, `Program.durationSemesters` and `Program.teachingLanguage` describe the program, while `ProgramOffering` stores tuition and quotas. A program taught in English can have a Bosnian description. Store forum questions and replies as submitted in `Question.title`, `Question.body` and `Reply.body`.
+
+### Current API behavior
+
+- [Catalog searches](../src/modules/catalog/catalog.repository.ts) join university and program translations with `locale = 'bs'` for both results and counts. The [program list contract](../src/contracts/catalog.ts) accepts an optional `language`, but the repository does not use it to select translations.
+- University detail filters university and faculty translations to `bs`. If a name is missing, the [detail mapper](../src/modules/catalog/catalog.mapper.ts) uses the university code or faculty slug.
+- [Comparison queries](../src/modules/compare/compare.repository.ts) join Bosnian program and faculty translations. The search and comparison joins require matching Bosnian rows.
+
+Selecting a response language dynamically remains future work. Saving an English account preference or visiting an English frontend page leaves these queries unchanged.
+
+## Catalog and service targets
 
 Serve catalog data for UNSA, IUS, SSST and IBU through Fastify, backed by PostgreSQL. University detail requests should resolve a university by its slug and return the corresponding faculties and programs. Each university owns its forum threads. Show the author’s display name and role on questions and replies, with one list of replies per thread.
 
@@ -10,7 +39,9 @@ Support program comparison, saved quiz results and anonymous survey feedback. Th
 
 ## Planned authentication and access control
 
-Fastify hashes passwords with Argon2 or bcrypt. Use `@fastify/session` for user login session tracking. Enable `Secure` over HTTPS. Under `/api/v1/auth`:
+The current [authentication routes](../src/modules/auth/auth.routes.ts) are mounted at `/api/auth`. See the [auth contract](../src/contracts/auth.ts) for accepted registration fields and roles.
+
+The endpoints below use `/api/auth`. The original MVP proposal called for Argon2 or bcrypt, `@fastify/session` and `Secure` cookies over HTTPS.
 
 | Endpoint | Behaviour |
 | --- | --- |
@@ -29,4 +60,4 @@ Fastify hashes passwords with Argon2 or bcrypt. Use `@fastify/session` for user 
 
 Enforce permissions on the server for every forum write and restrict private dashboard data to its owner. Only admins/super admin can moderate. Verification and document uploads are deferred.
 
-**Cookies.** Remember display and language choices locally. If optional cookies are introduced, let users accept, decline and change that choice before those cookies are set.
+**Cookies.** Account language preferences are stored in `User.locale`. If optional cookies are introduced, let users accept, decline and change that choice before those cookies are set.

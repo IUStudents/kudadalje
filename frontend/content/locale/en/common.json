@@ -1,8 +1,17 @@
 {
+	"bookmark": {
+		"add": "Save",
+		"remove": "Remove bookmark",
+		"signIn": "Sign in to save “{name}”",
+		"added": "Saved “{name}”.",
+		"removed": "Removed “{name}” from bookmarks."
+	},
+	"clearSearch": "Clear search",
 	"mobileNavigation": {
 		"destinations": {
 			"about": "About",
 			"universities": "Universities",
+			"compare": "Compare",
 			"programs": "Programs",
 			"contact": "Contact Us",
 			"quiz": "Quiz",
@@ -35,9 +44,9 @@
 		"save": "Save choices"
 	},
 	"header": {
+		"backToTop": "KudaDalje.info — Back to top",
 		"primaryNavLabel": "Primary",
 		"universities": "Universities",
-		"programs": "Programs",
 		"compare": "Compare",
 		"quiz": "Match quiz",
 		"login": "Log in",
@@ -55,10 +64,6 @@
 			{
 				"label": "Universities",
 				"href": "/universities"
-			},
-			{
-				"label": "Programs",
-				"href": "/programs"
 			},
 			{
 				"label": "Compare",
@@ -103,5 +108,11 @@
 				"href": "/terms"
 			}
 		]
+	},
+	"legal": {
+		"updated": "Last updated",
+		"contents": "On this page",
+		"backToTop": "Back to top",
+		"contact": "Contact us"
 	}
 }

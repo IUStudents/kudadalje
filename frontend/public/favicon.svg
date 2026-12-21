@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>KudaDalje.info</title>
+  <path fill="#472d30" d="M22 0h22q20 0 20 20v36q0 8-8 8H22V48H12V16H22Z"/>
+  <path fill="#ffe1a8" d="M8 0h30v14q0 2-2 2h-8L18 26l8 22v16h-6Q0 64 0 44V8q0-8 8-8Z"/>
+  <path fill="#ffe1a8" fill-rule="evenodd"
+    d="M28 18h13c12 0 19 7 19 19s-7 19-19 19H28v-4l4-1V23l-4-1Zm12 5v28h1c7 0 10-5 10-14s-3-14-10-14Z"/>
+  <path fill="#472d30" stroke="#ffe1a8" stroke-width="4" paint-order="stroke"
+    d="M4 8h16v4l-4 1v12l11-12-3-1V8h12v4l-3 1-11 12 11 16 4 1v4H27L16 29v12l4 1v4H4v-4l4-1V13l-4-1Z"/>
+</svg>
