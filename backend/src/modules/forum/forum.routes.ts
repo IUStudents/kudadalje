@@ -14,13 +14,17 @@ import {
 	voteBodySchema,
 } from "../../contracts/forum.js";
 import { UnauthorizedError } from "../../lib/errors.js";
-import type { Role } from "../../lib/permissions.js";
 import { ForumRepository } from "./forum.repository.js";
 import { ForumService } from "./forum.service.js";
 
-function actorOf(req: { session: { userId: string } | null; userRole?: Role }) {
-	if (!req.session) throw new UnauthorizedError();
-	return { userId: req.session.userId, role: req.userRole ?? ("user" as Role) };
+function actorOf(req: {
+	principal: {
+		userId: string;
+		role: import("../../lib/permissions.js").Role;
+	} | null;
+}) {
+	if (!req.principal) throw new UnauthorizedError();
+	return { userId: req.principal.userId, role: req.principal.role };
 }
 
 export const forumRoutes: FastifyPluginAsync = async (app) => {

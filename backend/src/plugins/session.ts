@@ -31,6 +31,8 @@ export const sessionPlugin = fp(async (app) => {
 	app.decorate("sessions", new SessionStore(app.redis));
 
 	app.decorateRequest("session", null);
+	app.decorateRequest("principal", null);
+	app.decorateRequest("userRole", null);
 
 	app.addHook("preHandler", async (req, reply) => {
 		// Readiness must not depend on optional browser session credentials.
