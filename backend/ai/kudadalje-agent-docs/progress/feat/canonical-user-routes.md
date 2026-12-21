@@ -26,6 +26,3 @@
 2026-12-21 17:44 CET | Agent | Started Task 04 terms acceptance and email-verification token storage | Existing unrelated worktree changes preserved; no database credentials inspected
 2026-12-21 17:51 CET | Agent | Implemented Task 04 schema and additive migration | Added nullable terms fields and hash-only email-verification token storage; no backfill, seed tokens, or database execution
 2026-12-21 17:51 CET | Agent | Verified Task 04 | Prisma generation, backend typecheck/build, and git diff --check passed; database checks not run; deployment requires normal migration process
-
-2026-12-21 18:01 CET | Junie | Started Task 05 SMTP configuration and verification toggle on feat/canonical-user-routes | Preserved existing unrelated worktree changes; implementation pending
-2026-12-21 18:20 CET | Junie | Implemented Task 05 SMTP config, lazy mail client, bilingual templates, Compose passthrough, and backend tests | `EMAIL_VERIFICATION_ENABLED=false` is the local default; enabled config validates required SMTP/public URL values and production HTTPS; deployment must supply `EMAIL_VERIFICATION_ENABLED=true`, HTTPS `APP_PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` through environment/secrets; backend targeted tests passed 28/28, typecheck/build, Compose validation, and git diff --check passed
