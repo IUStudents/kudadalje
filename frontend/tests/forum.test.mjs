@@ -14,9 +14,13 @@ const vite = await createServer({
 	optimizeDeps: { noDiscovery: true },
 });
 after(() => vite.close());
-const { createQuestion } = await vite.ssrLoadModule(
-	"/src/lib/forum/questions.ts",
-);
+const {
+	createQuestion,
+	editQuestion,
+	removeQuestion,
+	ownedQuestion,
+	restoreQuestions,
+} = await vite.ssrLoadModule("/src/lib/forum/questions.ts");
 const { resolveForumIntent } = await vite.ssrLoadModule(
 	"/src/lib/forum/intent.ts",
 );
@@ -156,4 +160,102 @@ test("forum translations match in both languages", () => {
 		);
 	}
 	assert.deepEqual(shape(bs.forum), shape(en.forum));
+});
+
+test("only active authors can manage stored submissions, never examples or deleted IDs", () => {
+	const { accounts } = restoreDemo();
+	for (const owner of accounts) {
+		const q = createQuestion(owner, input);
+		const other = accounts.find((a) => a !== owner);
+		const second = createQuestion(owner, input);
+		owner.questions = [q, second];
+		const thread = discussions(accounts).find((t) => t.id === q.id);
+		assert.equal(ownedQuestion(owner, thread), q);
+		for (const target of [
+			{ ...thread, username: other.profile.username },
+			{ ...thread, uni: "ibu" },
+			{ ...thread, title: { en: q.title, bs: q.title } },
+			...discussions(accounts).filter((t) => typeof t.title !== "string"),
+		])
+			assert.equal(ownedQuestion(owner, target), undefined);
+		const before = structuredClone(accounts);
+		for (const account of [undefined, other, { ...owner, inactive: true }]) {
+			assert.equal(ownedQuestion(account, thread), undefined);
+			assert.throws(() => editQuestion(account, q));
+			assert.throws(() => removeQuestion(account, q.id));
+		}
+		const remaining = removeQuestion(owner, q.id);
+		assert.deepEqual(remaining, [second]);
+		assert.deepEqual(accounts, before);
+		owner.questions = remaining;
+		for (const id of [q.id, "missing", "thread-1"]) {
+			assert.throws(() => editQuestion(owner, { ...input, id }));
+			assert.throws(() => removeQuestion(owner, id));
+		}
+		assert.deepEqual(owner.questions, [second]);
+	}
+});
+
+test("edits normalize only editable fields, retain chronology, and survive activity and storage round trips", () => {
+	const { accounts } = restoreDemo();
+	const [owner] = accounts;
+	const original = {
+		...createQuestion(owner, input),
+		createdAt: "2026-01-02T00:00:00.000Z",
+	};
+	const newer = createQuestion(owner, input);
+	owner.questions = [newer, original];
+	const id = original.id;
+	assert.equal(editQuestion(owner, { id, ...input }), original);
+	const max = { id, title: "Ž".repeat(150), content: "ć".repeat(3000) };
+	for (const fields of [
+		{ title: "  " },
+		{ title: `${max.title}?` },
+		{ content: `${max.content}!` },
+	])
+		assert.throws(() => editQuestion(owner, { ...max, ...fields }));
+	const changed = editQuestion(owner, {
+		...max,
+		universitySlug: "ibu",
+		createdAt: "bad",
+		username: "other",
+	});
+	assert.deepEqual(changed, {
+		...original,
+		...max,
+		updatedAt: changed.updatedAt,
+	});
+	assert.equal(new Date(changed.updatedAt).toISOString(), changed.updatedAt);
+	owner.questions = [newer, changed];
+	assert.equal(editQuestion(owner, max), changed);
+	const own = getActivity(owner.profile.username, accounts).posts.filter(
+		(t) => typeof t.title === "string",
+	);
+	assert.deepEqual(
+		own.slice(0, 2).map((t) => t.id),
+		[newer.id, id],
+	);
+	assert.equal(own[1].updatedAt, changed.updatedAt);
+	assert.equal(own[1].date, original.createdAt);
+	const cleared = editQuestion(owner, {
+		id,
+		title: "  Šta dalje? ",
+		content: "  ",
+	});
+	assert.equal("content" in cleared, false);
+	assert.equal(cleared.title, "Šta dalje?");
+	owner.questions = [cleared];
+	assert.equal(editQuestion(owner, { id, ...input }).content, original.content);
+	assert.deepEqual(restoreQuestions([changed], new Set()), [changed]);
+	for (const updatedAt of [
+		null,
+		123,
+		"bad",
+		"2025-02-01T00:00:00.000Z",
+		"2026-02-30T00:00:00.000Z",
+	])
+		assert.deepEqual(
+			restoreQuestions([{ ...original, updatedAt }], new Set()),
+			[original],
+		);
 });

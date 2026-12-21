@@ -273,6 +273,22 @@ test("blocked storage remains usable, failed submission preserves text for retry
 	assert.equal(await page.locator("#question-title").inputValue(), "Retry?");
 	await button(page, en.forum.question.post).click();
 	await page.locator("#forum article h3:focus").waitFor();
+	const article = page.locator("#forum article").first();
+	await article.locator('[data-action="edit"]').click();
+	await article.locator("input").fill("Updated without storage");
+	await button(article, en.forum.question.save).click();
+	await article.locator("h3:focus").waitFor();
+	await article.getByText("Updated without storage").waitFor();
+	await article.locator('[data-action="delete"]').click();
+	await button(
+		page.getByRole("dialog"),
+		en.forum.question.confirmDelete,
+	).click();
+	await page.getByText(en.forum.question.deleted).waitFor();
+	await page
+		.getByText("Storage unavailable.", { exact: false })
+		.first()
+		.waitFor();
 });
 
 test("bookmark return stays independent of questions and members-only profile edits stay private", async (t) => {
@@ -312,4 +328,330 @@ test("bookmark return stays independent of questions and members-only profile ed
 		await page.locator("main").textContent(),
 		/MembersOnly|Question about art/,
 	);
+});
+
+async function ask(page, copy, text) {
+	await button(page, copy.ask).click();
+	await page.locator("#question-title:focus").fill(text);
+	await button(page, copy.post).click();
+	const heading = page.locator("#forum article h3:focus");
+	await heading.waitFor();
+	assert.equal(await heading.textContent(), text);
+	return page.locator(
+		`#${await heading.evaluate((el) => el.closest("article").id)}`,
+	);
+}
+
+async function checkLayout(page, section) {
+	for (const width of [360, 390, 768, 1024, 1440]) {
+		await page.setViewportSize({ width, height: 860 });
+		assert.ok(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+			`overflow at ${width}`,
+		);
+		assert.ok(
+			await section
+				.locator("button,input,textarea")
+				.evaluateAll(
+					(els) =>
+						els.length > 0 &&
+						els.every((el) => el.offsetWidth >= 44 && el.offsetHeight >= 44),
+				),
+			`touch target at ${width}`,
+		);
+	}
+	await page.setViewportSize({ width: 360, height: 860 });
+}
+
+for (const [username, theme, prefix, dict] of [
+	["adnanh", "light", "/en", en],
+	["emak", "light", "", bs],
+	["ninamaric", "dark", "/en", en],
+	["lejlabb", "dark", "", bs],
+])
+	test(`${username} can edit and delete in Posts and the forum, ${theme}, ${prefix || "bs"}`, async (t) => {
+		const page = await setup(t, theme, 360);
+		const copy = dict.forum.question;
+		await page.goto(`${prefix}/login`);
+		await login(page, username, !!prefix);
+		await page.waitForURL(`**${prefix}/dashboard`);
+		await page.goto(`${prefix}/universities/ibu#forum`);
+		const original = "Ž".repeat(150);
+		const article = await ask(page, copy, original);
+		const date = await article.locator("time").getAttribute("datetime");
+		const edit = article.locator('[data-action="edit"]');
+		const remove = article.locator('[data-action="delete"]');
+		assert.ok((await edit.getAttribute("aria-label")).includes(original));
+		assert.ok((await remove.getAttribute("aria-label")).includes(original));
+		const details = "Prva godina\n\n<em>Čemu?</em>";
+		for (const surface of ["forum", "posts"]) {
+			if (surface === "posts") {
+				await page.goto(`${prefix}/dashboard`);
+				await article.waitFor();
+				assert.equal(
+					await page
+						.locator('article:not([id^="question-"]) [data-action]')
+						.count(),
+					0,
+				);
+				assert.ok((await article.textContent()).includes(details));
+			}
+			await checkLayout(page, article);
+			const editBox = await edit.boundingBox();
+			const countBox = await article
+				.getByText(dict.forum.noReplies)
+				.boundingBox();
+			assert.ok(editBox.y >= countBox.y + countBox.height);
+			await article.evaluate((el) => el.scrollIntoView({ block: "start" }));
+			const position = await page.evaluate(() => scrollY);
+			await edit.press("Enter");
+			const title = article.locator("input:focus");
+			await title.waitFor();
+			assert.equal(await title.inputValue(), original);
+			if (surface === "posts") {
+				assert.equal(await page.evaluate(() => scrollY), position);
+				assert.equal(
+					await article.evaluate(
+						(el) => el.closest('[role="tabpanel"]').hidden,
+					),
+					false,
+				);
+			}
+			assert.ok((await title.boundingBox()).y >= 75);
+			assert.equal(await edit.count(), 0);
+			assert.ok(await button(article, copy.save).isDisabled());
+			await checkLayout(page, article);
+			await article
+				.locator("textarea")
+				.fill(surface === "forum" ? details : "");
+			await article.locator("form").evaluate((form) => {
+				form.requestSubmit();
+				form.requestSubmit();
+			});
+			await article.locator("h2:focus,h3:focus").waitFor();
+			await page
+				.getByRole("status")
+				.filter({ hasText: copy.updated })
+				.waitFor();
+			assert.equal(
+				await article.locator("time").first().getAttribute("datetime"),
+				date,
+			);
+			assert.equal(await article.locator("time").count(), 2);
+			assert.ok(
+				(await article.ariaSnapshot()).includes(
+					copy.editedDate.split("{")[0].trim(),
+				),
+			);
+			assert.equal(await article.locator("em").count(), 0);
+			await remove.click();
+			const dialog = page.getByRole("dialog");
+			await dialog.locator("button:focus").waitFor();
+			assert.equal(
+				await dialog.locator("button:focus").textContent(),
+				copy.cancel,
+			);
+			assert.equal(await dialog.locator("strong").textContent(), original);
+			assert.ok(
+				await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+			);
+			await page.keyboard.press("Escape");
+			await article.locator('[data-action="delete"]:focus').waitFor();
+		}
+		await remove.click();
+		await button(page.getByRole("dialog"), copy.confirmDelete).click();
+		await page.getByRole("status").filter({ hasText: copy.deleted }).waitFor();
+		if (username === "adnanh")
+			await page.locator('main a[href="/en/universities"]:focus').waitFor();
+		await page.goto(`${prefix}/universities/ibu#forum`);
+		await page.getByText(dict.forum.empty.heading).waitFor();
+		const last = await ask(page, copy, "Final?");
+		await last.locator('[data-action="delete"]').click();
+		await button(page.getByRole("dialog"), copy.confirmDelete).click();
+		await page.locator("#forum button:focus").waitFor();
+		assert.equal(
+			await page.locator("#forum button:focus").textContent(),
+			copy.ask,
+		);
+		await page.getByText(dict.forum.empty.heading).waitFor();
+	});
+
+async function exportedPosts(page) {
+	await page.goto("/en/settings");
+	await page.getByRole("tab", { name: "Account", exact: true }).click();
+	const download = page.waitForEvent("download");
+	await button(page, "Export my data").click();
+	return JSON.parse(await readFile(await (await download).path(), "utf8"))
+		.posts;
+}
+
+test("switching editors, validation, failed writes, retry, ownership, exports and deleted links", async (t) => {
+	const page = await setup(t);
+	const copy = en.forum.question;
+	await page.goto("/en/login");
+	await login(page, "adnanh");
+	await page.waitForURL("**/en/dashboard");
+	await page.goto("/en/universities/ius?faculty=fba#forum");
+	const first = await ask(page, copy, "First?");
+	const second = await ask(page, copy, "Second?");
+	const id = await first.getAttribute("id");
+	const edit = first.locator('[data-action="edit"]');
+	const title = first.locator("input");
+	const details = first.locator("textarea");
+	const save = button(first, copy.save);
+	await edit.click();
+	await title.press("Escape");
+	await first.locator('[data-action="edit"]:focus').waitFor();
+	await edit.click();
+	await title.fill(" First? ");
+	assert.ok(await save.isDisabled());
+	await title.fill("Unsaved");
+	await title.press("Escape");
+	await button(page, copy.keepEditing).click();
+	assert.equal(await title.inputValue(), "Unsaved");
+	await page.getByRole("tab", { name: "FENS" }).click();
+	assert.equal(await title.inputValue(), "Unsaved");
+	await second.locator('[data-action="edit"]').click();
+	await button(page, copy.discardChanges).click();
+	await second.locator("input:focus").waitFor();
+	assert.equal(await page.locator("#forum form").count(), 1);
+	assert.equal(await first.locator("h3").textContent(), "First?");
+	await second.locator("input").fill("Draft");
+	await button(page, copy.ask).click();
+	await button(page, copy.discardChanges).click();
+	await page.locator("#question-title:focus").fill("Draft");
+	await edit.click();
+	await button(page, copy.discard).click();
+	await first.locator("input:focus").waitFor();
+	await title.fill(" ");
+	await save.click();
+	await first.locator("input:focus").waitFor();
+	await first.getByText(copy.required).waitFor();
+	await title.fill("A".repeat(151));
+	await details.fill("B".repeat(3001));
+	await save.click();
+	assert.equal(await first.locator('[aria-invalid="true"]').count(), 2);
+	await title.fill(" Šta dalje? ");
+	await details.fill("B".repeat(3000));
+	await page.evaluate(() => {
+		const iso = Date.prototype.toISOString;
+		Date.prototype.toISOString = () => {
+			Date.prototype.toISOString = iso;
+			throw new Error("Simulate a failed timestamp write");
+		};
+	});
+	await save.click();
+	await first.getByText(copy.editError).waitFor();
+	assert.equal(await details.inputValue(), "B".repeat(3000));
+	await save.click();
+	await first.locator("h3:focus").waitFor();
+	assert.equal(await first.locator("h3").textContent(), "Šta dalje?");
+	const posts = await exportedPosts(page);
+	assert.deepEqual(
+		posts.map((p) => p.title),
+		["Second?", "Šta dalje?"],
+	);
+	assert.equal(posts[1].id, id);
+	assert.ok(posts[1].updatedAt);
+	await logout(page);
+	const direct = `/en/universities/ius?faculty=fba#${id}`;
+	await page.goto(direct);
+	await first.locator("h3:focus").waitFor();
+	assert.equal(await first.locator("[data-action]").count(), 0);
+	assert.equal(
+		await first.locator("time").last().getAttribute("datetime"),
+		posts[1].updatedAt,
+	);
+	await page.goto("/en/login");
+	await login(page, "emak");
+	await page.waitForURL("**/en/dashboard");
+	await page.goto(direct);
+	await first.locator("h3:focus").waitFor();
+	assert.equal(await first.locator("[data-action]").count(), 0);
+	await logout(page);
+	await login(page, "adnanh");
+	await page.waitForURL("**/en/dashboard");
+	await page.goto(direct);
+	await first.locator("h3:focus").waitFor();
+	const history = await page.evaluate(() => window.history.length);
+	await first.locator('[data-action="delete"]').click();
+	const dialog = page.getByRole("dialog");
+	await button(dialog, copy.cancel).click();
+	await first.locator('[data-action="delete"]:focus').waitFor();
+	await first.locator('[data-action="delete"]').click();
+	// Fail only the next removal from this tab's question array.
+	await page.evaluate((id) => {
+		const filter = Array.prototype.filter;
+		Array.prototype.filter = function (...args) {
+			if (this[1]?.id === id && this[1]?.universitySlug === "ius") {
+				Array.prototype.filter = filter;
+				throw new Error("Simulate a failed delete");
+			}
+			return filter.apply(this, args);
+		};
+	}, id);
+	await button(dialog, copy.confirmDelete).click();
+	await dialog.getByText(copy.deleteError).waitFor();
+	assert.equal(await first.count(), 1);
+	await button(dialog, copy.confirmDelete).evaluate((el) => {
+		el.click();
+		el.click();
+	});
+	await page.waitForURL("**/en/universities/ius?faculty=fba#forum");
+	assert.equal(await page.evaluate(() => window.history.length), history);
+	await page.getByText(copy.deleted).waitFor();
+	assert.equal(await first.count(), 0);
+	assert.deepEqual(
+		(await exportedPosts(page)).map((p) => p.title),
+		["Second?"],
+	);
+	// Hold client scripts until the server-rendered forum is visible.
+	const gate = Promise.withResolvers();
+	await page.route("**/*.js", async (route) => {
+		await gate.promise;
+		await route.continue();
+	});
+	await page.goto(direct, { waitUntil: "commit" });
+	try {
+		await page.locator("#forum-heading").waitFor();
+		assert.equal(await page.locator("#question-status").textContent(), "");
+	} finally {
+		gate.resolve();
+	}
+	await page.getByText(copy.unavailable).waitFor();
+	assert.ok(
+		await page
+			.locator("#forum-heading")
+			.evaluate(
+				(el) =>
+					el.getBoundingClientRect().top >= 0 &&
+					el.getBoundingClientRect().top < innerHeight,
+			),
+	);
+});
+
+test("deletion moves focus forward, then backward, then to the empty forum action", async (t) => {
+	const page = await setup(t);
+	const copy = en.forum.question;
+	await page.goto("/en/login");
+	await login(page, "emak");
+	await page.waitForURL("**/en/dashboard");
+	await page.goto("/en/universities/ssst#forum");
+	const cards = [];
+	for (const text of ["Oldest", "Second oldest", "Second newest", "Newest"])
+		cards.unshift(await ask(page, copy, text));
+	for (const [index, next] of [
+		[1, 2],
+		[0, 2],
+		[3, 2],
+		[2, null],
+	]) {
+		await cards[index].locator('[data-action="delete"]').click();
+		await button(page.getByRole("dialog"), copy.confirmDelete).click();
+		await cards[index].waitFor({ state: "detached" });
+		if (next !== null) await cards[next].locator("h3:focus").waitFor();
+		else await page.locator("#forum button:focus").waitFor();
+	}
 });

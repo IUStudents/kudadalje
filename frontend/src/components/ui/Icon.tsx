@@ -11,6 +11,7 @@ export type IconName =
 	| "logout"
 	| "settings"
 	| "pen"
+	| "trash"
 	| "bookmark"
 	| "bookmark-outline"
 	| "website"

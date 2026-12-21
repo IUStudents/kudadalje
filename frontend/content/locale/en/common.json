@@ -54,7 +54,11 @@
 		"search": "Search",
 		"account": "Open account",
 		"menu": "Open menu",
-		"theme": "Toggle theme"
+		"theme": "Toggle theme",
+		"checking": "Checking your session…",
+		"sessionError": "We couldn’t verify your session.",
+		"retry": "Try again",
+		"retrySession": "We couldn’t verify your session. Try again."
 	},
 	"footer": {
 		"tagline": "General information about universities and faculties in Sarajevo.",

@@ -14,8 +14,6 @@ RUN npm pkg delete scripts.prepare && npm ci
 COPY . .
 # Public browser configuration is compiled into both Vite bundles.
 ARG VITE_CAMPUS_MAPS_ENABLED=false
-# Demo accounts are enabled by local and staging compose/workflow builds; production passes false.
-ARG VITE_SHOW_DEMO_ACCOUNTS=false
 ARG VITE_GOOGLE_MAPS_BROWSER_KEY
 ARG VITE_GOOGLE_MAPS_MAP_ID
 RUN npm run build
