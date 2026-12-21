@@ -9,12 +9,26 @@ import { isAppError } from "../lib/errors.js";
 export const errorHandlerPlugin = fp(async (app) => {
 	app.setErrorHandler((error, request, reply) => {
 		if (isAppError(error)) {
+			if (error.statusCode === 500) {
+				request.log.error({ code: error.code }, "internal application error");
+			}
+			const details =
+				error.details && typeof error.details === "object"
+					? (error.details as Record<string, unknown>)
+					: undefined;
+			const code =
+				typeof details?.code === "string" ? details.code : error.code;
+			const safeDetail =
+				error.statusCode === 500
+					? "An unexpected error occurred."
+					: error.message;
 			const problem = {
-				type: `https://http.api.kudadalje.info/errors/${error.code}`,
-				title: error.code.replaceAll("_", " "),
+				type: `https://http.api.kudadalje.info/errors/${code}`,
+				title: code.replaceAll("_", " "),
 				status: error.statusCode,
-				code: error.code,
-				detail: error.message,
+				code,
+				...(typeof details?.field === "string" ? { field: details.field } : {}),
+				detail: safeDetail,
 				instance: request.url,
 			};
 			return reply
@@ -33,13 +47,16 @@ export const errorHandlerPlugin = fp(async (app) => {
 				title: "validation failed",
 				status: 400,
 				code: "validation_failed",
-				detail: error.message,
+				detail: "Request validation failed.",
 				instance: request.url,
 			};
 			return reply.code(400).type("application/problem+json").send(problem);
 		}
 
-		request.log.error({ err: error }, "unhandled error");
+		request.log.error(
+			{ name: error instanceof Error ? error.name : "UnknownError" },
+			"unhandled error",
+		);
 		const problem = {
 			type: "https://http.api.kudadalje.info/errors/internal_error",
 			title: "internal server error",
