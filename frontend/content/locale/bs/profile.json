@@ -58,5 +58,25 @@
 	"programs": "Pregledaj programe",
 	"take": "Pokreni kviz",
 	"more": "Prikaži još {count} odgovora",
-	"hide": "Sakrij odgovore"
+	"hide": "Sakrij odgovore",
+	"dashboard": {
+		"loading": "Učitavamo vašu kontrolnu tablu…",
+		"errorTitle": "Nismo mogli učitati vašu kontrolnu tablu",
+		"errorText": "Nismo mogli provjeriti vašu sesiju ili učitati vaš profil. Pokušajte ponovo.",
+		"retry": "Pokušaj ponovo",
+		"email": "Email",
+		"memberSince": "Član od",
+		"hollandCode": "Hollandov kod",
+		"logoutError": "Nismo vas mogli odjaviti. Pokušajte ponovo.",
+		"roles": {
+			"user": "Član",
+			"student": "Student/ica",
+			"alumni": "Alumni",
+			"eif": "Stručnjak/inja iz prakse",
+			"moderator": "Moderator/ica",
+			"admin": "Administrator/ica"
+		},
+		"unavailableTitle": "Još nije povezano",
+		"unavailableText": "Ovaj dio vaše kontrolne table čeka backend endpoint, pa se ovdje ne prikazuju ogledni ni demo podaci."
+	}
 }

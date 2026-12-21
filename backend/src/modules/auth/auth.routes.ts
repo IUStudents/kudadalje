@@ -54,7 +54,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 					: {}),
 			});
 			reply.setSessionCookie(result.sessionToken, result.sessionMaxAgeS);
-			await reply.setCookie("auth_token", result.sessionAuthToken, {
+			reply.setCookie("auth_token", result.sessionAuthToken, {
 				httpOnly: true,
 				secure:
 					req.server.env.SESSION_COOKIE_SECURE === undefined
@@ -82,10 +82,10 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 				);
 				await svc.logout(token);
 			}
-			await reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, {
+			reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, {
 				path: "/",
 			});
-			await reply.clearCookie("auth_token", { path: "/" });
+			reply.clearCookie("auth_token", { path: "/" });
 			return reply.redirect("/", 303);
 		},
 	);

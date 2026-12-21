@@ -38,6 +38,7 @@ jobs:
       # staging is a testbed: no `latest`, so production stays the only
       # image a `docker pull ...:latest` can resolve.
       extra_tags: staging
+      show_demo_accounts: "true"
       domain: staging.kudadalje.info
       caddyfile: staging.caddy
       docker_caddy: false

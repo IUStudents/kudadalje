@@ -22,11 +22,13 @@ export default function AccountPage({
 	actions,
 	children,
 	publicView = false,
+	signedIn = false,
 }: {
 	title: string;
 	actions?: ReactNode;
 	children: ReactNode;
 	publicView?: boolean;
+	signedIn?: boolean;
 }) {
 	const { locale } = localeRoute.useRouteContext();
 	const { common } = localeRoute.useLoaderData().t;
@@ -68,7 +70,7 @@ export default function AccountPage({
 						>
 							{title}
 						</h1>
-						{viewer && actions}
+						{(viewer || signedIn) && actions}
 					</div>
 					{memoryOnly && (
 						<p role="status" className="mb-4 text-danger">
@@ -76,7 +78,7 @@ export default function AccountPage({
 						</p>
 					)}
 					{ready &&
-						(publicView || viewer ? (
+						(publicView || viewer || signedIn ? (
 							children
 						) : (
 							<div className="flex flex-wrap items-center justify-between gap-5 rounded-campus border-[1.5px] border-sage bg-surface p-6 lg:p-8">

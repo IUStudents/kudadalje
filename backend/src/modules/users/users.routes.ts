@@ -13,7 +13,7 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 	const typed = app.withTypeProvider<ZodTypeProvider>();
 
 	typed.get(
-		"/users/me",
+		"/me",
 		{
 			schema: {
 				response: {
@@ -43,7 +43,7 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 	);
 
 	typed.patch(
-		"/users/me",
+		"/me",
 		{
 			schema: {
 				body: updateProfileBodySchema,
