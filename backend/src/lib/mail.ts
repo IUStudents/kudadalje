@@ -62,12 +62,19 @@ export function createMailClient(
 		}: VerificationEmail) {
 			if (env.EMAIL_VERIFICATION_ENABLED !== "true") return;
 			try {
+				const host = env.SMTP_HOST;
+				const user = env.SMTP_USER;
+				const pass = env.SMTP_PASS;
+				const from = env.SMTP_FROM;
+				if (!host || !user || !pass || !from) {
+					throw new Error("SMTP configuration is incomplete");
+				}
 				if (!transport) {
 					transport = makeTransport({
-						host: env.SMTP_HOST!,
+						host,
 						port: env.SMTP_PORT,
 						secure: env.SMTP_SECURE === "true",
-						auth: { user: env.SMTP_USER!, pass: env.SMTP_PASS! },
+						auth: { user, pass },
 						connectionTimeout: 10_000,
 						greetingTimeout: 10_000,
 						socketTimeout: 10_000,
@@ -95,7 +102,7 @@ export function createMailClient(
 									"This link expires in 24 hours. If you did not register, you can ignore this message.",
 							};
 				await transport.sendMail({
-					from: env.SMTP_FROM!,
+					from,
 					to,
 					subject: copy.subject,
 					text: copy.text,
