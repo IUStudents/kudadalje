@@ -8,11 +8,7 @@ const now = new Date("2026-12-22T15:00:00.000Z");
 function transactionalPrisma(tx: Record<string, unknown>) {
 	return {
 		$transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => {
-			try {
-				return await callback(tx);
-			} catch (error) {
-				throw error;
-			}
+			return await callback(tx);
 		}),
 		user: { findUnique: vi.fn() },
 	};
