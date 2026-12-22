@@ -55,9 +55,17 @@ export default function LoginForm({
 		const passwordInput = el.elements.namedItem(
 			"password",
 		) as HTMLInputElement | null;
-		if (!emailInput?.value.trim() || !emailInput.validity.valid)
+		if (
+			!emailInput?.value.trim() ||
+			emailInput.value.trim().length > 254 ||
+			!emailInput.validity.valid
+		)
 			issues.email = t.emailError;
-		if (!passwordInput?.value || passwordInput.value.length < 8)
+		if (
+			!passwordInput?.value ||
+			passwordInput.value.length < 8 ||
+			passwordInput.value.length > 128
+		)
 			issues.password = t.passwordError;
 		return issues;
 	}

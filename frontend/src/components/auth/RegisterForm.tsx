@@ -1,5 +1,6 @@
 import { type SubmitEvent, useRef, useState } from "react";
-import type { Translations } from "../../lib/locale.ts";
+import { type RegisterRequest, TERMS_VERSION } from "../../lib/api.ts";
+import type { Locale, Translations } from "../../lib/locale.ts";
 import {
 	card,
 	checkbox,
@@ -17,7 +18,35 @@ const roleIcons = {
 	highSchool: "user-v1",
 	helpingOut: "student-v1",
 } as const;
-type Role = keyof typeof roleIcons;
+export type RegisterRole = keyof typeof roleIcons;
+
+type Role = RegisterRole;
+
+export type RegisterFormValues = {
+	firstName: string;
+	lastName: string;
+	username: string;
+	email: string;
+	password: string;
+	role: RegisterRole;
+};
+
+export function toRegisterRequest(
+	values: RegisterFormValues,
+	locale: Locale,
+): RegisterRequest {
+	return {
+		firstName: values.firstName.trim(),
+		lastName: values.lastName.trim(),
+		username: values.username.trim(),
+		email: values.email.trim(),
+		password: values.password,
+		role: values.role === "highSchool" ? "user" : "student",
+		locale,
+		termsAccepted: true,
+		termsVersion: TERMS_VERSION,
+	};
+}
 
 const signupField = "h-11 px-3";
 const details = [
@@ -29,17 +58,24 @@ const details = [
 type TextField =
 	(typeof details)[number]["name"] | "password" | "confirmPassword";
 type RegisterField = TextField | "role" | "terms";
+type ServerRegisterField = RegisterField | "form";
 type RegisterErrors = Partial<Record<RegisterField, string>>;
 
 type RegisterFormProps = {
 	t: Copy;
-	onSubmit: () => void;
+	locale: Locale;
+	onSubmit: (input: RegisterRequest) => Promise<boolean>;
+	pending?: boolean;
+	serverErrors?: Partial<Record<ServerRegisterField, string>>;
 	className?: string;
 };
 
 export default function RegisterForm({
 	t,
+	locale,
 	onSubmit,
+	pending = false,
+	serverErrors = {},
 	className = "",
 }: RegisterFormProps) {
 	const copy = t.signup;
@@ -50,6 +86,7 @@ export default function RegisterForm({
 	const [terms, setTerms] = useState(false);
 	const [showPassword, setShowPassword] = useState(false);
 	const [attempted, setAttempted] = useState(false);
+	const submitting = useRef(false);
 
 	function validate(): RegisterErrors {
 		const issues: RegisterErrors = {};
@@ -63,14 +100,31 @@ export default function RegisterForm({
 		// `.value` is the checked value (or "" when nothing is selected).
 		const roleGroup = el.elements.namedItem("role") as RadioNodeList | null;
 		if (!roleGroup?.value) issues.role = t.roleError;
-		if (!get("firstName")?.value.trim()) issues.firstName = t.firstNameError;
-		if (!get("lastName")?.value.trim()) issues.lastName = t.lastNameError;
-		const username = get("username")?.value;
-		if (!username || /\s/.test(username)) issues.username = t.usernameError;
+		const firstName = get("firstName")?.value.trim() ?? "";
+		const lastName = get("lastName")?.value.trim() ?? "";
+		if (!firstName || firstName.length > 50)
+			issues.firstName = t.firstNameError;
+		if (!lastName || lastName.length > 50) issues.lastName = t.lastNameError;
+		const username = get("username")?.value.trim() ?? "";
+		if (!/^[A-Za-z0-9_]{3,16}$/.test(username))
+			issues.username = t.usernameError;
 		const emailInput = get("email");
-		if (!emailInput?.validity.valid) issues.email = t.emailError;
+		if (
+			!emailInput?.value.trim() ||
+			emailInput.value.trim().length > 254 ||
+			!emailInput.validity.valid
+		)
+			issues.email = t.emailError;
 		const pwd = get("password")?.value ?? "";
-		if (pwd.length < 8) issues.password = t.signupPasswordError;
+		if (
+			pwd.length < 8 ||
+			pwd.length > 128 ||
+			!/[A-Z]/.test(pwd) ||
+			!/[a-z]/.test(pwd) ||
+			!/[0-9]/.test(pwd) ||
+			!/[\p{P}\p{S}]/u.test(pwd)
+		)
+			issues.password = t.signupPasswordError;
 		const confirm = get("confirmPassword")?.value ?? "";
 		if (!confirm) issues.confirmPassword = t.confirmPasswordError;
 		else if (confirm !== pwd)
@@ -81,6 +135,7 @@ export default function RegisterForm({
 
 	const v = useFieldValidation<RegisterField>(validate);
 	const { errors } = v;
+	const visibleErrors = { ...errors, ...serverErrors };
 
 	/** Field name from any form control; used by the shared change/blur handlers. */
 	function fieldName(event: { target: EventTarget }): RegisterField {
@@ -95,14 +150,39 @@ export default function RegisterForm({
 		return el?.value ?? "";
 	}
 
-	function submit(event: SubmitEvent<HTMLFormElement>) {
+	async function submit(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
+		if (pending || submitting.current) return;
 		const issues = validate();
 		const first = Object.keys(issues)[0] as RegisterField | undefined;
 		setAttempted(true);
 		v.showAllErrors(issues);
 		if (!first) {
-			onSubmit();
+			const el = form.current;
+			const roleGroup = el?.elements.namedItem("role") as RadioNodeList | null;
+			if (!el || !roleGroup?.value) return;
+			submitting.current = true;
+			try {
+				const success = await onSubmit(
+					toRegisterRequest(
+						{
+							firstName: fieldValue("firstName"),
+							lastName: fieldValue("lastName"),
+							username: fieldValue("username"),
+							email: fieldValue("email"),
+							password: fieldValue("password"),
+							role: roleGroup.value as RegisterRole,
+						},
+						locale,
+					),
+				);
+				if (success) {
+					setPassword("");
+					setConfirmPassword("");
+				}
+			} finally {
+				submitting.current = false;
+			}
 			return;
 		}
 		const firstInput = event.currentTarget.querySelector<HTMLInputElement>(
@@ -158,6 +238,7 @@ export default function RegisterForm({
 								{t[name]}
 							</label>
 							<input
+								disabled={pending}
 								className={v.fieldClass(name, signupField)}
 								id={`register-${name}`}
 								name={name}
@@ -166,11 +247,13 @@ export default function RegisterForm({
 								autoComplete={autoComplete}
 								autoCapitalize={name === "username" ? "none" : undefined}
 								required
-								aria-invalid={!!errors[name]}
-								aria-describedby={errors[name] ? `${name}-error` : undefined}
+								aria-invalid={!!visibleErrors[name]}
+								aria-describedby={
+									visibleErrors[name] ? `${name}-error` : undefined
+								}
 								onAnimationEnd={() => v.stopShake(name)}
 							/>
-							<ErrorSlot id={`${name}-error`}>{errors[name]}</ErrorSlot>
+							<ErrorSlot id={`${name}-error`}>{visibleErrors[name]}</ErrorSlot>
 						</div>
 					))}
 					<PasswordField
@@ -179,6 +262,7 @@ export default function RegisterForm({
 						className={signupField}
 						value={password}
 						onChange={setPassword}
+						disabled={pending}
 						show={showPassword}
 						onToggleShow={() => setShowPassword((shown) => !shown)}
 						label={t.password}
@@ -187,7 +271,7 @@ export default function RegisterForm({
 						autoComplete="new-password"
 						hint={t.passwordHint}
 						hintId="password-hint"
-						error={errors.password}
+						error={visibleErrors.password}
 						shaking={!!v.shaking.password}
 						onAnimationEnd={() => v.stopShake("password")}
 					/>
@@ -197,6 +281,7 @@ export default function RegisterForm({
 						className={signupField}
 						value={confirmPassword}
 						onChange={setConfirmPassword}
+						disabled={pending}
 						eye
 						show={showPassword}
 						onToggleShow={() => setShowPassword((shown) => !shown)}
@@ -204,7 +289,7 @@ export default function RegisterForm({
 						showLabel={t.showConfirm}
 						hideLabel={t.hideConfirm}
 						autoComplete="new-password"
-						error={errors.confirmPassword}
+						error={visibleErrors.confirmPassword}
 						shaking={!!v.shaking.confirmPassword}
 						onAnimationEnd={() => v.stopShake("confirmPassword")}
 					/>
@@ -212,23 +297,24 @@ export default function RegisterForm({
 				<div>
 					<label className="flex min-h-11 cursor-pointer items-center gap-3">
 						<input
+							disabled={pending}
 							type="checkbox"
 							name="terms"
 							checked={terms}
 							onChange={(event) => setTerms(event.target.checked)}
 							required
 							className={`${checkbox}${
-								errors.terms
+								visibleErrors.terms
 									? ` border-2 border-danger outline-2 outline-offset-2 outline-danger${v.shaking.terms ? ` ${shakeClass}` : ""}`
 									: ""
 							}`}
-							aria-invalid={!!errors.terms}
-							aria-describedby={errors.terms ? "terms-error" : undefined}
+							aria-invalid={!!visibleErrors.terms}
+							aria-describedby={visibleErrors.terms ? "terms-error" : undefined}
 							onAnimationEnd={() => v.stopShake("terms")}
 						/>
 						{t.terms}
 					</label>
-					<ErrorSlot id="terms-error">{errors.terms}</ErrorSlot>
+					<ErrorSlot id="terms-error">{visibleErrors.terms}</ErrorSlot>
 				</div>
 				<div>
 					<p id="auth-preview" className="mb-2 text-sm text-muted">
@@ -237,13 +323,23 @@ export default function RegisterForm({
 					<button
 						className={submitButton}
 						type="submit"
+						disabled={pending}
 						aria-describedby="auth-preview"
 					>
-						{copy.action}
+						{pending ? copy.pending : copy.action}
 					</button>
 				</div>
+				{serverErrors.form && (
+					<p role="alert" className="font-semibold text-danger">
+						{serverErrors.form}
+					</p>
+				)}
 				<p role="status" className="text-sm font-semibold empty:sr-only">
-					{attempted && Object.keys(errors).length === 0 ? t.valid : null}
+					{pending
+						? copy.pending
+						: attempted && Object.keys(errors).length === 0
+							? t.valid
+							: null}
 				</p>
 			</form>
 		</div>

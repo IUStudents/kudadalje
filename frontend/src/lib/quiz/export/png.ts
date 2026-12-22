@@ -66,7 +66,7 @@ function drawCard(
 		ctx.fillText(label, x, y);
 		return ctx.measureText(label).width;
 	}
-	function fit(
+	function fitText(
 		label: string,
 		maxWidth: number,
 		size: number,
@@ -101,7 +101,7 @@ function drawCard(
 	}
 	box(left, 150, 936, 3, c.sage);
 	text(sharing.myProfile.toUpperCase(), left, 209, 29, "bold", c.wine);
-	const title = fit(summary.profile.title, 936, 86, 58, 1, "display");
+	const title = fitText(summary.profile.title, 936, 86, 58, 1, "display");
 	text(summary.profile.title, left, 300, title.fontSize, "display");
 	if (summary.profile.flatMessage)
 		text(sharing.even, left, 345, 29, "regular", c.wine);
@@ -126,7 +126,7 @@ function drawCard(
 	summary.programs.forEach(({ name, percent, filterWarning }, index) => {
 		const y = 852 + index * 108;
 		box(left, y, 936, 2, c.sage);
-		const { lines, fontSize } = fit(name, 690, 36, 30, 2, "bold");
+		const { lines, fontSize } = fitText(name, 690, 36, 30, 2, "bold");
 		const warning = Boolean(filterWarning);
 		const start = y + 54 - (lines.length - 1) * 19 - (warning ? 15 : 0) + 12;
 		text(`0${index + 1}`, left, y + 65, 32, "bold", c.wine);

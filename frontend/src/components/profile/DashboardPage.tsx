@@ -1,13 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { localizeHref } from "../../data/navigation";
-import { dashboardQuery, UnauthenticatedError } from "../../lib/api";
+import {
+	clearDashboardCache,
+	dashboardQuery,
+	UnauthenticatedError,
+} from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import type { Locale } from "../../lib/locale";
 import AccountSections from "../ui/AccountSections";
 import { AccountLayout } from "./AccountPage";
 import Avatar from "./Avatar";
+import DashboardContent from "./DashboardContent";
 import EmptyState from "./EmptyState";
 
 const route = getRouteApi("/{-$locale}/dashboard");
@@ -40,6 +45,18 @@ export default function DashboardPage() {
 		...dashboardQuery(userId ?? ""),
 		enabled: !!userId,
 	});
+	const sections = ["posts", "replies", "bookmarks", "results"] as const;
+	const [activeSection, setActiveSection] =
+		useState<(typeof sections)[number]>("posts");
+	const onAuthFailure = useCallback(() => {
+		clearDashboardCache();
+		expireSession();
+		void navigate({
+			to: "/{-$locale}/login",
+			params: (prev) => ({ ...prev }),
+			replace: true,
+		});
+	}, [expireSession, navigate]);
 	useEffect(() => {
 		if (verified && status === "guest") {
 			void navigate({
@@ -93,8 +110,6 @@ export default function DashboardPage() {
 	const { profile } = data;
 	const name = `${profile.firstName} ${profile.lastName}`;
 	const quizResults = data.savedQuiz.quizResults;
-	const sections = ["posts", "replies", "bookmarks", "results"] as const;
-
 	return (
 		<AccountLayout
 			title={t.mine}
@@ -157,6 +172,7 @@ export default function DashboardPage() {
 				initial="posts"
 				label={t.activity}
 				labels={t}
+				onChange={setActiveSection}
 			>
 				{(tab) =>
 					tab === "results" ? (
@@ -187,12 +203,15 @@ export default function DashboardPage() {
 							/>
 						)
 					) : (
-						<div className="rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8">
-							<h2 className="font-display text-2xl font-semibold">
-								{t.dashboard.unavailableTitle}
-							</h2>
-							<p className="mt-2 text-muted">{t.dashboard.unavailableText}</p>
-						</div>
+						<DashboardContent
+							key={`${userId}-${locale}-${tab}`}
+							tab={tab}
+							userId={user.id}
+							locale={locale}
+							t={t}
+							active={activeSection === tab}
+							onAuthFailure={onAuthFailure}
+						/>
 					)
 				}
 			</AccountSections>

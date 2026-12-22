@@ -76,7 +76,22 @@
 			"moderator": "Moderator/ica",
 			"admin": "Administrator/ica"
 		},
+		"content": {
+			"loading": "Učitavamo vašu aktivnost…",
+			"errorTitle": "Nismo mogli učitati ovu sekciju",
+			"errorText": "Ova sekcija je privremeno nedostupna. Pokušajte ponovo.",
+			"retry": "Pokušaj ponovo",
+			"loadMore": "Učitaj još",
+			"loadingMore": "Učitavamo još…"
+		},
+		"status": {
+			"visible": "Vidljivo",
+			"pending": "Na čekanju"
+		},
 		"unavailableTitle": "Još nije povezano",
-		"unavailableText": "Ovaj dio vaše kontrolne table čeka backend endpoint, pa se ovdje ne prikazuju ogledni ni demo podaci."
+		"unavailableText": "Ovaj dio vaše kontrolne table čeka backend endpoint, pa se ovdje ne prikazuju ogledni ni demo podaci.",
+		"replyCount": "Odgovori",
+		"score": "Bodovi",
+		"savedAt": "Sačuvano"
 	}
 }

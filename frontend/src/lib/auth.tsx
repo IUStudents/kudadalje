@@ -15,6 +15,7 @@ import {
 } from "react";
 import {
 	type AuthUser,
+	clearDashboardCache,
 	getCurrentUser,
 	type LoginRequest,
 	profileKey,
@@ -51,6 +52,7 @@ function useSessionState() {
 	const apply = useCallback(
 		(next: Session, key: string) => {
 			if (!next.user || owner.current !== next.user.id) {
+				clearDashboardCache();
 				client.removeQueries({ queryKey: profileKey });
 				setLogoutError(false);
 			}
@@ -72,7 +74,7 @@ function useSessionState() {
 			const id = ++revision.current;
 			const key = locationKey(location);
 			try {
-				const { user } = await client.fetchQuery({
+				const { user } = await client.query({
 					queryKey: sessionKey,
 					queryFn: ({ signal }) => getCurrentUser(signal),
 					staleTime: 0,
@@ -137,6 +139,8 @@ function useSessionState() {
 		if (changing.current) return;
 		changing.current = true;
 		cancelCheck();
+		clearDashboardCache();
+		client.removeQueries({ queryKey: profileKey });
 		try {
 			const { user } = await signIn(input);
 			apply(
@@ -153,6 +157,7 @@ function useSessionState() {
 	async function logout() {
 		if (changing.current) return;
 		changing.current = true;
+		clearDashboardCache();
 		setLoggingOut(true);
 		setLogoutError(false);
 		cancelCheck();

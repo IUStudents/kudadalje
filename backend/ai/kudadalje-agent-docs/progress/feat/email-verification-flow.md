@@ -1,0 +1,3 @@
+2026-12-22 11:00 CET | Junie | Started Task 07; recorded baseline worktree status and branch `feat/email-verification-flow` | Preserved pre-existing `.gitignore` change and untracked task plans; verification pending
+2026-12-22 11:42 CET | Junie | Completed core email verification/resend service/routes and focused service tests | Backend Biome, 16 focused tests, typecheck, build, and `git diff --check` passed; repository transaction/concurrency edge-case tests remain incomplete per Task 07 checklist
+2026-12-22 16:27 CET | Junie | Added repository transaction and resend coverage; applied per-route verification rate limits | 21 focused backend tests passed; backend typecheck and build passed

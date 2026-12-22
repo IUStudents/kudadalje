@@ -12,6 +12,9 @@ const vite = await createServer({
 });
 after(() => vite.close());
 const api = await vite.ssrLoadModule("/src/lib/api.ts");
+const registerForm = await vite.ssrLoadModule(
+	"/src/components/auth/RegisterForm.tsx",
+);
 const { getAuthHrefs, localizeHref } = await vite.ssrLoadModule(
 	"/src/data/navigation.ts",
 );
@@ -22,6 +25,10 @@ const apiSource = readText("../src/lib/api.ts");
 const authPageSource = readText("../src/components/auth/AuthPage.tsx");
 const dashboardSource = readText("../src/components/profile/DashboardPage.tsx");
 const loginFormSource = readText("../src/components/auth/LoginForm.tsx");
+const registerFormSource = readText("../src/components/auth/RegisterForm.tsx");
+const verificationSource = readText(
+	"../src/components/auth/VerificationPage.tsx",
+);
 const caddySources = [
 	"../../Caddyfile.local",
 	"../../staging.caddy",
@@ -141,6 +148,121 @@ test("auth checks distinguish expiry, invalid credentials and service failures",
 		throw new TypeError("offline");
 	};
 	await assert.rejects(api.getCurrentUser(), api.ApiNetworkError);
+});
+
+test("registration posts the exact backend payload without confirmation password", async () => {
+	const input = {
+		firstName: "Aida",
+		lastName: "Test",
+		username: "aida_1",
+		email: "aida@example.com",
+		password: "SecurePass1!",
+		role: "user",
+		locale: "bs",
+		termsAccepted: true,
+		termsVersion: api.TERMS_VERSION,
+	};
+	responder = async () =>
+		jsonResponse(201, {
+			...userPayload(),
+			verificationRequired: true,
+			emailDelivery: "sent",
+		});
+	const result = await api.register(input);
+	assert.equal(calls[0].path, "/api/auth/register");
+	assert.equal(calls[0].init.method, "POST");
+	assert.equal(calls[0].init.credentials, "include");
+	assert.equal(calls[0].init.cache, "no-store");
+	assert.deepEqual(JSON.parse(calls[0].init.body), input);
+	assert.equal("confirmPassword" in JSON.parse(calls[0].init.body), false);
+	assert.equal(result.emailDelivery, "sent");
+});
+
+test("registration maps both UI roles to the exact backend payload", () => {
+	const base = {
+		firstName: " Aida ",
+		lastName: " Test ",
+		username: " aida_1 ",
+		email: " aida@example.com ",
+		password: "SecurePass1!",
+	};
+	assert.deepEqual(
+		registerForm.toRegisterRequest({ ...base, role: "highSchool" }, "bs"),
+		{
+			...base,
+			firstName: "Aida",
+			lastName: "Test",
+			username: "aida_1",
+			email: "aida@example.com",
+			role: "user",
+			locale: "bs",
+			termsAccepted: true,
+			termsVersion: api.TERMS_VERSION,
+		},
+	);
+	assert.deepEqual(
+		registerForm.toRegisterRequest({ ...base, role: "helpingOut" }, "en"),
+		{
+			...base,
+			firstName: "Aida",
+			lastName: "Test",
+			username: "aida_1",
+			email: "aida@example.com",
+			role: "student",
+			locale: "en",
+			termsAccepted: true,
+			termsVersion: api.TERMS_VERSION,
+		},
+	);
+	assert.doesNotMatch(registerFormSource, /confirmPassword:\s/);
+});
+
+test("registration pending state blocks duplicate submission and clears passwords only after success", () => {
+	assert.match(
+		registerFormSource,
+		/if \(pending \|\| submitting\.current\) return/,
+	);
+	assert.match(registerFormSource, /disabled=\{pending\}/);
+	assert.match(
+		registerFormSource,
+		/if \(success\) \{[\s\S]*setPassword\(""\);[\s\S]*setConfirmPassword\(""\);/,
+	);
+});
+
+test("registration outcomes and server conflicts stay localized and non-sensitive", () => {
+	assert.match(authPageSource, /email_already_registered/);
+	assert.match(authPageSource, /username_already_registered/);
+	assert.match(authPageSource, /setRegisterFieldError\(field\)/);
+	assert.match(authPageSource, /registrationNotice: "created"/);
+	assert.match(
+		authPageSource,
+		/registrationNotice:[\s\S]*result\.emailDelivery === "sent" \? "sent" : "failed"/,
+	);
+	assert.match(authPageSource, /to: "\/\{-\$locale\}\/signup\/verification"/);
+	assert.match(
+		authPageSource,
+		/params: \{ locale: locale === "en" \? "en" : undefined \}/,
+	);
+	assert.doesNotMatch(
+		authPageSource,
+		/localStorage|sessionStorage|document\.cookie|console\.log/,
+	);
+});
+
+test("API errors preserve backend field metadata", async () => {
+	responder = async () =>
+		jsonResponse(409, {
+			title: "Conflict",
+			detail: "Username already registered",
+			code: "username_already_registered",
+			field: "username",
+		});
+	await assert.rejects(api.register({}), (error) => {
+		assert.equal(error.code, "username_already_registered");
+		assert.equal(error.field, "username");
+		assert.equal(error.status, 409);
+		return true;
+	});
 });
 
 test("dashboard query expires after 30 seconds and rejects a mismatched owner", async () => {
@@ -263,7 +385,50 @@ function valueAt(object, path) {
 	return path.split(".").reduce((current, key) => current?.[key], object);
 }
 
-test("auth and dashboard copy is complete in Bosnian and English", () => {
+test("auth login errors render distinct localized copy and actions", () => {
+	for (const key of [
+		"invalidCredentials",
+		"accountPending",
+		"accountSuspended",
+		"validationError",
+		"serviceError",
+		"verificationAction",
+	]) {
+		assert.match(authPageSource, new RegExp(`t\\.login\\.${key}`));
+	}
+	assert.match(authPageSource, /error\.code === "account_pending"/);
+	assert.match(authPageSource, /error\.code === "account_suspended"/);
+	assert.match(authPageSource, /error\.code === "invalid_credentials"/);
+	assert.match(authPageSource, /to="\/\{-\$locale\}\/signup\/verification"/);
+});
+
+test("auth registration copy is complete in Bosnian and English", () => {
+	const authEn = JSON.parse(readText("../content/locale/en/auth.json"));
+	const authBs = JSON.parse(readText("../content/locale/bs/auth.json"));
+	assert.deepEqual(translationKeys(authBs), translationKeys(authEn));
+	for (const path of [
+		"login.invalidCredentials",
+		"login.accountPending",
+		"login.accountSuspended",
+		"login.validationError",
+		"login.serviceError",
+		"login.verificationAction",
+		"signup.pending",
+		"signup.validationError",
+		"signup.conflictError",
+		"signup.serviceError",
+		"usernameError",
+		"signupPasswordError",
+	]) {
+		for (const translations of [authEn, authBs]) {
+			const value = valueAt(translations, path);
+			assert.equal(typeof value, "string", `auth.${path}`);
+			assert.ok(value.trim(), `auth.${path}`);
+		}
+	}
+});
+
+test("shared auth and dashboard copy is complete in Bosnian and English", () => {
 	const required = {
 		common: [
 			"header.retry",
@@ -309,6 +474,8 @@ test("credentials and private responses are not persisted or shared-cached", () 
 		authPageSource,
 		dashboardSource,
 		loginFormSource,
+		registerFormSource,
+		verificationSource,
 	])
 		assert.doesNotMatch(source, /localStorage|sessionStorage|document\.cookie/);
 	assert.doesNotMatch(apiSource, /console\./);
@@ -317,5 +484,108 @@ test("credentials and private responses are not persisted or shared-cached", () 
 	for (const caddy of caddySources) {
 		assert.doesNotMatch(caddy, /^\s*cache\b/im);
 		assert.doesNotMatch(caddy, /Cache-Control/i);
+	}
+});
+
+test("dashboard content API functions use canonical owner-only paths and queries", async () => {
+	responder = async () =>
+		jsonResponse(200, { items: [], page: 1, pageSize: 20, total: 0 });
+
+	await api.getMyPosts(1, 20);
+	assert.equal(calls.at(-1).path, "/api/users/me/posts?page=1&pageSize=20");
+	assert.equal(calls.at(-1).init.credentials, "include");
+	assert.equal(calls.at(-1).init.cache, "no-store");
+
+	await api.getMyReplies(2, 5);
+	assert.equal(calls.at(-1).path, "/api/users/me/replies?page=2&pageSize=5");
+
+	await api.getMyBookmarks(3, 10, "en");
+	assert.equal(
+		calls.at(-1).path,
+		"/api/users/me/bookmarks?page=3&pageSize=10&locale=en",
+	);
+	assert.ok(calls.every(({ path }) => !path.includes("userId")));
+});
+
+test("dashboard tab cache is private, locale-aware, expiring, and clearable", () => {
+	api.clearDashboardCache();
+	const entry = {
+		userId: "user-1",
+		tab: "bookmarks",
+		locale: "en",
+		items: [],
+		page: 1,
+		pageSize: 20,
+		total: 0,
+		fetchedAt: now,
+	};
+	api.setDashboardTabCache(entry);
+	assert.equal(api.getDashboardTabCache("user-1", "bookmarks", "en"), entry);
+	assert.equal(
+		api.getDashboardTabCache("user-1", "bookmarks", "bs"),
+		undefined,
+	);
+	assert.equal(
+		api.getDashboardTabCache("other-user", "bookmarks", "en"),
+		undefined,
+	);
+	now += api.DASHBOARD_CACHE_TTL_MS;
+	assert.equal(
+		api.getDashboardTabCache("user-1", "bookmarks", "en"),
+		undefined,
+	);
+
+	api.setDashboardTabCache({ ...entry, fetchedAt: now });
+	api.clearDashboardCache();
+	assert.equal(
+		api.getDashboardTabCache("user-1", "bookmarks", "en"),
+		undefined,
+	);
+});
+
+test("real dashboard content stays lazy and never substitutes demo data", () => {
+	assert.match(dashboardSource, /<DashboardContent/);
+	assert.match(dashboardSource, /active=\{activeSection === tab\}/);
+	assert.match(dashboardSource, /onChange=\{setActiveSection\}/);
+	assert.doesNotMatch(
+		dashboardSource,
+		/useDemoSession|VITE_SHOW_DEMO_ACCOUNTS/,
+	);
+	assert.doesNotMatch(dashboardSource, /unavailableTitle/);
+	assert.doesNotMatch(dashboardSource, /fetch.*quiz|quiz-results/);
+});
+
+test("dashboard content source includes bilingual states, status labels, linking, and pagination", () => {
+	const contentSource = readText(
+		"../src/components/profile/DashboardContent.tsx",
+	);
+	assert.match(contentSource, /getMyPosts|getDashboardTabPage/);
+	assert.match(contentSource, /loadMore/);
+	assert.match(contentSource, /mergeItems/);
+	assert.match(contentSource, /UnauthenticatedError/);
+	assert.match(contentSource, /programLink/);
+	assert.match(contentSource, /statusLabel/);
+	assert.match(contentSource, /clearDashboardCache/);
+	for (const language of ["en", "bs"]) {
+		const profile = JSON.parse(
+			readText(`../content/locale/${language}/profile.json`),
+		);
+		for (const path of [
+			"dashboard.content.loading",
+			"dashboard.content.errorTitle",
+			"dashboard.content.errorText",
+			"dashboard.content.retry",
+			"dashboard.content.loadMore",
+			"dashboard.content.loadingMore",
+			"dashboard.status.visible",
+			"dashboard.status.pending",
+			"dashboard.replyCount",
+			"dashboard.score",
+			"dashboard.savedAt",
+		]) {
+			const value = valueAt(profile, path);
+			assert.equal(typeof value, "string", `profile.${path}`);
+			assert.ok(value.trim(), `profile.${path}`);
+		}
 	}
 });

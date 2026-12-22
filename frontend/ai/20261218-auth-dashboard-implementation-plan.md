@@ -89,13 +89,10 @@
 
 **Task 4 findings and implementation details:**
 
-- Identity/profile and saved quiz results use the existing `GET /api/users/me` contract, `{ profile, savedQuiz: { quizResults } }`. No separate quiz-results endpoint is required for the current dashboard. The backend capability matrix allows `saveQuizResults` for every role, so the results tab is shown to every authenticated role; an empty result set shows the localized empty state with a quiz link.
-- Added Posts, Replies, Bookmarks, and Quiz results activity tabs to the real dashboard. The quiz tab renders the API results. The other three tabs render a localized “not connected yet” state and never substitute demo or sample data.
-- No existing user-scoped posts, replies, or bookmarks endpoint was found. Forum routes are university/question-scoped and provide no author filter, so the frontend does not scan public forum content as a substitute. Bookmark tables exist in Prisma, but there are no bookmark routes or contracts.
-- **Backend follow-up — posts:** add authenticated, owner-only `GET /api/users/me/posts?page=1&pageSize=20`, newest first, returning `{ items, page, pageSize, total }`. Each item should carry the existing question fields plus `universitySlug` so the dashboard can link to the thread.
-- **Backend follow-up — replies:** add authenticated, owner-only `GET /api/users/me/replies?page=1&pageSize=20`, newest first, returning `{ items, page, pageSize, total }`. Each item should carry the existing reply fields plus `question: { id, title, universitySlug }` for context and linking.
-- **Backend follow-up — bookmarks:** add authenticated, owner-only `GET /api/users/me/bookmarks?page=1&pageSize=20&locale=bs|en`, newest first, returning `{ items, page, pageSize, total }`. Use one unified item shape: `{ type: "university" | "faculty" | "program", id, name, universitySlug, facultySlug: string | null, programSlug: string | null, createdAt }`.
-- **Backend follow-up — profile route registration:** the users plugin is mounted with prefix `/api/users` while its inner GET/PATCH routes are `/users/me`, and Caddy has no rewrite, so the registered path is `/api/users/users/me`; the canonical `/api/users/me` used by the frontend and this plan is not currently registered. Change the inner routes to `/me` under the existing prefix (preferred) or mount the plugin at `/api`, and reconcile the exported `userMeResponseSchema` with the actual `{ profile, savedQuiz }` response. No backend route was created or modified in this frontend task.
+- Identity/profile and saved quiz results use `GET /api/users/me`, returning `{ profile, savedQuiz: { quizResults } }`; no separate quiz-results endpoint exists by design.
+- Posts, replies, bookmarks, and quiz results are rendered in the real dashboard. Posts, replies, and bookmarks use authenticated owner-only APIs with localized loading, empty, error/retry, pagination, status, and link states; demo data is never substituted.
+- Final backend contracts are implemented: `GET /api/users/me/posts?page&pageSize`, `GET /api/users/me/replies?page&pageSize`, and `GET /api/users/me/bookmarks?page&pageSize&locale=bs|en` return `{ items, page, pageSize, total }`, filter by the session owner, exclude hidden/rejected/deleted content, and localize bookmark names with English/Bosnian/slug fallback.
+- The canonical profile routes are `GET/PATCH /api/users/me`; the doubled `/api/users/users/me` path is not registered, and no `/api/users/me/quiz-results` endpoint exists.
 
 **Task 4 verification:** Focused Biome, full Biome CI, `npm run check`, `npm run build`, `git diff --check`, and profile translation-key parity passed. Live dashboard-content verification was not claimed because the canonical profile route registration and the three missing content endpoints require the backend follow-ups above.
 
@@ -117,17 +114,17 @@
 
 **Task 5 verification:** The focused auth/dashboard test file passed. Full Biome CI, `npm run check`, `npm run build`, both `VITE_SHOW_DEMO_ACCOUNTS=true` and `VITE_SHOW_DEMO_ACCOUNTS=false` builds, and `git diff --check` passed. No backend routes were modified in Task 5, and nothing was committed or pushed.
 
-**Unresolved backend dependencies:**
+**Remaining deployment follow-ups:**
 
-- Register the canonical `GET/PATCH /api/users/me` route; the current plugin prefix plus inner `/users/me` routes register `/api/users/users/me`, while the frontend calls `/api/users/me`. Reconcile the exported `userMeResponseSchema` with the actual `{ profile, savedQuiz }` response.
-- Add the authenticated, owner-only user-scoped posts, replies, and bookmarks endpoints proposed in Task 4. Until then, those dashboard tabs intentionally show a localized not-connected state rather than demo data.
-- Live end-to-end verification of guest/authenticated dashboard navigation, expired sessions, API failures, demo isolation, and cache timing remains blocked on the canonical profile route and a running backend scenario; it was not claimed from compile/build and focused tests alone.
-- Earlier follow-ups remain open: confirm Redis deployment exposure/access controls, and correct the backend blueprint statement that registration sets a session cookie.
+- Supply real staging/production SMTP values outside Git before enabling verification: `EMAIL_VERIFICATION_ENABLED=true`, HTTPS `APP_PUBLIC_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
+- Confirm Redis network exposure and access controls for deployment; the local Compose stack uses password-protected Redis, while production network policy remains an operator-owned input.
+- The settings UI is still demo-backed; wiring it to `PATCH /api/users/me` remains future work by design.
+- A live SMTP-catcher/staging verification flow was not run because no catcher or SMTP account was supplied. No raw token or credential was recorded.
 
 **Final checkpoint:** Tasks 0–5 are complete within the frontend scope, with the backend dependencies above documented. Stop here and do not proceed without the user’s instruction.
 
 ## Public Interfaces and Configuration
-- Existing API routes only: `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/logout`, and `GET /api/users/me`; no route creation is included.
+- Final API routes: `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/logout`, `POST /api/auth/verify-email`, `POST /api/auth/resend-verification`, `GET/PATCH /api/users/me`, `GET /api/users/me/posts`, `GET /api/users/me/replies`, and `GET /api/users/me/bookmarks`. There is intentionally no `/api/users/me/quiz-results` route.
 - Frontend login submission will pass the entered credentials to the auth API rather than treating local validation as successful login.
 - The dashboard will consume authenticated identity/permissions plus user-scoped profile/content data from existing API contracts.
 - `VITE_SHOW_DEMO_ACCOUNTS` controls whether the demo box is compiled/shown; default `false`, local/staging `true`, production `false`.

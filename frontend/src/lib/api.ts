@@ -29,6 +29,28 @@ export interface LoginRequest {
 	rememberMe?: boolean;
 }
 
+export const TERMS_VERSION = "1";
+
+export interface RegisterRequest {
+	username: string;
+	email: string;
+	password: string;
+	firstName: string;
+	lastName: string;
+	role: "user" | "student";
+	locale: "bs" | "en";
+	termsAccepted: true;
+	termsVersion: string;
+}
+
+export type EmailDelivery = "sent" | "failed" | "not_required";
+
+export interface RegisterResponse {
+	user: AuthUser;
+	verificationRequired: boolean;
+	emailDelivery: EmailDelivery;
+}
+
 export interface UserProfile extends AuthUser {
 	bio: string | null;
 	universityId: string | null;
@@ -54,10 +76,103 @@ export interface UserMeResponse {
 	};
 }
 
+export type DashboardStatus = "visible" | "pending";
+export type DashboardBookmarkType = "university" | "faculty" | "program";
+
+export interface DashboardAuthor {
+	id: string;
+	role: AuthRole;
+}
+
+export interface DashboardPost {
+	id: string;
+	universityId: string;
+	universitySlug: string;
+	title: string;
+	body: string;
+	status: DashboardStatus;
+	replyCount: number;
+	score: number;
+	author: DashboardAuthor;
+	createdAt: string;
+	lastActivityAt: string;
+	lockedAt: string | null;
+	pinnedAt: string | null;
+}
+
+export interface DashboardReply {
+	id: string;
+	questionId: string;
+	parentId: string | null;
+	depth: number;
+	body: string;
+	status: DashboardStatus;
+	score: number;
+	author: DashboardAuthor;
+	createdAt: string;
+	question: {
+		id: string;
+		title: string;
+		universitySlug: string;
+	};
+}
+
+export interface DashboardBookmark {
+	type: DashboardBookmarkType;
+	id: string;
+	name: string;
+	universitySlug: string;
+	facultySlug: string | null;
+	programSlug: string | null;
+	createdAt: string;
+}
+
+export interface PaginatedDashboardPosts {
+	items: DashboardPost[];
+	page: number;
+	pageSize: number;
+	total: number;
+}
+
+export interface PaginatedDashboardReplies {
+	items: DashboardReply[];
+	page: number;
+	pageSize: number;
+	total: number;
+}
+
+export interface PaginatedDashboardBookmarks {
+	items: DashboardBookmark[];
+	page: number;
+	pageSize: number;
+	total: number;
+}
+
+export type DashboardTab = "posts" | "replies" | "bookmarks";
+export type DashboardTabPage =
+	| PaginatedDashboardPosts
+	| PaginatedDashboardReplies
+	| PaginatedDashboardBookmarks;
+export type DashboardTabItem =
+	DashboardPost | DashboardReply | DashboardBookmark;
+
+export interface DashboardTabCacheEntry {
+	userId: string;
+	tab: DashboardTab;
+	locale: "bs" | "en";
+	items: DashboardTabItem[];
+	page: number;
+	pageSize: number;
+	total: number;
+	fetchedAt: number;
+}
+
 export class ApiError extends Error {
 	constructor(
 		message: string,
 		readonly status: number,
+		readonly code?: string,
+		readonly field?: string,
 	) {
 		super(message);
 		this.name = "ApiError";
@@ -66,8 +181,12 @@ export class ApiError extends Error {
 
 /** A 401 is an expected auth state, distinct from a service/network failure. */
 export class UnauthenticatedError extends ApiError {
-	constructor(message = "Authentication required") {
-		super(message, 401);
+	constructor(
+		message = "Authentication required",
+		code?: string,
+		field?: string,
+	) {
+		super(message, 401, code, field);
 		this.name = "UnauthenticatedError";
 	}
 }
@@ -89,6 +208,8 @@ export class ApiProtocolError extends Error {
 interface ProblemDetails {
 	title?: unknown;
 	detail?: unknown;
+	code?: unknown;
+	field?: unknown;
 }
 
 function isProblemDetails(value: unknown): value is ProblemDetails {
@@ -133,8 +254,12 @@ async function requestJson<T>(
 			(typeof details?.detail === "string" && details.detail) ||
 			(typeof details?.title === "string" && details.title) ||
 			`API request failed (${response.status})`;
-		if (response.status === 401) throw new UnauthenticatedError(message);
-		throw new ApiError(message, response.status);
+		const code = typeof details?.code === "string" ? details.code : undefined;
+		const field =
+			typeof details?.field === "string" ? details.field : undefined;
+		if (response.status === 401)
+			throw new UnauthenticatedError(message, code, field);
+		throw new ApiError(message, response.status, code, field);
 	}
 
 	return payload as T;
@@ -170,12 +295,171 @@ export async function getCurrentUser(
 	);
 }
 
+export async function verifyEmail(token: string): Promise<{ verified: true }> {
+	return requestJson("/api/auth/verify-email", {
+		method: "POST",
+		body: JSON.stringify({ token }),
+	});
+}
+
+export async function resendVerification(
+	email: string,
+): Promise<{ accepted: true }> {
+	return requestJson("/api/auth/resend-verification", {
+		method: "POST",
+		body: JSON.stringify({ email }),
+	});
+}
+
 export async function login(input: LoginRequest): Promise<AuthResponse> {
 	const result = await requestJson<AuthResponse>("/api/auth/login", {
 		method: "POST",
 		body: JSON.stringify(input),
 	});
 	return checkedAuth(result);
+}
+
+export async function register(
+	input: RegisterRequest,
+): Promise<RegisterResponse> {
+	return requestJson<RegisterResponse>("/api/auth/register", {
+		method: "POST",
+		body: JSON.stringify(input),
+	});
+}
+
+function isDashboardPage(value: unknown): value is DashboardTabPage {
+	if (!value || typeof value !== "object") return false;
+	const page = value as Partial<DashboardTabPage>;
+	return (
+		Array.isArray(page.items) &&
+		Number.isInteger(page.page) &&
+		Number.isInteger(page.pageSize) &&
+		Number.isInteger(page.total)
+	);
+}
+
+function checkedDashboardPage<T extends DashboardTabPage>(value: unknown): T {
+	if (!isDashboardPage(value))
+		throw new ApiProtocolError(new Error("Invalid dashboard content"));
+	return value as T;
+}
+
+function dashboardPagePath(
+	tab: DashboardTab,
+	page: number,
+	pageSize: number,
+	locale?: "bs" | "en",
+) {
+	const params = new URLSearchParams({
+		page: String(page),
+		pageSize: String(pageSize),
+	});
+	if (tab === "bookmarks") params.set("locale", locale ?? "bs");
+	return `/api/users/me/${tab}?${params.toString()}`;
+}
+
+export async function getMyPosts(
+	page = 1,
+	pageSize = 20,
+	signal?: AbortSignal,
+): Promise<PaginatedDashboardPosts> {
+	return checkedDashboardPage<PaginatedDashboardPosts>(
+		await requestJson(dashboardPagePath("posts", page, pageSize), { signal }),
+	);
+}
+
+export async function getMyReplies(
+	page = 1,
+	pageSize = 20,
+	signal?: AbortSignal,
+): Promise<PaginatedDashboardReplies> {
+	return checkedDashboardPage<PaginatedDashboardReplies>(
+		await requestJson(dashboardPagePath("replies", page, pageSize), { signal }),
+	);
+}
+
+export async function getMyBookmarks(
+	page = 1,
+	pageSize = 20,
+	locale: "bs" | "en" = "bs",
+	signal?: AbortSignal,
+): Promise<PaginatedDashboardBookmarks> {
+	return checkedDashboardPage<PaginatedDashboardBookmarks>(
+		await requestJson(dashboardPagePath("bookmarks", page, pageSize, locale), {
+			signal,
+		}),
+	);
+}
+
+const dashboardTabCache = new Map<string, DashboardTabCacheEntry>();
+const dashboardPageRequests = new Map<string, Promise<DashboardTabPage>>();
+
+function dashboardTabKey(
+	userId: string,
+	tab: DashboardTab,
+	locale: "bs" | "en",
+) {
+	return `${userId}:${tab}:${locale}`;
+}
+
+function dashboardPageKey(
+	userId: string,
+	tab: DashboardTab,
+	locale: "bs" | "en",
+	page: number,
+	pageSize: number,
+) {
+	return `${dashboardTabKey(userId, tab, locale)}:${page}:${pageSize}`;
+}
+
+export function clearDashboardCache() {
+	dashboardTabCache.clear();
+	dashboardPageRequests.clear();
+}
+
+export function getDashboardTabCache(
+	userId: string,
+	tab: DashboardTab,
+	locale: "bs" | "en",
+): DashboardTabCacheEntry | undefined {
+	const key = dashboardTabKey(userId, tab, locale);
+	const entry = dashboardTabCache.get(key);
+	if (!entry) return undefined;
+	if (Date.now() - entry.fetchedAt >= DASHBOARD_CACHE_TTL_MS) {
+		dashboardTabCache.delete(key);
+		return undefined;
+	}
+	return entry;
+}
+
+export function setDashboardTabCache(entry: DashboardTabCacheEntry) {
+	dashboardTabCache.set(
+		dashboardTabKey(entry.userId, entry.tab, entry.locale),
+		entry,
+	);
+}
+
+export async function getDashboardTabPage(
+	userId: string,
+	tab: DashboardTab,
+	page: number,
+	pageSize: number,
+	locale: "bs" | "en",
+	signal?: AbortSignal,
+): Promise<DashboardTabPage> {
+	const key = dashboardPageKey(userId, tab, locale, page, pageSize);
+	const pending = dashboardPageRequests.get(key);
+	if (pending) return pending;
+	const request =
+		tab === "posts"
+			? getMyPosts(page, pageSize, signal)
+			: tab === "replies"
+				? getMyReplies(page, pageSize, signal)
+				: getMyBookmarks(page, pageSize, locale, signal);
+	const promise = request.finally(() => dashboardPageRequests.delete(key));
+	dashboardPageRequests.set(key, promise);
+	return promise;
 }
 
 export async function getMyProfile(
