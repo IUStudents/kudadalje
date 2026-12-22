@@ -6,7 +6,13 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import BaseLayout from "../../layouts/BaseLayout";
-import { type LoginRequest, UnauthenticatedError } from "../../lib/api";
+import {
+	ApiError,
+	type LoginRequest,
+	type RegisterRequest,
+	register,
+	UnauthenticatedError,
+} from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { resolveBookmarkIntent } from "../../lib/bookmarkIntent";
 import { resolveForumIntent } from "../../lib/forum/intent";
@@ -26,7 +32,17 @@ import RegisterForm from "./RegisterForm";
 import type { Mode } from "./useAuthModeTransition";
 
 const localeRoute = getRouteApi("/{-$locale}");
-type LoginError = "invalid" | "service";
+type LoginError =
+	"invalid" | "pending" | "suspended" | "validation" | "service";
+type RegisterError = "validation" | "conflict" | "service";
+type RegisterField = "email" | "username";
+type RegisterNotice = "created" | "sent" | "failed";
+
+declare module "@tanstack/react-router" {
+	interface HistoryState {
+		registrationNotice?: RegisterNotice;
+	}
+}
 
 /** Where focus goes once the incoming form has landed. */
 const focusTargetId = (mode: Mode) =>
@@ -98,6 +114,15 @@ function AuthPageContent({
 	const authChecking = !signup && (!verified || !!user);
 	const [loginPending, setLoginPending] = useState(false);
 	const [loginError, setLoginError] = useState<LoginError | null>(null);
+	const [registerPending, setRegisterPending] = useState(false);
+	const [registerError, setRegisterError] = useState<RegisterError | null>(
+		null,
+	);
+	const [registerFieldError, setRegisterFieldError] =
+		useState<RegisterField | null>(null);
+	const registrationNotice = useLocation({
+		select: (location) => location.state.registrationNotice,
+	});
 
 	useEffect(() => {
 		if (!signup && verified && user) {
@@ -138,10 +163,55 @@ function AuthPageContent({
 			await login(input);
 		} catch (error) {
 			setLoginError(
-				error instanceof UnauthenticatedError ? "invalid" : "service",
+				error instanceof ApiError && error.code === "account_pending"
+					? "pending"
+					: error instanceof ApiError && error.code === "account_suspended"
+						? "suspended"
+						: error instanceof ApiError && error.status === 400
+							? "validation"
+							: error instanceof UnauthenticatedError
+								? "invalid"
+								: "service",
 			);
 		} finally {
 			setLoginPending(false);
+		}
+	}
+
+	async function handleRegister(input: RegisterRequest): Promise<boolean> {
+		setRegisterError(null);
+		setRegisterFieldError(null);
+		setRegisterPending(true);
+		try {
+			const result = await register(input);
+			if (!result.verificationRequired) {
+				void navigate({
+					to: "/{-$locale}/login",
+					params: { locale: locale === "en" ? "en" : undefined },
+					state: { registrationNotice: "created" },
+				});
+			} else {
+				void navigate({
+					to: "/{-$locale}/signup/verification",
+					params: { locale: locale === "en" ? "en" : undefined },
+					state: {
+						registrationNotice:
+							result.emailDelivery === "sent" ? "sent" : "failed",
+					},
+				});
+			}
+			return true;
+		} catch (error) {
+			if (error instanceof ApiError) {
+				if (error.field === "email" || error.field === "username")
+					setRegisterFieldError(error.field);
+				else if (error.status === 400) setRegisterError("validation");
+				else if (error.status === 409) setRegisterError("conflict");
+				else setRegisterError("service");
+			} else setRegisterError("service");
+			return false;
+		} finally {
+			setRegisterPending(false);
 		}
 	}
 
@@ -209,7 +279,33 @@ function AuthPageContent({
 							</p>
 						)}
 						{signup ? (
-							<RegisterForm className="auth-form" t={t} onSubmit={() => {}} />
+							<RegisterForm
+								className="auth-form"
+								t={t}
+								locale={locale}
+								onSubmit={handleRegister}
+								pending={registerPending}
+								serverErrors={{
+									...(registerFieldError
+										? {
+												[registerFieldError]:
+													registerFieldError === "email"
+														? t.emailExists
+														: t.usernameExists,
+											}
+										: {}),
+									...(registerError
+										? {
+												form:
+													registerError === "validation"
+														? t.signup.validationError
+														: registerError === "conflict"
+															? t.signup.conflictError
+															: t.signup.serviceError,
+											}
+										: {}),
+								}}
+							/>
 						) : (
 							<LoginForm
 								className="auth-form"
@@ -219,9 +315,15 @@ function AuthPageContent({
 								error={
 									loginError === "invalid"
 										? t.login.invalidCredentials
-										: loginError === "service"
-											? t.login.serviceError
-											: undefined
+										: loginError === "pending"
+											? t.login.accountPending
+											: loginError === "suspended"
+												? t.login.accountSuspended
+												: loginError === "validation"
+													? t.login.validationError
+													: loginError === "service"
+														? t.login.serviceError
+														: undefined
 								}
 							/>
 						)}
@@ -239,6 +341,29 @@ function AuthPageContent({
 								{copy.switchLink}
 							</Link>
 						</p>
+						{registrationNotice && !signup && (
+							<p
+								role="status"
+								className="mt-4 rounded-leaf bg-alt px-4 py-3 font-semibold text-text"
+							>
+								{registrationNotice === "created"
+									? t.login.accountCreated
+									: registrationNotice === "failed"
+										? t.login.registrationDeliveryFailed
+										: t.login.registrationVerification}
+							</p>
+						)}
+						{(loginError === "pending" ||
+							registrationNotice === "sent" ||
+							registrationNotice === "failed") && (
+							<Link
+								className={`${link} mt-3 inline-block`}
+								to="/{-$locale}/signup/verification"
+								params={{ locale: locale === "en" ? "en" : undefined }}
+							>
+								{t.login.verificationAction}
+							</Link>
+						)}
 					</div>
 				</Container>
 				<p role="status" className="sr-only">

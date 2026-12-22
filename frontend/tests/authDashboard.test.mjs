@@ -143,6 +143,62 @@ test("auth checks distinguish expiry, invalid credentials and service failures",
 	await assert.rejects(api.getCurrentUser(), api.ApiNetworkError);
 });
 
+test("registration posts the exact backend payload without confirmation password", async () => {
+	const input = {
+		firstName: "Aida",
+		lastName: "Test",
+		username: "aida_1",
+		email: "aida@example.com",
+		password: "SecurePass1!",
+		role: "user",
+		locale: "bs",
+		termsAccepted: true,
+		termsVersion: api.TERMS_VERSION,
+	};
+	responder = async () =>
+		jsonResponse(201, {
+			...userPayload(),
+			verificationRequired: true,
+			emailDelivery: "sent",
+		});
+	const result = await api.register(input);
+	assert.equal(calls[0].path, "/api/auth/register");
+	assert.equal(calls[0].init.method, "POST");
+	assert.equal(calls[0].init.credentials, "include");
+	assert.equal(calls[0].init.cache, "no-store");
+	assert.deepEqual(JSON.parse(calls[0].init.body), input);
+	assert.equal("confirmPassword" in JSON.parse(calls[0].init.body), false);
+	assert.equal(result.emailDelivery, "sent");
+});
+
+test("registration uses both supported UI-to-backend role mappings", () => {
+	const formSource = readText("../src/components/auth/RegisterForm.tsx");
+	assert.match(
+		formSource,
+		/roleGroup\.value === "highSchool" \? "user" : "student"/,
+	);
+	assert.match(formSource, /termsAccepted: true/);
+	assert.match(formSource, /termsVersion: TERMS_VERSION/);
+	assert.match(formSource, /locale,/);
+	assert.doesNotMatch(formSource, /confirmPassword:\s/);
+});
+
+test("API errors preserve backend field metadata", async () => {
+	responder = async () =>
+		jsonResponse(409, {
+			title: "Conflict",
+			detail: "Username already registered",
+			code: "username_already_registered",
+			field: "username",
+		});
+	await assert.rejects(api.register({}), (error) => {
+		assert.equal(error.code, "username_already_registered");
+		assert.equal(error.field, "username");
+		assert.equal(error.status, 409);
+		return true;
+	});
+});
+
 test("dashboard query expires after 30 seconds and rejects a mismatched owner", async () => {
 	let profileCalls = 0;
 	responder = async (path) => {

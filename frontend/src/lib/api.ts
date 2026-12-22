@@ -29,6 +29,28 @@ export interface LoginRequest {
 	rememberMe?: boolean;
 }
 
+export const TERMS_VERSION = "1";
+
+export interface RegisterRequest {
+	username: string;
+	email: string;
+	password: string;
+	firstName: string;
+	lastName: string;
+	role: "user" | "student";
+	locale: "bs" | "en";
+	termsAccepted: true;
+	termsVersion: string;
+}
+
+export type EmailDelivery = "sent" | "failed" | "not_required";
+
+export interface RegisterResponse {
+	user: AuthUser;
+	verificationRequired: boolean;
+	emailDelivery: EmailDelivery;
+}
+
 export interface UserProfile extends AuthUser {
 	bio: string | null;
 	universityId: string | null;
@@ -59,6 +81,7 @@ export class ApiError extends Error {
 		message: string,
 		readonly status: number,
 		readonly code?: string,
+		readonly field?: string,
 	) {
 		super(message);
 		this.name = "ApiError";
@@ -67,8 +90,12 @@ export class ApiError extends Error {
 
 /** A 401 is an expected auth state, distinct from a service/network failure. */
 export class UnauthenticatedError extends ApiError {
-	constructor(message = "Authentication required") {
-		super(message, 401);
+	constructor(
+		message = "Authentication required",
+		code?: string,
+		field?: string,
+	) {
+		super(message, 401, code, field);
 		this.name = "UnauthenticatedError";
 	}
 }
@@ -91,6 +118,7 @@ interface ProblemDetails {
 	title?: unknown;
 	detail?: unknown;
 	code?: unknown;
+	field?: unknown;
 }
 
 function isProblemDetails(value: unknown): value is ProblemDetails {
@@ -136,8 +164,11 @@ async function requestJson<T>(
 			(typeof details?.title === "string" && details.title) ||
 			`API request failed (${response.status})`;
 		const code = typeof details?.code === "string" ? details.code : undefined;
-		if (response.status === 401) throw new UnauthenticatedError(message);
-		throw new ApiError(message, response.status, code);
+		const field =
+			typeof details?.field === "string" ? details.field : undefined;
+		if (response.status === 401)
+			throw new UnauthenticatedError(message, code, field);
+		throw new ApiError(message, response.status, code, field);
 	}
 
 	return payload as T;
@@ -195,6 +226,15 @@ export async function login(input: LoginRequest): Promise<AuthResponse> {
 		body: JSON.stringify(input),
 	});
 	return checkedAuth(result);
+}
+
+export async function register(
+	input: RegisterRequest,
+): Promise<RegisterResponse> {
+	return requestJson<RegisterResponse>("/api/auth/register", {
+		method: "POST",
+		body: JSON.stringify(input),
+	});
 }
 
 export async function getMyProfile(

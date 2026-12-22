@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { localizeHref } from "../../data/navigation";
 import BaseLayout from "../../layouts/BaseLayout";
@@ -20,6 +21,9 @@ export default function VerificationPage({
 	t: Translations<"auth">;
 }) {
 	const heading = useRouteHeadingFocus();
+	const registrationNotice = useLocation({
+		select: (location) => location.state.registrationNotice,
+	});
 	const submitted = useRef(false);
 	const verifyPending = useRef(false);
 	const resendPendingRef = useRef(false);
@@ -86,17 +90,24 @@ export default function VerificationPage({
 	}
 
 	const showResend =
-		state === "no-token" || state === "invalid" || state === "service";
+		registrationNotice === "failed" ||
+		state === "no-token" ||
+		state === "invalid" ||
+		state === "service";
 	const message =
-		state === "success"
-			? copy.success
-			: state === "invalid"
-				? copy.invalid
-				: state === "service"
-					? copy.serviceError
-					: state === "no-token"
-						? copy.noToken
-						: copy.loading;
+		registrationNotice === "failed"
+			? copy.registrationDeliveryFailed
+			: registrationNotice === "sent"
+				? copy.registrationSent
+				: state === "success"
+					? copy.success
+					: state === "invalid"
+						? copy.invalid
+						: state === "service"
+							? copy.serviceError
+							: state === "no-token"
+								? copy.noToken
+								: copy.loading;
 	return (
 		<BaseLayout>
 			<Header />
