@@ -8,6 +8,7 @@ import type { Locale } from "../../lib/locale";
 import AccountSections from "../ui/AccountSections";
 import { AccountLayout } from "./AccountPage";
 import Avatar from "./Avatar";
+import { DashboardPosts, DashboardReplies } from "./DashboardActivity";
 import EmptyState from "./EmptyState";
 
 const route = getRouteApi("/{-$locale}/dashboard");
@@ -158,7 +159,7 @@ export default function DashboardPage() {
 				label={t.activity}
 				labels={t}
 			>
-				{(tab) =>
+				{(tab, active) =>
 					tab === "results" ? (
 						quizResults.length > 0 ? (
 							<div className="rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8">
@@ -186,6 +187,22 @@ export default function DashboardPage() {
 								href={localizeHref("/quiz", locale)}
 							/>
 						)
+					) : tab === "posts" ? (
+						<DashboardPosts
+							key={user.id}
+							userId={user.id}
+							active={active}
+							locale={locale}
+							t={t}
+						/>
+					) : tab === "replies" ? (
+						<DashboardReplies
+							key={user.id}
+							userId={user.id}
+							active={active}
+							locale={locale}
+							t={t}
+						/>
 					) : (
 						<div className="rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8">
 							<h2 className="font-display text-2xl font-semibold">

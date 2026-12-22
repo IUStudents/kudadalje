@@ -76,6 +76,12 @@
 			"moderator": "Moderator/ica",
 			"admin": "Administrator/ica"
 		},
+		"activityLoading": "Učitavamo vašu aktivnost…",
+		"activityError": "Nismo mogli učitati ovaj dio. Pokušajte ponovo.",
+		"pending": "Čeka odobrenje",
+		"previous": "Prethodna",
+		"next": "Sljedeća",
+		"page": "Stranica {page} od {pages}",
 		"unavailableTitle": "Još nije povezano",
 		"unavailableText": "Ovaj dio vaše kontrolne table čeka backend endpoint, pa se ovdje ne prikazuju ogledni ni demo podaci."
 	}

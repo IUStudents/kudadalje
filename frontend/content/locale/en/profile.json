@@ -76,6 +76,12 @@
 			"moderator": "Moderator",
 			"admin": "Administrator"
 		},
+		"activityLoading": "Loading your activity…",
+		"activityError": "We could not load this section. Try again in a moment.",
+		"pending": "Awaiting review",
+		"previous": "Previous",
+		"next": "Next",
+		"page": "Page {page} of {pages}",
 		"unavailableTitle": "Not connected yet",
 		"unavailableText": "This part of your dashboard is waiting for a backend endpoint, so no sample or demo data is shown here."
 	}

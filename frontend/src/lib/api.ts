@@ -54,6 +54,32 @@ export interface UserMeResponse {
 	};
 }
 
+export interface ActivityPage<T> {
+	items: T[];
+	page: number;
+	pageSize: number;
+	total: number;
+}
+
+interface DashboardItem {
+	id: string;
+	body: string;
+	status: "visible" | "pending";
+	createdAt: string;
+}
+
+/** The parts of a GET /api/users/me/posts item that the dashboard shows. */
+export interface DashboardPost extends DashboardItem {
+	universitySlug: string;
+	title: string;
+	replyCount: number;
+}
+
+/** The parts of a GET /api/users/me/replies item that the dashboard shows. */
+export interface DashboardReply extends DashboardItem {
+	question: { id: string; title: string; universitySlug: string };
+}
+
 export class ApiError extends Error {
 	constructor(
 		message: string,
@@ -202,9 +228,79 @@ export async function getMyProfile(
 	return data;
 }
 
+function isDashboardItem(value: unknown): value is DashboardItem {
+	if (!value || typeof value !== "object") return false;
+	const item = value as Partial<DashboardItem>;
+	return (
+		typeof item.id === "string" &&
+		typeof item.body === "string" &&
+		typeof item.createdAt === "string" &&
+		(item.status === "visible" || item.status === "pending")
+	);
+}
+
+function isPost(value: unknown): value is DashboardPost {
+	if (!isDashboardItem(value)) return false;
+	const post = value as Partial<DashboardPost>;
+	return (
+		typeof post.title === "string" &&
+		typeof post.universitySlug === "string" &&
+		Number.isInteger(post.replyCount)
+	);
+}
+
+function isReply(value: unknown): value is DashboardReply {
+	if (!isDashboardItem(value)) return false;
+	const { question } = value as Partial<DashboardReply>;
+	return (
+		typeof question?.id === "string" &&
+		typeof question.title === "string" &&
+		typeof question.universitySlug === "string"
+	);
+}
+
+async function getActivityPage<T>(
+	path: string,
+	isItem: (value: unknown) => value is T,
+	signal?: AbortSignal,
+): Promise<ActivityPage<T>> {
+	const data = await requestJson<ActivityPage<T>>(path, { signal });
+	if (
+		!Array.isArray(data?.items) ||
+		!data.items.every(isItem) ||
+		!Number.isInteger(data.page) ||
+		!Number.isInteger(data.total) ||
+		!Number.isInteger(data.pageSize) ||
+		data.pageSize < 1
+	)
+		throw new ApiProtocolError(new Error("Invalid dashboard activity"));
+	return data;
+}
+
+export type ActivityLoader<T> = (
+	page: number,
+	signal?: AbortSignal,
+) => Promise<ActivityPage<T>>;
+
+export const getMyPosts: ActivityLoader<DashboardPost> = (page, signal) =>
+	getActivityPage(`/api/users/me/posts?page=${page}`, isPost, signal);
+
+export const getMyReplies: ActivityLoader<DashboardReply> = (page, signal) =>
+	getActivityPage(`/api/users/me/replies?page=${page}`, isReply, signal);
+
 /** Dashboard content is cached in browser memory only, never shared. */
 export const DASHBOARD_CACHE_TTL_MS = 30_000;
 
+const privateQuery = {
+	staleTime: DASHBOARD_CACHE_TTL_MS,
+	gcTime: typeof window === "undefined" ? Infinity : DASHBOARD_CACHE_TTL_MS,
+	refetchOnWindowFocus: false,
+	refetchOnReconnect: false,
+	retry: false,
+	networkMode: "always" as const,
+};
+
+/** Prefix of every private dashboard query, cleared when the account changes. */
 export const profileKey = ["dashboard", "profile"] as const;
 export function dashboardQuery(userId: string) {
 	return {
@@ -215,12 +311,21 @@ export function dashboardQuery(userId: string) {
 				throw new ApiProtocolError(new Error("Profile identity mismatch"));
 			return data;
 		},
-		staleTime: DASHBOARD_CACHE_TTL_MS,
-		gcTime: typeof window === "undefined" ? Infinity : DASHBOARD_CACHE_TTL_MS,
-		refetchOnWindowFocus: false,
-		refetchOnReconnect: false,
-		retry: false,
-		networkMode: "always" as const,
+		...privateQuery,
+	};
+}
+
+/** `section` must identify everything `load` depends on besides the page. */
+export function activityQuery<T>(
+	userId: string,
+	section: string,
+	page: number,
+	load: ActivityLoader<T>,
+) {
+	return {
+		queryKey: [...profileKey, userId, section, page],
+		queryFn: ({ signal }: { signal: AbortSignal }) => load(page, signal),
+		...privateQuery,
 	};
 }
 

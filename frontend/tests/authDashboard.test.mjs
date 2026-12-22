@@ -235,10 +235,71 @@ test("invalid account and dashboard payloads cannot render private content", asy
 	}
 });
 
+const postItem = {
+	id: "q1",
+	universitySlug: "ius",
+	title: "Question",
+	body: "Details",
+	status: "visible",
+	replyCount: 2,
+	createdAt: "2026-12-21T00:00:00.000Z",
+};
+const replyItem = {
+	id: "r1",
+	body: "Answer",
+	status: "pending",
+	createdAt: "2026-12-21T00:00:00.000Z",
+	question: { id: "q1", title: "Question", universitySlug: "ius" },
+};
+const activitySections = [
+	["posts", api.getMyPosts, postItem],
+	["replies", api.getMyReplies, replyItem],
+];
+const activityPage = (items) => ({ items, page: 1, pageSize: 20, total: 21 });
+
+test("dashboard activity is cached per account and page and cleared with the profile", async () => {
+	for (const [section, load, item] of activitySections) {
+		calls = [];
+		responder = async () => jsonResponse(200, activityPage([item]));
+		const get = (userId, page) =>
+			client.fetchQuery(api.activityQuery(userId, section, page, load));
+		assert.deepEqual((await get("user-1", 1)).items, [item]);
+		await get("user-1", 1);
+		await get("user-1", 2);
+		await get("user-2", 1);
+		assert.deepEqual(
+			calls.map(({ path }) => path),
+			[1, 2, 1].map((page) => `/api/users/me/${section}?page=${page}`),
+		);
+		client.removeQueries({ queryKey: api.profileKey });
+		await get("user-1", 1);
+		assert.equal(calls.length, 4);
+	}
+});
+
+test("invalid activity is rejected and expiry stays distinguishable", async () => {
+	for (const [, load, item] of activitySections) {
+		for (const payload of [
+			null,
+			{},
+			activityPage([null]),
+			activityPage([{ ...item, id: undefined }]),
+			activityPage([{ ...item, status: "hidden" }]),
+			{ ...activityPage([item]), pageSize: 0 },
+		]) {
+			responder = async () => jsonResponse(200, payload);
+			await assert.rejects(load(1), api.ApiProtocolError);
+		}
+		responder = async () => jsonResponse(401, {});
+		await assert.rejects(load(1), api.UnauthenticatedError);
+	}
+});
+
 test("shared authentication never falls back to a demo identity", () => {
 	for (const source of [
 		authPageSource,
 		dashboardSource,
+		readText("../src/components/profile/DashboardActivity.tsx"),
 		sessionSource,
 		readText("../src/components/header/Header.tsx"),
 		readText("../src/components/header/AccountMenu.tsx"),
@@ -284,6 +345,12 @@ test("auth and dashboard copy is complete in Bosnian and English", () => {
 			"dashboard.errorText",
 			"dashboard.retry",
 			"dashboard.logoutError",
+			"dashboard.activityLoading",
+			"dashboard.activityError",
+			"dashboard.pending",
+			"dashboard.previous",
+			"dashboard.next",
+			"dashboard.page",
 			"dashboard.unavailableTitle",
 			"dashboard.unavailableText",
 		],

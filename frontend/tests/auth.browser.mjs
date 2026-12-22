@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import bs from "../content/locale/bs/common.json" with { type: "json" };
+import profileBs from "../content/locale/bs/profile.json" with { type: "json" };
 import en from "../content/locale/en/common.json" with { type: "json" };
 import profile from "../content/locale/en/profile.json" with { type: "json" };
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const baseURL = process.env.BASE_URL ?? "http://localhost:8080";
+const live = process.env.RUN_LOCAL_AUTH === "true";
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const account = (page) =>
 	page.locator("header button[aria-controls]:not([aria-haspopup])");
@@ -29,6 +31,11 @@ async function setup(t, width = 1440) {
 			await browser.close();
 		}
 	});
+	// Tests that need activity register their own later, higher-priority route.
+	if (!live)
+		await page.route(/\/api\/users\/me\/(posts|replies)\?/, (route) =>
+			route.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }),
+		);
 	page.setDefaultTimeout(6000);
 	const errors = [];
 	page.on("pageerror", (error) => errors.push(error.message));
@@ -46,7 +53,6 @@ async function setup(t, width = 1440) {
 	return page;
 }
 
-const live = process.env.RUN_LOCAL_AUTH === "true";
 test("local database login, profile, public navigation, refresh and logout", {
 	skip: !live,
 }, async (t) => {
@@ -78,6 +84,7 @@ test("local database login, profile, public navigation, refresh and logout", {
 	assert.equal((await response).status(), 200);
 	await page.waitForURL("**/en/dashboard");
 	await page.getByRole("article").filter({ hasText: "@" }).waitFor();
+	await page.locator("main [role=tabpanel]:visible h2").first().waitFor();
 	await account(page).waitFor();
 	assert.equal(
 		await page
@@ -90,18 +97,19 @@ test("local database login, profile, public navigation, refresh and logout", {
 		["/api/auth/login", 200],
 		["/api/auth/me", 200],
 		["/api/users/me", 200],
+		["/api/users/me/posts", 200],
 	]);
 	const universities = page.locator(
 		'header nav:visible a[href="/en/universities"]',
 	);
 	await universities.hover();
 	await page.waitForTimeout(200);
-	assert.equal(requests.length, 4);
+	assert.equal(requests.length, 5);
 	await universities.click();
 	await page.waitForURL("**/en/universities");
 	await account(page).waitFor();
 	await page.waitForLoadState("networkidle");
-	assert.deepEqual(requests.slice(4), [["/api/auth/me", 200]]);
+	assert.deepEqual(requests.slice(5), [["/api/auth/me", 200]]);
 	await page.reload();
 	await account(page).waitFor();
 	await account(page).click();
@@ -299,6 +307,126 @@ test("an expired profile request clears the account and returns to localized log
 	});
 	await page.goto("/dashboard");
 	await page.waitForURL("**/login");
+	await page.locator("#login-email").waitFor();
+	assert.equal(await account(page).count(), 0);
+});
+
+for (const [prefix, copy, width] of [
+	["", profileBs, 360],
+	["/en", profile, 1440],
+])
+	test(`${prefix || "bs"} dashboard activity loads on demand, paginates and recovers`, async (t) => {
+		const page = await setup(t, width);
+		const requests = [];
+		let repliesFail = true;
+		await page.route("**/api/auth/me", ok);
+		await page.route("**/api/users/me", (route) =>
+			route.fulfill({
+				json: {
+					profile: { ...user, bio: null, createdAt: "2026-01-01T00:00:00Z" },
+					savedQuiz: { quizResults: [] },
+				},
+			}),
+		);
+		await page.route(/\/api\/users\/me\/(posts|replies)\?/, (route) => {
+			const url = new URL(route.request().url());
+			const section = url.pathname.split("/").at(-1);
+			const number = Number(url.searchParams.get("page"));
+			requests.push(`${section}:${number}`);
+			const shared = { body: "Body", createdAt: "2026-12-20T10:00:00.000Z" };
+			if (section === "posts")
+				return route.fulfill({
+					json: {
+						items: [
+							{
+								...shared,
+								id: `q${number}`,
+								universitySlug: number === 1 ? "ius" : "not-in-catalog",
+								title: `Question ${number}`,
+								status: number === 1 ? "visible" : "pending",
+								replyCount: 3,
+							},
+						],
+						page: number,
+						pageSize: 1,
+						total: 2,
+					},
+				});
+			if (repliesFail) return route.fulfill({ status: 503, json: {} });
+			return route.fulfill({
+				json: {
+					items: [
+						{
+							...shared,
+							id: "r1",
+							status: "visible",
+							question: { id: "q9", title: "Asked", universitySlug: "ius" },
+						},
+					],
+					page: 1,
+					pageSize: 20,
+					total: 1,
+				},
+			});
+		});
+		const open = (tab) =>
+			width < 1024
+				? page.locator("main select").selectOption(tab)
+				: page.getByRole("tab", { name: copy[tab], exact: true }).click();
+
+		await page.goto(`${prefix}/dashboard`);
+		const panel = page.locator("main [role=tabpanel]:visible");
+		await panel.getByRole("heading", { name: "Question 1" }).waitFor();
+		assert.deepEqual(requests, ["posts:1"]);
+		await panel.locator(`a[href="${prefix}/universities/ius#forum"]`).waitFor();
+		assert.equal(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= window.innerWidth,
+			),
+			true,
+		);
+
+		const next = button(panel, copy.dashboard.next);
+		await next.click();
+		await panel.getByRole("heading", { name: "Question 2" }).waitFor();
+		await panel.getByText(copy.dashboard.pending).waitFor();
+		assert.equal(await panel.locator("li a").count(), 0);
+		assert.equal(await next.getAttribute("aria-disabled"), "true");
+		assert.ok(await next.evaluate((el) => el === document.activeElement));
+		await next.click({ force: true });
+		assert.deepEqual(requests, ["posts:1", "posts:2"]);
+
+		await open("replies");
+		await panel.getByRole("alert").waitFor();
+		repliesFail = false;
+		await button(panel, copy.dashboard.retry).click();
+		await panel.getByRole("heading", { name: "Asked" }).waitFor();
+		assert.deepEqual(requests.slice(2), ["replies:1", "replies:1"]);
+		if (process.env.SHOTS)
+			await page.screenshot({
+				path: `${process.env.SHOTS}/${width}.png`,
+				fullPage: true,
+			});
+	});
+
+test("an expired activity request returns to login", async (t) => {
+	const page = await setup(t);
+	let session = ok;
+	await page.route("**/api/auth/me", (route) => session(route));
+	await page.route("**/api/users/me", (route) =>
+		route.fulfill({
+			json: {
+				profile: { ...user, bio: null, createdAt: "2026-01-01T00:00:00Z" },
+				savedQuiz: { quizResults: [] },
+			},
+		}),
+	);
+	await page.route("**/api/users/me/posts?*", (route) => {
+		session = guest;
+		return guest(route);
+	});
+	await page.goto("/en/dashboard");
+	await page.waitForURL("**/en/login");
 	await page.locator("#login-email").waitFor();
 	assert.equal(await account(page).count(), 0);
 });

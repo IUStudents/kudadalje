@@ -10,7 +10,8 @@ export default function AccountSections<T extends string>({
 	tabs: readonly T[];
 	label: string;
 	labels: Record<T, string>;
-	children: (tab: T) => ReactNode;
+	/** Every panel stays mounted; `active` lets a panel defer its own loading. */
+	children: (tab: T, active: boolean) => ReactNode;
 }) {
 	const [active, setActive] = useState<T>(initial);
 	const id = useId();
@@ -79,7 +80,7 @@ export default function AccountSections<T extends string>({
 					hidden={tab !== active}
 					className="mt-5 lg:mt-6"
 				>
-					{children(tab)}
+					{children(tab, tab === active)}
 				</div>
 			))}
 		</section>
