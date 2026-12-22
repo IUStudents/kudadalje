@@ -6,6 +6,10 @@ import {
 	meResponseSchema,
 	registerBodySchema,
 	registerResponseSchema,
+	resendVerificationBodySchema,
+	resendVerificationResponseSchema,
+	verifyEmailBodySchema,
+	verifyEmailResponseSchema,
 } from "../../contracts/auth.js";
 import { UnauthorizedError } from "../../lib/errors.js";
 import { createMailClient } from "../../lib/mail.js";
@@ -51,6 +55,57 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 					: {}),
 			});
 			return reply.code(201).send(result);
+		},
+	);
+
+	typed.post(
+		"/verify-email",
+		{
+			config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+			schema: {
+				body: verifyEmailBodySchema,
+				response: { 200: verifyEmailResponseSchema },
+			},
+		},
+		async (req) => {
+			const svc = new AuthService(
+				new AuthRepository(req.server.prisma),
+				req.server.sessions,
+			);
+			return svc.verifyEmail(req.body);
+		},
+	);
+
+	typed.post(
+		"/resend-verification",
+		{
+			config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+			schema: {
+				body: resendVerificationBodySchema,
+				response: { 202: resendVerificationResponseSchema },
+			},
+		},
+		async (req, reply) => {
+			const mail = createMailClient(req.server.env);
+			const svc = new AuthService(
+				new AuthRepository(req.server.prisma),
+				req.server.sessions,
+				{
+					verificationEnabled:
+						req.server.env.EMAIL_VERIFICATION_ENABLED === "true",
+					...(req.server.env.APP_PUBLIC_URL
+						? { publicUrl: req.server.env.APP_PUBLIC_URL }
+						: {}),
+					sendVerificationEmail: (message) =>
+						mail.sendVerificationEmail(message),
+					logMailFailure: () =>
+						req.log.warn(
+							{ event: "verification_email_failed" },
+							"verification resend email delivery failed",
+						),
+				},
+			);
+			return reply.code(202).send(await svc.resendVerification(req.body));
 		},
 	);
 

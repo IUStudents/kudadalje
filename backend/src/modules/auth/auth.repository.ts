@@ -176,6 +176,76 @@ export class AuthRepository {
 		}
 	}
 
+	async verifyEmailToken(
+		tokenHash: string,
+		now = new Date(),
+	): Promise<boolean> {
+		return this.prisma.$transaction(async (tx) => {
+			const claimed = await tx.emailVerificationToken.updateMany({
+				where: {
+					tokenHash,
+					consumedAt: null,
+					invalidatedAt: null,
+					expiresAt: { gt: now },
+				},
+				data: { consumedAt: now },
+			});
+			if (claimed.count !== 1) return false;
+			const token = await tx.emailVerificationToken.findUnique({
+				where: { tokenHash },
+				select: { userId: true },
+			});
+			if (!token) return false;
+			const changed = await tx.user.updateMany({
+				where: { id: token.userId },
+				data: { emailVerified: true },
+			});
+			if (changed.count !== 1) throw new Error("Verification user disappeared");
+			await tx.user.updateMany({
+				where: { id: token.userId, status: "pending" },
+				data: { status: "active" },
+			});
+			return true;
+		});
+	}
+
+	async findResendCandidate(email: string): Promise<User | null> {
+		return this.prisma.user.findUnique({ where: { email } });
+	}
+
+	async createResendToken(
+		userId: string,
+		now = new Date(),
+	): Promise<string | null> {
+		const rawToken = randomBytes(32).toString("base64url");
+		const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+		return this.prisma.$transaction(async (tx) => {
+			await tx.user.updateMany({
+				where: { id: userId },
+				data: { updatedAt: now },
+			});
+			const latest = await tx.emailVerificationToken.findFirst({
+				where: { userId },
+				orderBy: { createdAt: "desc" },
+				select: { createdAt: true },
+			});
+			if (latest && now.getTime() - latest.createdAt.getTime() < 60_000)
+				return null;
+			await tx.emailVerificationToken.updateMany({
+				where: { userId, consumedAt: null, invalidatedAt: null },
+				data: { invalidatedAt: now },
+			});
+			await tx.emailVerificationToken.create({
+				data: {
+					userId,
+					tokenHash,
+					expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+				},
+			});
+			return rawToken;
+		});
+	}
+
 	async reactivate(userId: string): Promise<void> {
 		await this.prisma.user.update({
 			where: { id: userId },
