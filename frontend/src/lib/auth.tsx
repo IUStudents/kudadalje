@@ -72,7 +72,7 @@ function useSessionState() {
 			const id = ++revision.current;
 			const key = locationKey(location);
 			try {
-				const { user } = await client.fetchQuery({
+				const { user } = await client.query({
 					queryKey: sessionKey,
 					queryFn: ({ signal }) => getCurrentUser(signal),
 					staleTime: 0,
