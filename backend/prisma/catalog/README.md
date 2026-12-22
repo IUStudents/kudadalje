@@ -38,12 +38,12 @@ PostgreSQL assigns new universities, faculties, programs and offerings a UUIDv7 
 
 Each insert uses `ON CONFLICT (...) DO NOTHING` with the following keys. Rerunning the import fills in missing rows and preserves existing IDs and edits.
 
-| Table | Key used to recognize an existing row |
-| --- | --- |
-| `universities` | University code |
-| `faculties` | University ID and faculty slug |
-| `programs` | Faculty ID and program slug |
-| Translation tables | Parent ID and locale |
+| Table               | Key used to recognize an existing row                        |
+| ------------------- | ------------------------------------------------------------ |
+| `universities`      | University code                                              |
+| `faculties`         | University ID and faculty slug                               |
+| `programs`          | Faculty ID and program slug                                  |
+| Translation tables  | Parent ID and locale                                         |
 | `program_offerings` | Program ID, academic year start, study mode and funding type |
 
 Parent lookups start with the university code, then use the faculty slug and, when needed, the program slug within that faculty. A slug can therefore appear under different parents. Changing a key can make a row appear new. Apply changes to existing rows separately.
@@ -54,16 +54,16 @@ Parent lookups start with the university code, then use the faculty slug and, wh
 
 ## Expected catalog rows
 
-| Table | UNSA | IUS | IBU | SSST | Total |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `universities` | 1 | 1 | 1 | 1 | 4 |
-| `university_translations` | 2 | 2 | 2 | 2 | 8 |
-| `faculties` | 26 | 6 | 3 | 5 | 40 |
-| `faculty_translations` | 52 | 12 | 6 | 10 | 80 |
-| `programs` | 170 | 41 | 12 | 9 | 232 |
-| `program_translations` | 340 | 82 | 24 | 18 | 464 |
-| `program_offerings` | 582 | 41 | 48 | 36 | 707 |
-| **Total** | 1173 | 185 | 96 | 81 | **1,535** |
+| Table                     | UNSA | IUS | IBU | SSST |     Total |
+| ------------------------- | ---: | --: | --: | ---: | --------: |
+| `universities`            |    1 |   1 |   1 |    1 |         4 |
+| `university_translations` |    2 |   2 |   2 |    2 |         8 |
+| `faculties`               |   26 |   6 |   3 |    5 |        40 |
+| `faculty_translations`    |   52 |  12 |   6 |   10 |        80 |
+| `programs`                |  170 |  41 |  12 |    9 |       232 |
+| `program_translations`    |  340 |  82 |  24 |   18 |       464 |
+| `program_offerings`       |  582 |  41 |  48 |   36 |       707 |
+| **Total**                 | 1173 | 185 |  96 |   81 | **1,535** |
 
 These are source counts. Existing keys reduce the number of newly inserted rows. Of the 707 offerings, 282 have an explicit zero quota and 50 have an unknown quota (`NULL`).
 
