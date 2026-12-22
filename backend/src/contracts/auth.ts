@@ -48,6 +48,24 @@ export const loginBodySchema = z.object({
 
 export type LoginBody = z.infer<typeof loginBodySchema>;
 
+export const verifyEmailBodySchema = z.object({
+	token: z.string().min(1).max(256),
+});
+export const verifyEmailResponseSchema = z.object({
+	verified: z.literal(true),
+});
+export const resendVerificationBodySchema = z.object({
+	email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+});
+export const resendVerificationResponseSchema = z.object({
+	accepted: z.literal(true),
+});
+
+export type VerifyEmailBody = z.infer<typeof verifyEmailBodySchema>;
+export type ResendVerificationBody = z.infer<
+	typeof resendVerificationBodySchema
+>;
+
 export const sessionUserSchema = z.object({
 	id: uuidSchema,
 	username: z.string(),

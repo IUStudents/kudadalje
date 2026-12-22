@@ -94,7 +94,7 @@ describe("registration service", () => {
 			expect.objectContaining({
 				locale: "en",
 				verificationUrl:
-					"https://app.example.test/en/verify-email?token=raw-token",
+					"https://app.example.test/en/signup/verification?token=raw-token",
 			}),
 		);
 	});

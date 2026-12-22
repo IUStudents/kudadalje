@@ -1,10 +1,14 @@
+import { createHash } from "node:crypto";
 import type {
 	LoginBody,
 	RegisterBody,
 	RegisterResponse,
+	ResendVerificationBody,
 	SessionUser,
+	VerifyEmailBody,
 } from "../../contracts/auth.js";
 import {
+	BadRequestError,
 	ConflictError,
 	ForbiddenError,
 	LockedError,
@@ -71,7 +75,10 @@ export class AuthService {
 		if (verificationEnabled) {
 			const publicUrl = this.options.publicUrl;
 			const send = this.options.sendVerificationEmail;
-			const path = body.locale === "en" ? "/en/verify-email" : "/verify-email";
+			const path =
+				body.locale === "en"
+					? "/en/signup/verification"
+					: "/signup/verification";
 			const verificationUrl = new URL(path, publicUrl ?? "").toString();
 			const link = `${verificationUrl}?token=${encodeURIComponent(rawToken ?? "")}`;
 			try {
@@ -92,6 +99,53 @@ export class AuthService {
 			verificationRequired: verificationEnabled,
 			emailDelivery,
 		};
+	}
+
+	async verifyEmail(body: VerifyEmailBody): Promise<{ verified: true }> {
+		if (!/^[A-Za-z0-9_-]{43}$/.test(body.token)) {
+			throw new BadRequestError(
+				"Verification link is invalid or expired",
+				"verification_token_invalid_or_expired",
+			);
+		}
+		const tokenHash = createHash("sha256").update(body.token).digest("hex");
+		if (!(await this.repo.verifyEmailToken(tokenHash))) {
+			throw new BadRequestError(
+				"Verification link is invalid or expired",
+				"verification_token_invalid_or_expired",
+			);
+		}
+		return { verified: true };
+	}
+
+	async resendVerification(
+		body: ResendVerificationBody,
+	): Promise<{ accepted: true }> {
+		if (!this.options.verificationEnabled) return { accepted: true };
+		const user = await this.repo.findResendCandidate(
+			body.email.trim().toLowerCase(),
+		);
+		if (user?.status !== "pending" || user.emailVerified || user.isDeactivated)
+			return { accepted: true };
+		const rawToken = await this.repo.createResendToken(user.id);
+		if (!rawToken) return { accepted: true };
+		try {
+			const publicUrl = this.options.publicUrl;
+			const send = this.options.sendVerificationEmail;
+			if (!publicUrl || !send) throw new Error();
+			const path =
+				user.locale === "en"
+					? "/en/signup/verification"
+					: "/signup/verification";
+			await send({
+				to: user.email,
+				locale: user.locale === "en" ? "en" : "bs",
+				verificationUrl: `${new URL(path, publicUrl).toString()}?token=${encodeURIComponent(rawToken)}`,
+			});
+		} catch {
+			this.options.logMailFailure?.();
+		}
+		return { accepted: true };
 	}
 
 	async login(

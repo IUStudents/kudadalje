@@ -58,6 +58,7 @@ export class ApiError extends Error {
 	constructor(
 		message: string,
 		readonly status: number,
+		readonly code?: string,
 	) {
 		super(message);
 		this.name = "ApiError";
@@ -89,6 +90,7 @@ export class ApiProtocolError extends Error {
 interface ProblemDetails {
 	title?: unknown;
 	detail?: unknown;
+	code?: unknown;
 }
 
 function isProblemDetails(value: unknown): value is ProblemDetails {
@@ -133,8 +135,9 @@ async function requestJson<T>(
 			(typeof details?.detail === "string" && details.detail) ||
 			(typeof details?.title === "string" && details.title) ||
 			`API request failed (${response.status})`;
+		const code = typeof details?.code === "string" ? details.code : undefined;
 		if (response.status === 401) throw new UnauthenticatedError(message);
-		throw new ApiError(message, response.status);
+		throw new ApiError(message, response.status, code);
 	}
 
 	return payload as T;
@@ -168,6 +171,22 @@ export async function getCurrentUser(
 	return checkedAuth(
 		await requestJson<AuthResponse>("/api/auth/me", { signal }),
 	);
+}
+
+export async function verifyEmail(token: string): Promise<{ verified: true }> {
+	return requestJson("/api/auth/verify-email", {
+		method: "POST",
+		body: JSON.stringify({ token }),
+	});
+}
+
+export async function resendVerification(
+	email: string,
+): Promise<{ accepted: true }> {
+	return requestJson("/api/auth/resend-verification", {
+		method: "POST",
+		body: JSON.stringify({ email }),
+	});
 }
 
 export async function login(input: LoginRequest): Promise<AuthResponse> {
