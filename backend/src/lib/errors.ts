@@ -54,8 +54,19 @@ export class NotFoundError extends AppError {
 }
 
 export class ConflictError extends AppError {
-	constructor(message = "Conflict", details?: unknown) {
-		super(message, 409, "conflict", details);
+	constructor(
+		message = "Conflict",
+		details?: { code?: string; field?: string } | unknown,
+	) {
+		const conflictDetails =
+			details && typeof details === "object"
+				? (details as { code?: unknown; field?: unknown })
+				: undefined;
+		const code =
+			typeof conflictDetails?.code === "string"
+				? conflictDetails.code
+				: "conflict";
+		super(message, 409, code, details);
 	}
 }
 

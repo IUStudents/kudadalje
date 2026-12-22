@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RegisterBody } from "../../src/contracts/auth.js";
+import { AuthRepository } from "../../src/modules/auth/auth.repository.js";
 import { AuthService } from "../../src/modules/auth/auth.service.js";
 
 const deps = vi.hoisted(() => ({
@@ -97,6 +98,61 @@ describe("registration service", () => {
 					"https://app.example.test/en/verify-email?token=raw-token",
 			}),
 		);
+	});
+
+	it("rejects duplicate email before creating an account or sending mail", async () => {
+		const repo = repository();
+		repo.findByEmail.mockResolvedValue(user as never);
+		const sendVerificationEmail = vi.fn();
+		const service = new AuthService(repo as never, sessions, {
+			verificationEnabled: true,
+			sendVerificationEmail,
+		});
+		await expect(service.register(body, {})).rejects.toMatchObject({
+			statusCode: 409,
+			code: "email_already_registered",
+			details: { field: "email" },
+		});
+		expect(repo.createRegister).not.toHaveBeenCalled();
+		expect(sendVerificationEmail).not.toHaveBeenCalled();
+	});
+
+	it("rejects duplicate username before creating an account or sending mail", async () => {
+		const repo = repository();
+		repo.findByUsername.mockResolvedValue(user as never);
+		const sendVerificationEmail = vi.fn();
+		const service = new AuthService(repo as never, sessions, {
+			verificationEnabled: true,
+			sendVerificationEmail,
+		});
+		await expect(service.register(body, {})).rejects.toMatchObject({
+			statusCode: 409,
+			code: "username_already_registered",
+			details: { field: "username" },
+		});
+		expect(repo.createRegister).not.toHaveBeenCalled();
+		expect(sendVerificationEmail).not.toHaveBeenCalled();
+	});
+
+	it("does not send mail when a raced repository conflict rejects registration", async () => {
+		const repo = repository();
+		repo.createRegister.mockRejectedValue(
+			Object.assign(new Error("duplicate"), {
+				statusCode: 409,
+				code: "email_already_registered",
+				details: { field: "email" },
+			}),
+		);
+		const sendVerificationEmail = vi.fn();
+		const service = new AuthService(repo as never, sessions, {
+			verificationEnabled: true,
+			sendVerificationEmail,
+		});
+		await expect(service.register(body, {})).rejects.toMatchObject({
+			statusCode: 409,
+			code: "email_already_registered",
+		});
+		expect(sendVerificationEmail).not.toHaveBeenCalled();
 	});
 
 	it("retains the account and reports failed mail delivery", async () => {
