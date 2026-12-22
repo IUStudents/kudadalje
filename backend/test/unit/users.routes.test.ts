@@ -234,6 +234,28 @@ describe("canonical user routes", () => {
 		expect(response?.json()).not.toHaveProperty("passwordHash");
 	});
 
+	it("maps invalid profile references to a stable client error", async () => {
+		await setup(true);
+		mocks.update.mockRejectedValue(
+			new (
+				await import("../../src/generated/prisma/client.js")
+			).Prisma.PrismaClientKnownRequestError("foreign key", {
+				code: "P2003",
+				clientVersion: "7.10.1",
+			}),
+		);
+		const response = await app?.inject({
+			method: "PATCH",
+			url: "/api/users/me",
+			payload: { universityId: otherId },
+		});
+		expect(response?.statusCode).toBe(400);
+		expect(response?.json()).toMatchObject({
+			status: 400,
+			code: "invalid_profile_reference",
+		});
+	});
+
 	it("returns 401 when the session user has been deleted", async () => {
 		await setup(true);
 		mocks.findUnique.mockResolvedValue(null);

@@ -5,14 +5,20 @@ export default function AccountSections<T extends string>({
 	label,
 	labels,
 	children,
+	onChange,
 }: {
 	initial: T;
 	tabs: readonly T[];
 	label: string;
 	labels: Record<T, string>;
 	children: (tab: T) => ReactNode;
+	onChange?: (tab: T) => void;
 }) {
 	const [active, setActive] = useState<T>(initial);
+	function selectTab(tab: T) {
+		setActive(tab);
+		onChange?.(tab);
+	}
 	const id = useId();
 
 	return (
@@ -22,7 +28,7 @@ export default function AccountSections<T extends string>({
 					aria-label={label}
 					value={active}
 					onChange={(event) =>
-						setActive(tabs[event.target.selectedIndex] ?? initial)
+						selectTab(tabs[event.target.selectedIndex] ?? initial)
 					}
 					className="h-11 w-full appearance-none rounded-leaf border-2 border-sage bg-surface px-4 pr-10 font-sans text-sm font-bold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 				>
@@ -47,7 +53,7 @@ export default function AccountSections<T extends string>({
 						aria-controls={`${id}-panel-${tab}`}
 						aria-selected={tab === active}
 						tabIndex={tab === active ? 0 : -1}
-						onClick={() => setActive(tab)}
+						onClick={() => selectTab(tab)}
 						onKeyDown={(event) => {
 							if (
 								!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)
@@ -61,7 +67,7 @@ export default function AccountSections<T extends string>({
 							}[event.key];
 							if (!next) return;
 							event.preventDefault();
-							setActive(next);
+							selectTab(next);
 							document.getElementById(`${id}-${next}`)?.focus();
 						}}
 						className={`inline-flex min-h-11 cursor-pointer flex-1 items-center justify-center rounded-leaf px-4 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text ${tab === active ? "bg-btn-primary-bg text-btn-primary-text border-2 border-btn-primary-border" : "bg-surface text-muted border-[1.5px] border-sage hover:text-text"}`}

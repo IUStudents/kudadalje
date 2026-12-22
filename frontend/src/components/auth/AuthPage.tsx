@@ -35,7 +35,15 @@ const localeRoute = getRouteApi("/{-$locale}");
 type LoginError =
 	"invalid" | "pending" | "suspended" | "validation" | "service";
 type RegisterError = "validation" | "conflict" | "service";
-type RegisterField = "email" | "username";
+type RegisterField =
+	| "firstName"
+	| "lastName"
+	| "username"
+	| "email"
+	| "password"
+	| "confirmPassword"
+	| "role"
+	| "terms";
 type RegisterNotice = "created" | "sent" | "failed";
 
 declare module "@tanstack/react-router" {
@@ -85,6 +93,42 @@ export default function AuthPage({ mode }: { mode: Mode }) {
 	return <AuthPageContent key={`${locale}-${mode}`} mode={mode} t={loaded.t} />;
 }
 
+function registerFieldFromBackend(
+	field: string | undefined,
+): RegisterField | null {
+	if (
+		field === "firstName" ||
+		field === "lastName" ||
+		field === "username" ||
+		field === "email" ||
+		field === "password" ||
+		field === "confirmPassword" ||
+		field === "role" ||
+		field === "terms"
+	)
+		return field;
+	if (field === "termsAccepted" || field === "termsVersion") return "terms";
+	return null;
+}
+
+function registerFieldMessage(
+	t: Translations<"auth">["auth"],
+	field: RegisterField,
+	duplicate: boolean,
+): string {
+	if (duplicate && field === "email") return t.emailExists;
+	if (duplicate && field === "username") return t.usernameExists;
+	if (field === "email") return t.emailError;
+	if (field === "username") return t.usernameError;
+	if (field === "firstName") return t.firstNameError;
+	if (field === "lastName") return t.lastNameError;
+	if (field === "password") return t.signupPasswordError;
+	if (field === "confirmPassword") return t.confirmPasswordError;
+	if (field === "role") return t.roleError;
+	if (field === "terms") return t.termsError;
+	return t.signup.validationError;
+}
+
 function AuthPageContent({
 	mode,
 	t: { auth: t },
@@ -120,6 +164,9 @@ function AuthPageContent({
 	);
 	const [registerFieldError, setRegisterFieldError] =
 		useState<RegisterField | null>(null);
+	const [registerConflictField, setRegisterConflictField] = useState<
+		"email" | "username" | null
+	>(null);
 	const registrationNotice = useLocation({
 		select: (location) => location.state.registrationNotice,
 	});
@@ -167,9 +214,11 @@ function AuthPageContent({
 					? "pending"
 					: error instanceof ApiError && error.code === "account_suspended"
 						? "suspended"
-						: error instanceof ApiError && error.status === 400
+						: error instanceof ApiError &&
+								(error.code === "validation_failed" || error.status === 400)
 							? "validation"
-							: error instanceof UnauthenticatedError
+							: error instanceof UnauthenticatedError &&
+									error.code === "invalid_credentials"
 								? "invalid"
 								: "service",
 			);
@@ -181,6 +230,7 @@ function AuthPageContent({
 	async function handleRegister(input: RegisterRequest): Promise<boolean> {
 		setRegisterError(null);
 		setRegisterFieldError(null);
+		setRegisterConflictField(null);
 		setRegisterPending(true);
 		try {
 			const result = await register(input);
@@ -203,10 +253,26 @@ function AuthPageContent({
 			return true;
 		} catch (error) {
 			if (error instanceof ApiError) {
-				if (error.field === "email" || error.field === "username")
-					setRegisterFieldError(error.field);
-				else if (error.status === 400) setRegisterError("validation");
+				const field =
+					error.code === "email_already_registered"
+						? "email"
+						: error.code === "username_already_registered"
+							? "username"
+							: registerFieldFromBackend(error.field);
+				setRegisterFieldError(field);
+				if (
+					(error.code === "email_already_registered" && field === "email") ||
+					(error.code === "username_already_registered" && field === "username")
+				)
+					setRegisterConflictField(field);
+				if (
+					error.code === "email_already_registered" ||
+					error.code === "username_already_registered"
+				)
+					setRegisterError(null);
 				else if (error.status === 409) setRegisterError("conflict");
+				else if (error.code === "validation_failed" || error.status === 400)
+					setRegisterError("validation");
 				else setRegisterError("service");
 			} else setRegisterError("service");
 			return false;
@@ -288,10 +354,11 @@ function AuthPageContent({
 								serverErrors={{
 									...(registerFieldError
 										? {
-												[registerFieldError]:
-													registerFieldError === "email"
-														? t.emailExists
-														: t.usernameExists,
+												[registerFieldError]: registerFieldMessage(
+													t,
+													registerFieldError,
+													registerConflictField === registerFieldError,
+												),
 											}
 										: {}),
 									...(registerError

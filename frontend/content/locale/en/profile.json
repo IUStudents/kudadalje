@@ -76,7 +76,22 @@
 			"moderator": "Moderator",
 			"admin": "Administrator"
 		},
+		"content": {
+			"loading": "Loading your activity…",
+			"errorTitle": "We could not load this section",
+			"errorText": "This section is temporarily unavailable. Try again in a moment.",
+			"retry": "Try again",
+			"loadMore": "Load more",
+			"loadingMore": "Loading more…"
+		},
+		"status": {
+			"visible": "Visible",
+			"pending": "Pending"
+		},
 		"unavailableTitle": "Not connected yet",
-		"unavailableText": "This part of your dashboard is waiting for a backend endpoint, so no sample or demo data is shown here."
+		"unavailableText": "This part of your dashboard is waiting for a backend endpoint, so no sample or demo data is shown here.",
+		"replyCount": "Replies",
+		"score": "Score",
+		"savedAt": "Saved"
 	}
 }

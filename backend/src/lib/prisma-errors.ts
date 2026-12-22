@@ -1,5 +1,5 @@
 import { Prisma } from "../generated/prisma/client.js";
-import { ConflictError, NotFoundError } from "./errors.js";
+import { BadRequestError, ConflictError, NotFoundError } from "./errors.js";
 
 /**
  * Map Prisma runtime errors to AppError so repositories never leak driver errors.
@@ -18,6 +18,12 @@ export function toAppError(err: unknown): never {
 		}
 		if (err.code === "P2025") {
 			throw new NotFoundError("Record not found");
+		}
+		if (err.code === "P2003") {
+			throw new BadRequestError(
+				"Referenced profile entity does not exist",
+				"invalid_profile_reference",
+			);
 		}
 	}
 	throw err;
