@@ -80,6 +80,16 @@ export interface DashboardReply extends DashboardItem {
 	question: { id: string; title: string; universitySlug: string };
 }
 
+export interface DashboardBookmark {
+	type: "university" | "faculty" | "program";
+	id: string;
+	name: string;
+	universitySlug: string;
+	facultySlug: string | null;
+	programSlug: string | null;
+	createdAt: string;
+}
+
 export class ApiError extends Error {
 	constructor(
 		message: string,
@@ -259,6 +269,21 @@ function isReply(value: unknown): value is DashboardReply {
 	);
 }
 
+function isBookmark(value: unknown): value is DashboardBookmark {
+	if (!value || typeof value !== "object") return false;
+	const item = value as Partial<DashboardBookmark>;
+	return (
+		typeof item.id === "string" &&
+		typeof item.name === "string" &&
+		typeof item.universitySlug === "string" &&
+		typeof item.createdAt === "string" &&
+		(item.type === "university" ||
+			(typeof item.facultySlug === "string" &&
+				(item.type === "faculty" ||
+					(item.type === "program" && typeof item.programSlug === "string"))))
+	);
+}
+
 async function getActivityPage<T>(
 	path: string,
 	isItem: (value: unknown) => value is T,
@@ -287,6 +312,18 @@ export const getMyPosts: ActivityLoader<DashboardPost> = (page, signal) =>
 
 export const getMyReplies: ActivityLoader<DashboardReply> = (page, signal) =>
 	getActivityPage(`/api/users/me/replies?page=${page}`, isReply, signal);
+
+/** Names come back in the requested language, falling back to Bosnian. */
+export function getMyBookmarks(
+	locale: "bs" | "en",
+): ActivityLoader<DashboardBookmark> {
+	return (page, signal) =>
+		getActivityPage(
+			`/api/users/me/bookmarks?page=${page}&locale=${locale}`,
+			isBookmark,
+			signal,
+		);
+}
 
 /** Dashboard content is cached in browser memory only, never shared. */
 export const DASHBOARD_CACHE_TTL_MS = 30_000;

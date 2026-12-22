@@ -295,11 +295,44 @@ test("invalid activity is rejected and expiry stays distinguishable", async () =
 	}
 });
 
+test("bookmarks request localized names and reject incomplete links", async () => {
+	const program = {
+		type: "program",
+		id: "p1",
+		name: "Program",
+		universitySlug: "ius",
+		facultySlug: "fens",
+		programSlug: "program",
+		createdAt: "2026-12-21T00:00:00.000Z",
+	};
+	const faculty = { ...program, type: "faculty", programSlug: null };
+	const university = { ...faculty, type: "university", facultySlug: null };
+	for (const locale of ["bs", "en"]) {
+		responder = async () =>
+			jsonResponse(200, activityPage([university, faculty, program]));
+		assert.equal((await api.getMyBookmarks(locale)(2)).items.length, 3);
+		assert.equal(
+			calls.at(-1).path,
+			`/api/users/me/bookmarks?page=2&locale=${locale}`,
+		);
+	}
+	for (const item of [
+		null,
+		{ ...program, programSlug: null },
+		{ ...faculty, facultySlug: null },
+		{ ...university, type: "other" },
+	]) {
+		responder = async () => jsonResponse(200, activityPage([item]));
+		await assert.rejects(api.getMyBookmarks("bs")(1), api.ApiProtocolError);
+	}
+});
+
 test("shared authentication never falls back to a demo identity", () => {
 	for (const source of [
 		authPageSource,
 		dashboardSource,
 		readText("../src/components/profile/DashboardActivity.tsx"),
+		readText("../src/components/profile/DashboardBookmarks.tsx"),
 		sessionSource,
 		readText("../src/components/header/Header.tsx"),
 		readText("../src/components/header/AccountMenu.tsx"),
@@ -351,8 +384,6 @@ test("auth and dashboard copy is complete in Bosnian and English", () => {
 			"dashboard.previous",
 			"dashboard.next",
 			"dashboard.page",
-			"dashboard.unavailableTitle",
-			"dashboard.unavailableText",
 		],
 	};
 

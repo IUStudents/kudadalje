@@ -81,8 +81,6 @@
 		"pending": "Čeka odobrenje",
 		"previous": "Prethodna",
 		"next": "Sljedeća",
-		"page": "Stranica {page} od {pages}",
-		"unavailableTitle": "Još nije povezano",
-		"unavailableText": "Ovaj dio vaše kontrolne table čeka backend endpoint, pa se ovdje ne prikazuju ogledni ni demo podaci."
+		"page": "Stranica {page} od {pages}"
 	}
 }

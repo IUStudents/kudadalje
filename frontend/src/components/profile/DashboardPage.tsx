@@ -9,6 +9,7 @@ import AccountSections from "../ui/AccountSections";
 import { AccountLayout } from "./AccountPage";
 import Avatar from "./Avatar";
 import { DashboardPosts, DashboardReplies } from "./DashboardActivity";
+import DashboardBookmarks from "./DashboardBookmarks";
 import EmptyState from "./EmptyState";
 
 const route = getRouteApi("/{-$locale}/dashboard");
@@ -204,12 +205,14 @@ export default function DashboardPage() {
 							t={t}
 						/>
 					) : (
-						<div className="rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8">
-							<h2 className="font-display text-2xl font-semibold">
-								{t.dashboard.unavailableTitle}
-							</h2>
-							<p className="mt-2 text-muted">{t.dashboard.unavailableText}</p>
-						</div>
+						<DashboardBookmarks
+							// Bookmark names and their cached pages depend on the language.
+							key={`${user.id}:${locale}`}
+							userId={user.id}
+							active={active}
+							locale={locale}
+							t={t}
+						/>
 					)
 				}
 			</AccountSections>

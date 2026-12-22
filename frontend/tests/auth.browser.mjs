@@ -33,7 +33,7 @@ async function setup(t, width = 1440) {
 	});
 	// Tests that need activity register their own later, higher-priority route.
 	if (!live)
-		await page.route(/\/api\/users\/me\/(posts|replies)\?/, (route) =>
+		await page.route(/\/api\/users\/me\/(posts|replies|bookmarks)\?/, (route) =>
 			route.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }),
 		);
 	page.setDefaultTimeout(6000);
@@ -429,4 +429,68 @@ test("an expired activity request returns to login", async (t) => {
 	await page.waitForURL("**/en/login");
 	await page.locator("#login-email").waitFor();
 	assert.equal(await account(page).count(), 0);
+});
+
+test("dashboard bookmarks are localized and link only to known pages", async (t) => {
+	const page = await setup(t);
+	const requests = [];
+	await page.route("**/api/auth/me", ok);
+	await page.route("**/api/users/me", (route) =>
+		route.fulfill({
+			json: {
+				profile: { ...user, bio: null, createdAt: "2026-01-01T00:00:00Z" },
+				savedQuiz: { quizResults: [] },
+			},
+		}),
+	);
+	const item = (type, name, universitySlug, facultySlug, programSlug) => ({
+		type,
+		id: name,
+		name,
+		universitySlug,
+		facultySlug,
+		programSlug,
+		createdAt: "2026-12-20T10:00:00.000Z",
+	});
+	await page.route("**/api/users/me/bookmarks?*", (route) => {
+		requests.push(new URL(route.request().url()).search);
+		return route.fulfill({
+			json: {
+				items: [
+					item("university", "Uni", "unsa", null, null),
+					item("faculty", "Fac", "unsa", "etf", null),
+					item("program", "Prog", "unsa", "etf", "razvoj-softvera"),
+					item("program", "Unknown", "unsa", "etf", "not-in-catalog"),
+				],
+				page: 1,
+				pageSize: 20,
+				total: 4,
+			},
+		});
+	});
+	for (const [prefix, copy, locale] of [
+		["", profileBs, "bs"],
+		["/en", profile, "en"],
+	]) {
+		await page.goto(`${prefix}/dashboard`);
+		await page.getByRole("tab", { name: copy.bookmarks, exact: true }).click();
+		const panel = page.locator("main [role=tabpanel]:visible");
+		await panel.getByRole("heading", { name: "Unknown" }).waitFor();
+		assert.equal(requests.at(-1), `?page=1&locale=${locale}`);
+		assert.deepEqual(
+			await panel
+				.locator("li a")
+				.evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+			[
+				`${prefix}/universities/unsa`,
+				`${prefix}/universities/unsa?faculty=etf#faculty`,
+				`${prefix}/programs/unsa/etf/razvoj-softvera`,
+			],
+		);
+	}
+	if (process.env.SHOTS)
+		await page.screenshot({
+			path: `${process.env.SHOTS}/bookmarks.png`,
+			fullPage: true,
+		});
 });
