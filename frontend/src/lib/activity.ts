@@ -36,6 +36,7 @@ export type Discussion = Omit<ForumThread, "title"> & {
 	uni: string;
 	title: ForumThread["title"] | string;
 	content?: string;
+	updatedAt?: string;
 };
 
 // Some browsers fall back to English month names for Bosnian.
@@ -65,10 +66,18 @@ export function discussions(accounts: DemoAccount[]): Discussion[] {
 			? `${original.firstName} ${original.lastName.charAt(0)}.`
 			: profile.username;
 		return questions.map(
-			({ id, universitySlug, createdAt, title, content }): Discussion => ({
+			({
+				id,
+				universitySlug,
+				createdAt,
+				updatedAt,
+				title,
+				content,
+			}): Discussion => ({
 				id,
 				uni: universitySlug,
 				date: createdAt,
+				updatedAt,
 				title,
 				content,
 				username: profile.username,

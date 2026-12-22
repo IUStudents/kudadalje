@@ -5,8 +5,10 @@ import {
 	loginBodySchema,
 	meResponseSchema,
 	registerBodySchema,
+	registerResponseSchema,
 } from "../../contracts/auth.js";
 import { UnauthorizedError } from "../../lib/errors.js";
+import { createMailClient } from "../../lib/mail.js";
 import { AUTH_TOKEN_TTL_S } from "../../lib/session-store.js";
 import { AuthRepository } from "./auth.repository.js";
 import { AuthService } from "./auth.service.js";
@@ -17,20 +19,38 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	typed.post(
 		"/register",
 		{
-			schema: { body: registerBodySchema },
+			schema: {
+				body: registerBodySchema,
+				response: { 201: registerResponseSchema },
+			},
 		},
 		async (req, reply) => {
+			const mail = createMailClient(req.server.env);
 			const svc = new AuthService(
 				new AuthRepository(req.server.prisma),
 				req.server.sessions,
+				{
+					verificationEnabled:
+						req.server.env.EMAIL_VERIFICATION_ENABLED === "true",
+					...(req.server.env.APP_PUBLIC_URL
+						? { publicUrl: req.server.env.APP_PUBLIC_URL }
+						: {}),
+					sendVerificationEmail: (message) =>
+						mail.sendVerificationEmail(message),
+					logMailFailure: () =>
+						req.log.warn(
+							{ event: "verification_email_failed" },
+							"registration email delivery failed",
+						),
+				},
 			);
-			await svc.register(req.body, {
+			const result = await svc.register(req.body, {
 				ip: req.ip,
 				...(req.headers["user-agent"] !== undefined
 					? { ua: req.headers["user-agent"] }
 					: {}),
 			});
-			return reply.redirect("/signup/verification", 303);
+			return reply.code(201).send(result);
 		},
 	);
 
@@ -46,6 +66,10 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 			const svc = new AuthService(
 				new AuthRepository(req.server.prisma),
 				req.server.sessions,
+				{
+					verificationEnabled:
+						req.server.env.EMAIL_VERIFICATION_ENABLED === "true",
+				},
 			);
 			const result = await svc.login(req.body, {
 				ip: req.ip,
@@ -68,27 +92,20 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 		},
 	);
 
-	typed.post(
-		"/logout",
-		{
-			preHandler: [app.requireAuth],
-		},
-		async (req, reply) => {
-			const token = req.cookies[req.server.env.SESSION_COOKIE_NAME];
-			if (token) {
-				const svc = new AuthService(
-					new AuthRepository(req.server.prisma),
-					req.server.sessions,
-				);
-				await svc.logout(token);
-			}
-			reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, {
-				path: "/",
-			});
-			reply.clearCookie("auth_token", { path: "/" });
-			return reply.redirect("/", 303);
-		},
-	);
+	typed.post("/logout", async (req, reply) => {
+		const token = req.cookies[req.server.env.SESSION_COOKIE_NAME];
+		if (!token) throw new UnauthorizedError();
+		const svc = new AuthService(
+			new AuthRepository(req.server.prisma),
+			req.server.sessions,
+		);
+		await svc.logout(token);
+		reply.clearCookie(req.server.env.SESSION_COOKIE_NAME, {
+			path: "/",
+		});
+		reply.clearCookie("auth_token", { path: "/" });
+		return reply.redirect("/", 303);
+	});
 
 	typed.get(
 		"/me",
@@ -97,13 +114,13 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 			preHandler: [app.requireAuth],
 		},
 		async (req) => {
-			const session = req.session;
-			if (!session) throw new UnauthorizedError();
+			const principal = req.principal;
+			if (!principal) throw new UnauthorizedError();
 			const svc = new AuthService(
 				new AuthRepository(req.server.prisma),
 				req.server.sessions,
 			);
-			const user = await svc.me(session.userId);
+			const user = await svc.me(principal.userId);
 			return { user };
 		},
 	);

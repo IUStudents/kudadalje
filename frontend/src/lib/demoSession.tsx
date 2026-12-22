@@ -1,6 +1,7 @@
 import {
 	createContext,
 	type ReactNode,
+	type SetStateAction,
 	useCallback,
 	useContext,
 	useEffect,
@@ -15,13 +16,29 @@ import {
 	restoreDemo,
 	viewerKey,
 } from "./demoAccounts";
-import { type CreateQuestionInput, createQuestion } from "./forum/questions";
+import {
+	type CreateQuestionInput,
+	createQuestion,
+	editQuestion,
+	removeQuestion,
+	type UpdateQuestionInput,
+} from "./forum/questions";
 import { initialState, type QuizState, STORAGE_KEY } from "./quiz/state";
 
 function useDemoStore() {
-	const [state, setState] = useState<DemoState>();
+	const [state, renderState] = useState<DemoState>();
+	// Resolve writes against the latest session even before React renders a batched change.
+	const current = useRef<DemoState | undefined>(undefined);
+	const setState = useCallback(
+		(change: SetStateAction<DemoState | undefined>) => {
+			current.current =
+				typeof change === "function" ? change(current.current) : change;
+			renderState(current.current);
+		},
+		[],
+	);
 	const [memoryOnly, setMemoryOnly] = useState(false);
-	useEffect(() => setState(restoreDemo()), []);
+	useEffect(() => setState(restoreDemo()), [setState]);
 	useEffect(() => {
 		if (!state) return;
 		try {
@@ -92,14 +109,46 @@ function useDemoStore() {
 				},
 		);
 	}
-	async function submitQuestion(input: CreateQuestionInput) {
-		const question = createQuestion(account, input);
-		update((owner) =>
-			owner.profile.username === account?.profile.username
-				? { ...owner, questions: [question, ...owner.questions] }
-				: owner,
+	function questionOwner(id?: string) {
+		const latest = current.current;
+		const owner = latest?.accounts.find(
+			(a) => a.profile.username === latest.active,
 		);
+		if (
+			!account ||
+			!owner ||
+			owner.inactive ||
+			owner.profile.username !== account.profile.username ||
+			(id !== undefined &&
+				owner.questions.find((q) => q.id === id) !==
+					account.questions.find((q) => q.id === id))
+		) {
+			throw new Error("Stale question session");
+		}
+		return owner;
+	}
+	async function submitQuestion(input: CreateQuestionInput) {
+		const owner = questionOwner();
+		const question = createQuestion(owner, input);
+		update((a) => ({ ...a, questions: [question, ...a.questions] }));
 		return question;
+	}
+	async function updateQuestion(input: UpdateQuestionInput) {
+		const owner = questionOwner(input.id);
+		const question = editQuestion(owner, input);
+		if (!owner.questions.includes(question)) {
+			update((a) => ({
+				...a,
+				questions: a.questions.map((q) =>
+					q.id === question.id ? question : q,
+				),
+			}));
+		}
+		return question;
+	}
+	async function deleteQuestion(id: string) {
+		const questions = removeQuestion(questionOwner(id), id);
+		update((a) => ({ ...a, questions }));
 	}
 	function toggleBookmark(key: string) {
 		update((a) => ({
@@ -134,6 +183,8 @@ function useDemoStore() {
 		takeBookmarkFocus,
 		takeQuestionIntent,
 		submitQuestion,
+		updateQuestion,
+		deleteQuestion,
 		logout,
 		update,
 		toggleBookmark,

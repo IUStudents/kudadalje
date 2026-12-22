@@ -1,10 +1,13 @@
-import { useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { card, focus, submitButton } from "./FormField";
 export const outline = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-leaf border-[1.5px] border-muted px-4 py-2 text-sm font-bold text-muted hover:bg-alt ${focus}`;
 export const danger = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-leaf bg-danger px-5 py-2 font-bold text-surface hover:brightness-95 ${focus}`;
 export type DialogOptions = {
 	title: string;
-	body: string;
+	body: ReactNode;
+	busy?: boolean;
+	error?: string;
+	keepOpen?: boolean;
 	confirm?: string;
 	destructive?: boolean;
 	onConfirm?: () => void;
@@ -43,7 +46,7 @@ export function ConfirmationDialog({
 			aria-describedby={`${id}-body`}
 			onCancel={(e) => {
 				e.preventDefault();
-				onClose();
+				if (!options.busy) onClose();
 			}}
 			className={
 				card +
@@ -53,21 +56,32 @@ export function ConfirmationDialog({
 			<h2 id={id} className="font-display text-3xl font-semibold">
 				{options.title}
 			</h2>
-			<p id={`${id}-body`} className="my-5 text-muted">
+			<p id={`${id}-body`} className="my-5 wrap-anywhere text-muted">
 				{options.body}
 			</p>
+			{options.error && (
+				<p role="alert" className="mb-4 text-danger">
+					{options.error}
+				</p>
+			)}
 			<div className="flex flex-wrap justify-end gap-3">
-				<button type="button" className={outline} onClick={onClose}>
+				<button
+					type="button"
+					disabled={options.busy}
+					className={outline}
+					onClick={onClose}
+				>
 					{dismiss}
 				</button>
 				{options.confirm && (
 					<button
 						type="button"
+						disabled={options.busy}
 						className={
 							options.destructive ? danger : `${submitButton} sm:w-auto`
 						}
 						onClick={() => {
-							onClose();
+							if (!options.keepOpen) onClose();
 							options.onConfirm?.();
 						}}
 					>

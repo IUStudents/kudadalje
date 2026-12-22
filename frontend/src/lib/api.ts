@@ -1,5 +1,12 @@
-export type AuthRole =
-	"user" | "student" | "alumni" | "eif" | "moderator" | "admin";
+const authRoles = [
+	"user",
+	"student",
+	"alumni",
+	"eif",
+	"moderator",
+	"admin",
+] as const;
+export type AuthRole = (typeof authRoles)[number];
 
 export interface AuthUser {
 	id: string;
@@ -39,7 +46,7 @@ export interface SavedQuizResult {
 	quizVersion: number;
 }
 
-/** Actual GET /api/users/me route response; backend's exported schema omits savedQuiz. */
+/** GET /api/users/me response: profile plus saved quiz state. */
 export interface UserMeResponse {
 	profile: UserProfile;
 	savedQuiz: {
@@ -133,8 +140,34 @@ async function requestJson<T>(
 	return payload as T;
 }
 
-export function getCurrentUser(): Promise<AuthResponse> {
-	return requestJson<AuthResponse>("/api/auth/me");
+function isAuthUser(value: unknown): value is AuthUser {
+	if (!value || typeof value !== "object") return false;
+	const user = value as Partial<AuthUser>;
+	return (
+		typeof user.id === "string" &&
+		user.id.length > 0 &&
+		typeof user.username === "string" &&
+		typeof user.email === "string" &&
+		typeof user.firstName === "string" &&
+		typeof user.lastName === "string" &&
+		(user.locale === "bs" || user.locale === "en") &&
+		(user.avatarUrl === null || typeof user.avatarUrl === "string") &&
+		authRoles.some((role) => role === user.role)
+	);
+}
+
+function checkedAuth(result: AuthResponse) {
+	if (!isAuthUser(result?.user))
+		throw new ApiProtocolError(new Error("Invalid session user"));
+	return result;
+}
+
+export async function getCurrentUser(
+	signal?: AbortSignal,
+): Promise<AuthResponse> {
+	return checkedAuth(
+		await requestJson<AuthResponse>("/api/auth/me", { signal }),
+	);
 }
 
 export async function login(input: LoginRequest): Promise<AuthResponse> {
@@ -142,78 +175,80 @@ export async function login(input: LoginRequest): Promise<AuthResponse> {
 		method: "POST",
 		body: JSON.stringify(input),
 	});
-	clearDashboardCache();
-	return result;
+	return checkedAuth(result);
 }
 
-export function getMyProfile(): Promise<UserMeResponse> {
-	return requestJson<UserMeResponse>("/api/users/me");
+export async function getMyProfile(
+	signal?: AbortSignal,
+): Promise<UserMeResponse> {
+	const data = await requestJson<UserMeResponse>("/api/users/me", { signal });
+	const profile = data?.profile;
+	const results = data?.savedQuiz?.quizResults;
+	if (
+		!isAuthUser(profile) ||
+		typeof profile.createdAt !== "string" ||
+		!(profile.bio === null || typeof profile.bio === "string") ||
+		!Array.isArray(results) ||
+		!results.every(
+			(item) =>
+				item &&
+				typeof item.id === "string" &&
+				typeof item.hollandCode === "string" &&
+				typeof item.createdAt === "string" &&
+				Number.isInteger(item.quizVersion),
+		)
+	)
+		throw new ApiProtocolError(new Error("Invalid dashboard data"));
+	return data;
 }
 
 /** Dashboard content is cached in browser memory only, never shared. */
 export const DASHBOARD_CACHE_TTL_MS = 30_000;
 
-let dashboardCache: {
-	userId: string;
-	fetchedAt: number;
-	data: UserMeResponse;
-} | null = null;
-
-export function clearDashboardCache() {
-	dashboardCache = null;
-}
-
-/**
- * Profile/dashboard content for the already-authenticated user, reused for
- * about 30 seconds. Callers must still run a fresh getCurrentUser() check
- * on each dashboard entry; this cache never proves authentication.
- */
-export async function getDashboardProfile(
-	userId: string,
-): Promise<UserMeResponse> {
-	if (
-		dashboardCache?.userId === userId &&
-		Date.now() - dashboardCache.fetchedAt < DASHBOARD_CACHE_TTL_MS
-	)
-		return dashboardCache.data;
-	const data = await getMyProfile();
-	if (data.profile.id !== userId) {
-		clearDashboardCache();
-		throw new ApiProtocolError(new Error("Profile identity mismatch"));
-	}
-	dashboardCache = { userId, fetchedAt: Date.now(), data };
-	return data;
+export const profileKey = ["dashboard", "profile"] as const;
+export function dashboardQuery(userId: string) {
+	return {
+		queryKey: [...profileKey, userId],
+		queryFn: async ({ signal }: { signal: AbortSignal }) => {
+			const data = await getMyProfile(signal);
+			if (data.profile.id !== userId)
+				throw new ApiProtocolError(new Error("Profile identity mismatch"));
+			return data;
+		},
+		staleTime: DASHBOARD_CACHE_TTL_MS,
+		gcTime: typeof window === "undefined" ? Infinity : DASHBOARD_CACHE_TTL_MS,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+		retry: false,
+		networkMode: "always" as const,
+	};
 }
 
 /** POST /api/auth/logout clears both cookies and answers 303 to /. */
 export async function logout(): Promise<void> {
 	if (typeof window === "undefined")
 		throw new Error("The browser API client cannot run during SSR");
+	let response: Response;
 	try {
-		let response: Response;
-		try {
-			response = await fetch("/api/auth/logout", {
-				method: "POST",
-				credentials: "include",
-				cache: "no-store",
-				redirect: "manual",
-				headers: { Accept: "application/json" },
-			});
-		} catch (cause) {
-			throw new ApiNetworkError(cause);
-		}
-		if (
-			response.ok ||
-			response.status === 303 ||
-			response.type === "opaqueredirect"
-		)
-			return;
-		if (response.status === 401) throw new UnauthenticatedError();
-		throw new ApiError(
-			`API request failed (${response.status})`,
-			response.status,
-		);
-	} finally {
-		clearDashboardCache();
+		response = await fetch("/api/auth/logout", {
+			method: "POST",
+			credentials: "include",
+			cache: "no-store",
+			redirect: "manual",
+			headers: { Accept: "application/json" },
+		});
+	} catch (cause) {
+		throw new ApiNetworkError(cause);
 	}
+	if (
+		response.ok ||
+		response.status === 303 ||
+		response.type === "opaqueredirect"
+	)
+		return;
+	if (response.status === 401) throw new UnauthenticatedError();
+	throw new ApiError(
+		`API request failed (${response.status})`,
+		response.status,
+	);
 }

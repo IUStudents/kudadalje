@@ -20,14 +20,18 @@ export class AppError extends Error {
 }
 
 export class BadRequestError extends AppError {
-	constructor(message = "Bad request", details?: unknown) {
-		super(message, 400, "bad_request", details);
+	constructor(
+		message = "Bad request",
+		code = "bad_request",
+		details?: unknown,
+	) {
+		super(message, 400, code, details);
 	}
 }
 
 export class UnauthorizedError extends AppError {
-	constructor(message = "Authentication required") {
-		super(message, 401, "unauthorized");
+	constructor(message = "Authentication required", code = "unauthorized") {
+		super(message, 401, code);
 	}
 }
 
@@ -50,8 +54,19 @@ export class NotFoundError extends AppError {
 }
 
 export class ConflictError extends AppError {
-	constructor(message = "Conflict", details?: unknown) {
-		super(message, 409, "conflict", details);
+	constructor(
+		message = "Conflict",
+		details?: { code?: string; field?: string } | unknown,
+	) {
+		const conflictDetails =
+			details && typeof details === "object"
+				? (details as { code?: unknown; field?: unknown })
+				: undefined;
+		const code =
+			typeof conflictDetails?.code === "string"
+				? conflictDetails.code
+				: "conflict";
+		super(message, 409, code, details);
 	}
 }
 

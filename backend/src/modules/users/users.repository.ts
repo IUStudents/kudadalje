@@ -1,4 +1,8 @@
-import type { UpdateProfileBody } from "../../contracts/users.js";
+import type {
+	DashboardBookmarksQuery,
+	DashboardQuery,
+	UpdateProfileBody,
+} from "../../contracts/users.js";
 import type {
 	PrismaClient,
 	QuizResult,
@@ -17,8 +21,137 @@ export class UsersRepository {
 	async findSavedQuizResults(userId: string): Promise<QuizResult[]> {
 		return this.prisma.quizResult.findMany({
 			where: { userId },
-			orderBy: { createdAt: "desc" },
+			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 		});
+	}
+
+	async findMyPosts(userId: string, query: DashboardQuery) {
+		const where = { authorId: userId, status: { in: ["visible", "pending"] } };
+		const [items, total] = await this.prisma.$transaction([
+			this.prisma.question.findMany({
+				where,
+				include: {
+					author: { select: { id: true, role: true } },
+					university: { select: { slug: true } },
+				},
+				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+				skip: (query.page - 1) * query.pageSize,
+				take: query.pageSize,
+			}),
+			this.prisma.question.count({ where }),
+		]);
+		return { items, total };
+	}
+
+	async findMyReplies(userId: string, query: DashboardQuery) {
+		const where = {
+			authorId: userId,
+			status: { in: ["visible", "pending"] },
+			question: { status: { in: ["visible", "pending"] } },
+		};
+		const [items, total] = await this.prisma.$transaction([
+			this.prisma.reply.findMany({
+				where,
+				include: {
+					author: { select: { id: true, role: true } },
+					question: {
+						select: {
+							id: true,
+							title: true,
+							university: { select: { slug: true } },
+						},
+					},
+				},
+				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+				skip: (query.page - 1) * query.pageSize,
+				take: query.pageSize,
+			}),
+			this.prisma.reply.count({ where }),
+		]);
+		return { items, total };
+	}
+
+	async findMyBookmarks(userId: string, query: DashboardBookmarksQuery) {
+		const take = (query.page - 1) * query.pageSize + query.pageSize;
+		const [
+			universities,
+			faculties,
+			programs,
+			universityTotal,
+			facultyTotal,
+			programTotal,
+		] = await this.prisma.$transaction([
+			this.prisma.universityBookmark.findMany({
+				where: { userId, university: { deleted: false } },
+				include: { university: { include: { universityTranslations: true } } },
+				orderBy: [{ createdAt: "desc" }, { universityId: "desc" }],
+				take,
+			}),
+			this.prisma.facultyBookmark.findMany({
+				where: {
+					userId,
+					faculty: { deleted: false, university: { deleted: false } },
+				},
+				include: {
+					faculty: {
+						include: {
+							facultyTranslations: true,
+							university: { select: { slug: true } },
+						},
+					},
+				},
+				orderBy: [{ createdAt: "desc" }, { facultyId: "desc" }],
+				take,
+			}),
+			this.prisma.programBookmark.findMany({
+				where: {
+					userId,
+					program: {
+						deleted: false,
+						faculty: { deleted: false, university: { deleted: false } },
+					},
+				},
+				include: {
+					program: {
+						include: {
+							programTranslations: true,
+							faculty: {
+								include: {
+									facultyTranslations: true,
+									university: { include: { universityTranslations: true } },
+								},
+							},
+						},
+					},
+				},
+				orderBy: [{ createdAt: "desc" }, { programId: "desc" }],
+				take,
+			}),
+			this.prisma.universityBookmark.count({
+				where: { userId, university: { deleted: false } },
+			}),
+			this.prisma.facultyBookmark.count({
+				where: {
+					userId,
+					faculty: { deleted: false, university: { deleted: false } },
+				},
+			}),
+			this.prisma.programBookmark.count({
+				where: {
+					userId,
+					program: {
+						deleted: false,
+						faculty: { deleted: false, university: { deleted: false } },
+					},
+				},
+			}),
+		]);
+		return {
+			universities,
+			faculties,
+			programs,
+			total: universityTotal + facultyTotal + programTotal,
+		};
 	}
 
 	async updateProfile(userId: string, body: UpdateProfileBody): Promise<User> {

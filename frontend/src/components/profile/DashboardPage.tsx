@@ -1,35 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { localizeHref } from "../../data/navigation";
-import {
-	type AuthUser,
-	clearDashboardCache,
-	getCurrentUser,
-	getDashboardProfile,
-	logout as logoutWithApi,
-	UnauthenticatedError,
-	type UserMeResponse,
-} from "../../lib/api.ts";
-import { useDemoSession } from "../../lib/demoSession";
-import {
-	getTranslations,
-	type Locale,
-	type Translations,
-} from "../../lib/locale.ts";
+import { dashboardQuery, UnauthenticatedError } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
+import type { Locale } from "../../lib/locale";
 import AccountSections from "../ui/AccountSections";
-import AccountPage from "./AccountPage";
+import { AccountLayout } from "./AccountPage";
+import Avatar from "./Avatar";
 import EmptyState from "./EmptyState";
-import ProfilePage from "./ProfilePage";
 
-const localeRoute = getRouteApi("/{-$locale}");
-const showDemoAccounts = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === "true";
-
-type State =
-	| { kind: "checking" }
-	| { kind: "demo" }
-	| { kind: "error" }
-	| { kind: "real"; user: AuthUser; data: UserMeResponse };
-
+const route = getRouteApi("/{-$locale}/dashboard");
 function formatDate(value: string, locale: Locale) {
 	const date = new Date(value);
 	if (Number.isNaN(date.getTime())) return value;
@@ -39,133 +20,51 @@ function formatDate(value: string, locale: Locale) {
 }
 
 export default function DashboardPage() {
-	const { locale } = localeRoute.useRouteContext();
-	const [loaded, setLoaded] = useState<{
-		locale: Locale;
-		t: Translations<"profile">;
-	} | null>(null);
-
-	useEffect(() => {
-		let active = true;
-		void getTranslations(locale, ["profile"])
-			.then((t) => {
-				if (active) setLoaded({ locale, t });
-			})
-			.catch((error: unknown) => {
-				if (active)
-					console.error("Failed to load dashboard translations", error);
-			});
-		return () => {
-			active = false;
-		};
-	}, [locale]);
-
-	if (loaded?.locale !== locale) return null;
-	return <DashboardContent key={locale} t={loaded.t.profile} />;
-}
-
-function DashboardContent({ t }: { t: Translations<"profile">["profile"] }) {
-	const { locale } = localeRoute.useRouteContext();
+	const { locale } = route.useRouteContext();
+	const {
+		t: { profile: t },
+	} = route.useLoaderData();
 	const navigate = useNavigate();
-	const { viewer, ready, logout: logoutDemo } = useDemoSession();
-	const logoutDemoRef = useRef(logoutDemo);
-	const [state, setState] = useState<State>({ kind: "checking" });
-	const [attempt, setAttempt] = useState(0);
-	const attemptRef = useRef(0);
-	const decidedRef = useRef(-1);
-	const [loggingOut, setLoggingOut] = useState(false);
-	const [logoutError, setLogoutError] = useState(false);
-
-	// Fresh /api/auth/me check on every dashboard entry. The demo preview is
-	// only used when it is explicitly enabled and no real session exists;
-	// it never satisfies or overwrites real authentication.
+	const {
+		user,
+		status,
+		verified,
+		refreshSession,
+		expireSession,
+		logout,
+		loggingOut,
+		logoutError,
+	} = useAuth();
+	const userId = verified ? user?.id : undefined;
+	const { data, error, refetch } = useQuery({
+		...dashboardQuery(userId ?? ""),
+		enabled: !!userId,
+	});
 	useEffect(() => {
-		if (decidedRef.current === attempt) return;
-		const current = () => attemptRef.current === attempt;
-		const goLogin = () =>
+		if (verified && status === "guest") {
 			void navigate({
 				to: "/{-$locale}/login",
 				params: (prev) => ({ ...prev }),
 				replace: true,
 			});
-		void (async () => {
-			let user: AuthUser;
-			try {
-				({ user } = await getCurrentUser());
-			} catch (error) {
-				if (!current()) return;
-				if (showDemoAccounts && viewer) {
-					decidedRef.current = attempt;
-					setState({ kind: "demo" });
-					return;
-				}
-				// Wait for the demo session to restore before deciding a
-				// guest redirect, so an explicit demo entry is not bounced.
-				if (showDemoAccounts && !ready) return;
-				decidedRef.current = attempt;
-				clearDashboardCache();
-				if (error instanceof UnauthenticatedError) goLogin();
-				else setState({ kind: "error" });
-				return;
-			}
-			try {
-				const data = await getDashboardProfile(user.id);
-				if (!current()) return;
-				decidedRef.current = attempt;
-				setState({ kind: "real", user, data });
-				if (viewer) logoutDemoRef.current("current");
-			} catch (error) {
-				if (!current()) return;
-				decidedRef.current = attempt;
-				clearDashboardCache();
-				if (error instanceof UnauthenticatedError) goLogin();
-				else setState({ kind: "error" });
-			}
-		})();
-	}, [attempt, navigate, ready, viewer]);
+		}
+	}, [verified, status, navigate]);
+
+	useEffect(() => {
+		if (userId && error instanceof UnauthenticatedError) expireSession();
+	}, [error, userId, expireSession]);
 
 	function retry() {
-		attemptRef.current += 1;
-		setState({ kind: "checking" });
-		setAttempt(attemptRef.current);
+		if (status === "error") void refreshSession();
+		else void refetch();
 	}
-
-	async function handleLogout() {
-		setLogoutError(false);
-		setLoggingOut(true);
-		try {
-			await logoutWithApi();
-		} catch (error) {
-			if (!(error instanceof UnauthenticatedError)) {
-				setLogoutError(true);
-				setLoggingOut(false);
-				return;
-			}
-		}
-		clearDashboardCache();
-		logoutDemoRef.current("current");
-		void navigate({
-			to: "/{-$locale}/login",
-			params: (prev) => ({ ...prev }),
-			replace: true,
-		});
-	}
-
-	if (state.kind === "demo") return <ProfilePage />;
-
-	if (state.kind === "checking") {
+	if (
+		verified &&
+		(status === "error" ||
+			(user && error && !(error instanceof UnauthenticatedError)))
+	) {
 		return (
-			<AccountPage title={t.mine} publicView>
-				<p role="status" className="text-lg text-muted">
-					{t.dashboard.loading}
-				</p>
-			</AccountPage>
-		);
-	}
-
-	if (state.kind === "error") {
-		return (
-			<AccountPage title={t.mine} publicView>
+			<AccountLayout title={t.mine}>
 				<div className="rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8">
 					<h2 className="font-display text-2xl font-semibold">
 						{t.dashboard.errorTitle}
@@ -179,25 +78,31 @@ function DashboardContent({ t }: { t: Translations<"profile">["profile"] }) {
 						{t.dashboard.retry}
 					</button>
 				</div>
-			</AccountPage>
+			</AccountLayout>
 		);
 	}
 
-	const { user, data } = state;
+	if (!verified || !user || !data || data.profile.id !== user.id)
+		return (
+			<AccountLayout title={t.mine}>
+				<p role="status" className="text-lg text-muted">
+					{t.dashboard.loading}
+				</p>
+			</AccountLayout>
+		);
 	const { profile } = data;
 	const name = `${profile.firstName} ${profile.lastName}`;
 	const quizResults = data.savedQuiz.quizResults;
 	const sections = ["posts", "replies", "bookmarks", "results"] as const;
 
 	return (
-		<AccountPage
+		<AccountLayout
 			title={t.mine}
-			signedIn
 			actions={
 				<button
 					type="button"
 					disabled={loggingOut}
-					onClick={() => void handleLogout()}
+					onClick={() => void logout()}
 					className="inline-flex min-h-11 cursor-pointer items-center rounded-leaf border-[1.5px] border-muted bg-surface px-4 text-sm font-bold text-muted hover:bg-alt focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60 sm:text-base"
 				>
 					{t.logOut}
@@ -214,20 +119,7 @@ function DashboardContent({ t }: { t: Translations<"profile">["profile"] }) {
 			)}
 			<article className="flex flex-col items-center gap-5 rounded-campus border-[1.5px] border-sage bg-surface px-5 py-7 text-center text-text wrap-anywhere lg:flex-row lg:gap-8 lg:p-8 lg:text-left">
 				<div className="flex max-w-full flex-col items-center gap-2 lg:w-36 lg:shrink-0">
-					<span
-						aria-hidden="true"
-						className="relative flex size-26 shrink-0 items-center justify-center overflow-hidden rounded-full bg-alt font-display text-4xl font-semibold text-text"
-					>
-						{profile.avatarUrl ? (
-							<img
-								alt=""
-								src={profile.avatarUrl}
-								className="absolute inset-0 size-full object-cover"
-							/>
-						) : (
-							`${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`
-						)}
-					</span>
+					<Avatar profile={profile} large showBadge={false} />
 					<p className="text-center text-sm font-medium text-muted">
 						@{profile.username}
 					</p>
@@ -304,6 +196,6 @@ function DashboardContent({ t }: { t: Translations<"profile">["profile"] }) {
 					)
 				}
 			</AccountSections>
-		</AccountPage>
+		</AccountLayout>
 	);
 }
