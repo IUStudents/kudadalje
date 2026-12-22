@@ -62,10 +62,28 @@ describe("deployment bootstrap", () => {
 		},
 	);
 
-	it("mounts every existing module under /api", async () => {
+	it("registers the complete auth and dashboard acceptance matrix", async () => {
 		app = await buildApp(env);
-		for (const [method, url] of [["POST", "/api/auth/login"]] as const)
+		for (const [method, url] of [
+			["GET", "/api/auth/me"],
+			["POST", "/api/auth/login"],
+			["POST", "/api/auth/logout"],
+			["POST", "/api/auth/register"],
+			["POST", "/api/auth/verify-email"],
+			["POST", "/api/auth/resend-verification"],
+			["GET", "/api/users/me"],
+			["PATCH", "/api/users/me"],
+			["GET", "/api/users/me/posts"],
+			["GET", "/api/users/me/replies"],
+			["GET", "/api/users/me/bookmarks"],
+		] as const)
 			expect(app.hasRoute({ method, url })).toBe(true);
+		expect(app.hasRoute({ method: "GET", url: "/api/users/users/me" })).toBe(
+			false,
+		);
+		expect(
+			app.hasRoute({ method: "GET", url: "/api/users/me/quiz-results" }),
+		).toBe(false);
 		const response = await app.inject("/api/auth/me");
 		expect(response.statusCode).toBe(401);
 	});

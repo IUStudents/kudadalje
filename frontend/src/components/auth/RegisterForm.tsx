@@ -18,7 +18,35 @@ const roleIcons = {
 	highSchool: "user-v1",
 	helpingOut: "student-v1",
 } as const;
-type Role = keyof typeof roleIcons;
+export type RegisterRole = keyof typeof roleIcons;
+
+type Role = RegisterRole;
+
+export type RegisterFormValues = {
+	firstName: string;
+	lastName: string;
+	username: string;
+	email: string;
+	password: string;
+	role: RegisterRole;
+};
+
+export function toRegisterRequest(
+	values: RegisterFormValues,
+	locale: Locale,
+): RegisterRequest {
+	return {
+		firstName: values.firstName.trim(),
+		lastName: values.lastName.trim(),
+		username: values.username.trim(),
+		email: values.email.trim(),
+		password: values.password,
+		role: values.role === "highSchool" ? "user" : "student",
+		locale,
+		termsAccepted: true,
+		termsVersion: TERMS_VERSION,
+	};
+}
 
 const signupField = "h-11 px-3";
 const details = [
@@ -135,17 +163,19 @@ export default function RegisterForm({
 			if (!el || !roleGroup?.value) return;
 			submitting.current = true;
 			try {
-				const success = await onSubmit({
-					firstName: fieldValue("firstName").trim(),
-					lastName: fieldValue("lastName").trim(),
-					username: fieldValue("username").trim(),
-					email: fieldValue("email").trim(),
-					password: fieldValue("password"),
-					role: roleGroup.value === "highSchool" ? "user" : "student",
-					locale,
-					termsAccepted: true,
-					termsVersion: TERMS_VERSION,
-				});
+				const success = await onSubmit(
+					toRegisterRequest(
+						{
+							firstName: fieldValue("firstName"),
+							lastName: fieldValue("lastName"),
+							username: fieldValue("username"),
+							email: fieldValue("email"),
+							password: fieldValue("password"),
+							role: roleGroup.value as RegisterRole,
+						},
+						locale,
+					),
+				);
 				if (success) {
 					setPassword("");
 					setConfirmPassword("");

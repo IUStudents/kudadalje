@@ -45,10 +45,16 @@ The endpoints below use `/api/auth`. The original MVP proposal called for Argon2
 
 | Endpoint | Behaviour |
 | --- | --- |
-| `POST /register` | Create the user and empty profile together, then set the session cookie. Accept only the four public roles. |
-| `POST /login` | Verify credentials and set the session. |
-| `POST /logout` | Clear the session from backend. |
-| `GET /me` | Return the signed-in user, role, profile and saved quiz state. |
+| `POST /register` | Return `201` JSON with the public user, `verificationRequired`, and `emailDelivery`; store terms acceptance; create no session or auth cookies. Accept only `user` and `student` self-registration roles. |
+| `POST /verify-email` | Consume a single-use hashed token transactionally and return `{ verified: true }`; create no session. |
+| `POST /resend-verification` | Return generic `202 { accepted: true }` for syntactically valid emails, with cooldown and enumeration-safe behavior. |
+| `POST /login` | Verify the password before disclosing pending/suspended state, then set HTTP-only session and auth-token cookies. |
+| `POST /logout` | Revoke the session and clear both cookies, including for stale account sessions. |
+| `GET /me` | Return the signed-in user and role. |
+
+The canonical private profile/dashboard API is mounted at `/api/users`: `GET/PATCH /me` returns or updates the owner profile, and `GET /me/posts`, `/me/replies`, and `/me/bookmarks` return owner-only paginated content. Saved quiz results remain nested in `GET /api/users/me` as `savedQuiz.quizResults`; no separate quiz-results route exists. Hidden/rejected/deleted content is excluded server-side. The frontend settings UI is not yet wired to `PATCH /api/users/me`.
+
+Registration terms are stored as `termsAcceptedAt` and `termsVersion`. Local/default configuration keeps `EMAIL_VERIFICATION_ENABLED=false` and accepts SMTP placeholders; staging/production must provide real `APP_PUBLIC_URL` and SMTP variables before enabling verification.
 
 | Role | Access |
 | --- | --- |
