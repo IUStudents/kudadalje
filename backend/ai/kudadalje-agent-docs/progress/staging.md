@@ -9,3 +9,5 @@
 2026-12-18 14:34 CET | Codex | Updated API references in kudadalje-agent-docs/progress/feat/auth-api.md | Preserved the historical route mismatch and described the obsolete prefix in words.
 2026-12-18 14:34 CET | Codex | Updated API references in kudadalje-agent-docs/recommended_backed_dir_structure.md | Documented routes under `/api` without a version segment.
 2026-12-18 14:34 CET | Codex | Verified all seven route edits and rescanned 54 project Markdown files | No old API prefixes remain. Documentation only. No tests or builds run.
+2026-12-21 13:35 CET | Claude | Ran git pull on staging | Fast-forward 6be2760..004304e: 27 files, login API connection, api.ts, DashboardPage, users routes fixed to /me
+2026-12-22 16:53 CET | Claude | Statically reviewed backend auth, users, catalog, compare and forum modules | Findings reported to the developer. No backend checks run, per the backend execution rule. No application code changed.

@@ -1,0 +1,2 @@
+# Keep LF in every checkout so Biome passes on Windows (core.autocrlf=true).
+* text=auto eol=lf
