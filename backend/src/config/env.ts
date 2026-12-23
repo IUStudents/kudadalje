@@ -22,7 +22,6 @@ const envSchema = z.object({
 	HOST: z.string().default("0.0.0.0"),
 	PORT: z.coerce.number().int().min(1).max(65535).default(3000),
 	DATABASE_URL: z
-		.string()
 		.url()
 		.refine(
 			(v) => v.startsWith("postgresql://") || v.startsWith("postgres://"),
@@ -30,7 +29,7 @@ const envSchema = z.object({
 				message: "DATABASE_URL must be a postgres connection string",
 			},
 		),
-	DATABASE_URL_TEST: z.string().url().optional(),
+	DATABASE_URL_TEST: z.url().optional(),
 	REDIS_URL: z.string().min(1),
 	EMAIL_VERIFICATION_ENABLED: strictBoolean.default("false"),
 	APP_PUBLIC_URL: z.string().optional(),
@@ -41,6 +40,7 @@ const envSchema = z.object({
 	SMTP_PASS: z.string().optional(),
 	SMTP_FROM: z.string().optional(),
 	SESSION_COOKIE_NAME: z.string().min(1).default("sid"),
+	LOCALE_COOKIE_NAME: z.string().min(1).default("kd_locale"),
 	// Only disable for explicit local HTTP development. Defaults to secure in production.
 	SESSION_COOKIE_SECURE: z.enum(["true", "false"]).optional(),
 	LOG_LEVEL: z
@@ -48,7 +48,7 @@ const envSchema = z.object({
 		.default("info"),
 	// QA/LLM credentials stay server-side only; never exposed to the client.
 	QA_MODEL_API_KEY: z.string().optional(),
-	QA_MODEL_BASE_URL: z.string().url().optional(),
+	QA_MODEL_BASE_URL: z.url().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

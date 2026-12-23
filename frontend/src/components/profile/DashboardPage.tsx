@@ -20,30 +20,14 @@ import {
 	UnauthenticatedError,
 } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import type { Locale } from "../../lib/locale";
 import AccountSections from "../ui/AccountSections";
 import { AccountLayout } from "./AccountPage";
 import Avatar from "./Avatar";
-import DashboardContent from "./DashboardContent";
+import DashboardContent, { formatDate } from "./DashboardContent";
 import EmptyState from "./EmptyState";
 
 const route = getRouteApi("/{-$locale}/dashboard");
 type DashboardSection = DashboardTab | "results";
-
-function formatDate(value: string, locale: Locale) {
-	const date = new Date(value);
-	if (Number.isNaN(date.getTime())) return value;
-	const parts = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bs-BA", {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-	}).formatToParts(date);
-	const day = parts.find((part) => part.type === "day")?.value;
-	const month = parts.find((part) => part.type === "month")?.value;
-	const year = parts.find((part) => part.type === "year")?.value;
-	if (!day || !month || !year) return value;
-	return `${day}.${month}.${year}`;
-}
 
 export default function DashboardPage() {
 	const { locale } = route.useRouteContext();
@@ -55,9 +39,11 @@ export default function DashboardPage() {
 	const queryClient = useQueryClient();
 	const selectedTab = route.useSearch().tab ?? "posts";
 	const userId = verified ? user?.id : undefined;
+	const localeMismatch =
+		verified && status === "authenticated" && !!user && user.locale !== locale;
 	const { data, error, refetch } = useQuery({
 		...dashboardQuery(userId ?? ""),
-		enabled: !!userId,
+		enabled: !!userId && !localeMismatch,
 	});
 	const sections = [
 		"posts",
@@ -202,6 +188,15 @@ export default function DashboardPage() {
 		});
 	}, [expireSession, navigate, queryClient, userId]);
 	useEffect(() => {
+		if (!verified || status !== "authenticated" || !user) return;
+		if (user.locale === locale) return;
+		void navigate({
+			to: "/{-$locale}/dashboard",
+			params: { locale: user.locale === "en" ? "en" : undefined },
+			replace: true,
+		});
+	}, [locale, navigate, status, user, verified]);
+	useEffect(() => {
 		if (verified && status === "guest") {
 			void navigate({
 				to: "/{-$locale}/login",
@@ -242,6 +237,15 @@ export default function DashboardPage() {
 			</AccountLayout>
 		);
 	}
+
+	if (localeMismatch)
+		return (
+			<AccountLayout title={t.mine}>
+				<p role="status" className="text-lg text-muted">
+					{t.dashboard.loading}
+				</p>
+			</AccountLayout>
+		);
 
 	if (!verified || !user || !data || data.profile.id !== user.id)
 		return (

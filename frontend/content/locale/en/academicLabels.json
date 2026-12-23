@@ -23,7 +23,7 @@
 		"bachelor": "BSc",
 		"master_of_science": "MSc",
 		"specialist": "Specialist",
-		"doctor_of_medicine": "",
+		"doctor_of_medicine": "MD",
 		"doctor_of_dental_medicine": "DMD",
 		"doctorate": "PhD"
 	},

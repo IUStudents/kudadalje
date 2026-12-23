@@ -1,24 +1,21 @@
+import { useMutation } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type SubmitEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { profileUrl } from "../../data/profiles";
 import {
-	type ProfileLink,
-	type PublicProfile,
-	profileUrl,
-} from "../../data/profiles";
-import {
-	availableZones,
-	type DemoAccount,
-	prefixes,
-	services,
-} from "../../lib/demoAccounts";
-import { useDemoSession } from "../../lib/demoSession";
+	ApiNetworkError,
+	patchProfileSettings,
+	type SettingsProfile,
+	type SettingsProfileLink,
+	UnauthenticatedError,
+} from "../../lib/api";
 import {
 	getTranslations,
 	type Locale,
 	type Translations,
 } from "../../lib/locale.ts";
-import Avatar, { RoleBadge } from "../profile/Avatar";
-import { card, ErrorSlot, fieldClassName, submitButton } from "../ui/FormField";
+import Avatar from "../profile/Avatar";
+import { ErrorSlot, fieldClassName } from "../ui/FormField";
 import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 import {
@@ -44,9 +41,9 @@ async function resizePhoto(file: File) {
 		const canvas = document.createElement("canvas");
 		canvas.width = canvas.height = 256;
 		const side = Math.min(bitmap.width, bitmap.height);
-		const ctx = canvas.getContext("2d");
-		if (!ctx) throw Error();
-		ctx.drawImage(
+		const context = canvas.getContext("2d");
+		if (!context) throw Error();
+		context.drawImage(
 			bitmap,
 			(bitmap.width - side) / 2,
 			(bitmap.height - side) / 2,
@@ -63,14 +60,53 @@ async function resizePhoto(file: File) {
 	}
 }
 
-const titles = ["Dr.", "Prof.", "Prof. Dr.", "Mr. sc.", "PhD"];
 type Field = "first" | "last" | `link${number}`;
-export default function ProfileSettings({ account }: { account: DemoAccount }) {
+type Draft = {
+	first: string;
+	last: string;
+	bio: string;
+	job: string;
+	workplace: string;
+	title: string;
+	prefix: string;
+	language: Locale;
+	zone: string;
+	avatarUrl: string | null;
+};
+
+function avatarRole(role: SettingsProfile["role"]) {
+	if (role === "student") return "university" as const;
+	if (role === "alumni") return "alumni" as const;
+	if (role === "eif") return "expert" as const;
+	return "highSchool" as const;
+}
+
+export default function ProfileSettings({
+	data,
+	prefixOptions,
+	onSaved,
+	onAuthFailure,
+}: {
+	data: SettingsProfile;
+	prefixOptions: ReadonlyArray<{ value: string; label: string }>;
+	onSaved: (data: SettingsProfile) => void;
+	onAuthFailure: () => void;
+}) {
 	const { locale } = localeRoute.useRouteContext();
 	const [loaded, setLoaded] = useState<{
 		locale: Locale;
 		t: Translations<"profile" | "settings">;
 	} | null>(null);
+	const [draft, setDraft] = useState<Draft>(() => createDraft(data));
+	const [links, setLinks] = useState<SettingsProfileLink[]>(() => data.links);
+	const [saved, setSaved] = useState(false);
+	const [error, setError] = useState<string>();
+	const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+	const [photoError, setPhotoError] = useState(false);
+	const [busyPhoto, setBusyPhoto] = useState(false);
+	const photoInput = useRef<HTMLInputElement>(null);
+	const photoDialog = useRef<HTMLDialogElement>(null);
+	const mutation = useMutation({ mutationFn: patchProfileSettings });
 
 	useEffect(() => {
 		let active = true;
@@ -78,115 +114,88 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 			.then((t) => {
 				if (active) setLoaded({ locale, t });
 			})
-			.catch((error: unknown) => {
+			.catch((cause: unknown) => {
 				if (active)
-					console.error("Failed to load profile settings translations", error);
+					console.error("Failed to load profile settings translations", cause);
 			});
 		return () => {
 			active = false;
 		};
 	}, [locale]);
 
-	const { update } = useDemoSession();
-	const p = account.profile;
-	const [draft, setDraft] = useState(() => ({
-		first: p.firstName,
-		last: p.lastName,
-		bio: p.bio?.[locale] ?? "",
-		job: p.job?.[locale] ?? "",
-		workplace: p.workplace ?? "",
-		title: p.title ?? "",
-		prefix: p.prefix ?? "",
-		language: account.language,
-		zone: account.timeZone,
-		photo: p.photo,
-	}));
-	const [zones] = useState(() => [...availableZones()]);
-	const [links, setLinks] = useState<ProfileLink[]>(() => [...(p.links ?? [])]);
-	const [saved, setSaved] = useState(false);
-	const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-	const photoInput = useRef<HTMLInputElement>(null);
-	const photoDialog = useRef<HTMLDialogElement>(null);
-	const [busy, setBusy] = useState(false);
-	const [photoError, setPhotoError] = useState(false);
-	const eligible = p.role === "expert" || p.role === "alumni";
+	useEffect(() => {
+		setDraft(createDraft(data));
+		setLinks(data.links);
+		setSaved(false);
+		setError(undefined);
+	}, [data]);
 
-	if (loaded?.locale !== locale) return null;
+	if (!loaded || loaded.locale !== locale) return null;
 	const { profile, settings: t } = loaded.t;
+	const eligible = data.role === "eif" || data.role === "alumni";
 
-	function change(patch: Partial<typeof draft>) {
-		setDraft((d) => ({ ...d, ...patch }));
+	function change(patch: Partial<Draft>) {
+		setDraft((current) => ({ ...current, ...patch }));
 		setSaved(false);
-	}
-	function editLinks(next: ProfileLink[]) {
-		setLinks(next);
-		setSaved(false);
-		setErrors(({ first, last }) => ({ first, last }));
+		setError(undefined);
 	}
 	async function choosePhoto(file: File) {
-		setBusy(true);
+		setBusyPhoto(true);
 		setPhotoError(false);
-		setSaved(false);
 		try {
-			change({ photo: await resizePhoto(file) });
+			change({ avatarUrl: await resizePhoto(file) });
 		} catch {
 			setPhotoError(true);
 		} finally {
-			setBusy(false);
+			setBusyPhoto(false);
 		}
 	}
-	function save(event: SubmitEvent<HTMLFormElement>) {
+	function save(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (busy) return;
 		const issues: Partial<Record<Field, string>> = {};
 		if (!draft.first.trim()) issues.first = t.required;
 		if (!draft.last.trim()) issues.last = t.required;
-		const seen = new Set<string>();
-		const normalized = links.map((link, i) => {
+		const normalized = links.map((link, index) => {
 			const href = profileUrl(link.href);
-			if (!href || seen.has(href)) issues[`link${i}`] = t.linkError;
-			if (href) seen.add(href);
-			return { ...link, href: href ?? "" };
+			if (!href) issues[`link${index}`] = t.linkError;
+			return { position: index, serviceKey: link.serviceKey, href: href ?? "" };
 		});
+		const seen = new Set<string>();
+		for (const [index, link] of normalized.entries()) {
+			if (seen.has(link.href)) issues[`link${index}`] = t.linkError;
+			seen.add(link.href);
+		}
 		setErrors(issues);
-		const invalid = Object.keys(issues)[0];
-		if (invalid) {
-			event.currentTarget
-				.querySelector<HTMLInputElement>(`[name="${invalid}"]`)
-				?.focus();
-			return;
-		}
-		function localized(key: "bio" | "job") {
-			const value = draft[key].trim();
-			return value === p[key]?.[locale]
-				? p[key]
-				: value
-					? { en: value, bs: value }
-					: undefined;
-		}
-		const details = {
-			...p,
-			firstName: draft.first.trim(),
-			lastName: draft.last.trim(),
-			photo: draft.photo,
-			prefix: prefixes.find((v) => v === draft.prefix),
-			bio: localized("bio"),
-			job: localized("job"),
-			workplace: draft.workplace.trim() || undefined,
-			links: normalized,
-		};
-		const next: PublicProfile =
-			details.role === "expert" || details.role === "alumni"
-				? { ...details, title: draft.title || undefined }
-				: details;
-		update((a) => ({
-			...a,
-			profile: next,
-			language: draft.language,
-			timeZone: draft.zone,
-		}));
-		setLinks(normalized);
-		setSaved(true);
+		if (Object.keys(issues).length) return;
+		setError(undefined);
+		mutation.mutate(
+			{
+				firstName: draft.first.trim(),
+				lastName: draft.last.trim(),
+				avatarUrl: draft.avatarUrl,
+				bio: draft.bio.trim() || null,
+				job: draft.job.trim() || null,
+				workplace: draft.workplace.trim() || null,
+				prefix: draft.prefix || null,
+				title: draft.title.trim() || null,
+				locale: draft.language,
+				timeZone: draft.zone || null,
+				links: normalized,
+			},
+			{
+				onSuccess: (next) => {
+					onSaved(next);
+					setLinks(next.links);
+					setSaved(true);
+				},
+				onError: (cause) => {
+					if (cause instanceof UnauthenticatedError) return onAuthFailure();
+					setError(
+						cause instanceof ApiNetworkError ? t.networkError : t.saveError,
+					);
+				},
+			},
+		);
 	}
 	function name(key: "first" | "last") {
 		return (
@@ -197,20 +206,18 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 						name={key}
 						required
 						maxLength={80}
-						autoComplete={key === "first" ? "given-name" : "family-name"}
 						value={draft[key]}
 						aria-invalid={!!errors[key]}
-						aria-describedby={`err-${key}`}
 						className={
 							errors[key] ? fieldClassName(true, true, "mt-1 h-12 px-3") : input
 						}
-						onChange={(e) => {
-							change({ [key]: e.target.value });
-							setErrors({ ...errors, [key]: undefined });
+						onChange={(event) => {
+							change({ [key]: event.target.value });
+							setErrors((current) => ({ ...current, [key]: undefined }));
 						}}
 					/>
 				</label>
-				{errors[key] && <ErrorSlot id={`err-${key}`}>{errors[key]}</ErrorSlot>}
+				<ErrorSlot id={`err-${key}`}>{errors[key]}</ErrorSlot>
 			</div>
 		);
 	}
@@ -223,13 +230,18 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 							<Avatar
 								large
 								showBadge={false}
-								profile={{ ...p, photo: draft.photo }}
+								profile={{
+									firstName: draft.first,
+									lastName: draft.last,
+									role: avatarRole(data.role),
+									avatarUrl: draft.avatarUrl,
+								}}
 							/>
 							<IconButton
 								aria-label={t.changePhoto}
 								aria-haspopup="dialog"
 								className="absolute -right-1.5 -bottom-1.5"
-								disabled={busy}
+								disabled={busyPhoto}
 								onClick={() => photoDialog.current?.showModal()}
 							>
 								<span className="flex size-8 items-center justify-center rounded-full bg-btn-primary-bg text-btn-primary-text ring-2 ring-surface">
@@ -238,39 +250,34 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 							</IconButton>
 						</div>
 						<div className="min-w-0 flex-1 basis-40">
-							<p className="flex items-center gap-2 font-bold">
-								<span className="wrap-anywhere">@{p.username}</span>
-								<RoleBadge role={p.role} />
+							<p className="wrap-anywhere font-bold">@{data.username}</p>
+							<p className="text-sm text-muted">
+								{profile.roles[avatarRole(data.role)]}
 							</p>
-							<p className="text-sm text-muted">{profile.roles[p.role]}</p>
 							<input
 								type="file"
 								ref={photoInput}
 								hidden
 								accept="image/jpeg,image/png,image/webp"
-								onChange={(e) => {
-									const file = e.target.files?.[0];
+								onChange={(event) => {
+									const file = event.target.files?.[0];
 									if (file) void choosePhoto(file);
-									e.target.value = "";
+									event.target.value = "";
 								}}
 							/>
 						</div>
 					</div>
 					<dialog
 						ref={photoDialog}
-						aria-labelledby="photo-dialog-title"
-						className={`${card} fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-xs overflow-y-auto text-text shadow-xl backdrop:bg-menu-backdrop backdrop:backdrop-blur-sm`}
+						className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-xs overflow-y-auto rounded-[8px_24px] border-[1.5px] border-sage bg-surface p-5 text-text shadow-xl backdrop:bg-menu-backdrop"
 					>
-						<h2
-							id="photo-dialog-title"
-							className="mb-5 text-center font-display text-2xl font-semibold"
-						>
+						<h2 className="mb-5 text-center font-display text-2xl font-semibold">
 							{t.profilePhoto}
 						</h2>
 						<div className="grid gap-3">
 							<button
 								type="button"
-								className={submitButton}
+								className={`${outline} justify-center`}
 								onClick={() => {
 									photoDialog.current?.close();
 									photoInput.current?.click();
@@ -280,19 +287,18 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 							</button>
 							<button
 								type="button"
-								className={`${outline} disabled:cursor-default disabled:opacity-50`}
-								disabled={!draft.photo}
+								disabled={!draft.avatarUrl}
+								className={`${outline} justify-center disabled:opacity-50`}
 								onClick={() => {
 									photoDialog.current?.close();
-									change({ photo: undefined });
-									setPhotoError(false);
+									change({ avatarUrl: null });
 								}}
 							>
 								{t.removePhoto}
 							</button>
 							<button
 								type="button"
-								className="min-h-11 cursor-pointer font-bold text-muted hover:underline focus-visible:outline-2"
+								className="min-h-11 cursor-pointer font-bold text-muted"
 								onClick={() => photoDialog.current?.close()}
 							>
 								{t.cancel}
@@ -304,11 +310,13 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 						<SettingsSelect
 							label={t.prefix}
 							value={draft.prefix}
-							onChange={(e) => change({ prefix: e.target.value })}
+							onChange={(event) => change({ prefix: event.target.value })}
 						>
 							<option value="">{t.none}</option>
-							{prefixes.map((v) => (
-								<option key={v}>{v}</option>
+							{prefixOptions.map(({ value, label }) => (
+								<option key={value} value={value}>
+									{label}
+								</option>
 							))}
 						</SettingsSelect>
 						{name("first")}
@@ -319,9 +327,9 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 						<textarea
 							rows={4}
 							className={`${input} h-auto min-h-28 py-3`}
-							maxLength={700}
+							maxLength={500}
 							value={draft.bio}
-							onChange={(e) => change({ bio: e.target.value })}
+							onChange={(event) => change({ bio: event.target.value })}
 						/>
 					</label>
 					<p className="mt-auto border-t border-sage pt-5 text-sm text-muted">
@@ -336,68 +344,64 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 									label={t.title}
 									labelClassName="grow basis-34"
 									value={draft.title}
-									onChange={(e) => change({ title: e.target.value })}
+									onChange={(event) => change({ title: event.target.value })}
 								>
 									<option value="">{t.none}</option>
-									{titles.map((v) => (
-										<option key={v}>{v}</option>
-									))}
+									<option value="prof">prof</option>
+									<option value="assoc_prof">assoc prof</option>
+									<option value="asst_prof">asst prof</option>
 								</SettingsSelect>
 							)}
 							<label className={`${caption} min-w-0 grow-[3] basis-44`}>
 								{t.job}
 								<input
-									maxLength={120}
+									maxLength={100}
 									className={input}
 									value={draft.job}
-									onChange={(e) => change({ job: e.target.value })}
+									onChange={(event) => change({ job: event.target.value })}
 								/>
 							</label>
 						</div>
 						<label className={caption}>
 							{t.workplace}
 							<input
-								maxLength={160}
+								maxLength={150}
 								className={input}
 								value={draft.workplace}
-								onChange={(e) => change({ workplace: e.target.value })}
+								onChange={(event) => change({ workplace: event.target.value })}
 							/>
 						</label>
 					</Panel>
 					<Panel title={t.links}>
 						<p className="text-sm text-muted">{t.three}</p>
-						{links.map((link, i) => {
-							const key: Field = `link${i}`;
-							function edit(patch: Partial<ProfileLink>) {
-								editLinks(
-									links.map((item, index) =>
-										index === i ? { ...item, ...patch } : item,
-									),
-								);
-							}
+						{links.map((link, index) => {
+							const key: Field = `link${index}`;
 							return (
-								<fieldset key={key} className="min-w-0">
+								<fieldset key={link.position} className="min-w-0">
 									<div className="grid grid-cols-[1fr_auto] items-end gap-x-2 gap-y-1 sm:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)_auto]">
 										<SettingsSelect
-											label={`${t.service} ${i + 1}`}
-											labelClassName="min-w-0"
-											value={link.service}
-											onChange={(e) =>
-												edit({
-													service: e.target.value as ProfileLink["service"],
-												})
+											label={`${t.service} ${index + 1}`}
+											value={link.serviceKey}
+											onChange={(event) =>
+												setLinks((current) =>
+													current.map((item, itemIndex) =>
+														itemIndex === index
+															? { ...item, serviceKey: event.target.value }
+															: item,
+													),
+												)
 											}
 										>
-											{services.map((v) => (
-												<option value={v} key={v}>
-													{profile.services[v]}
+											{data.linkServices.map((service) => (
+												<option key={service.key} value={service.key}>
+													{service.name}
 												</option>
 											))}
 										</SettingsSelect>
 										<label
 											className={`${caption} col-span-2 min-w-0 sm:col-span-1`}
 										>
-											{t.url} {i + 1}
+											{t.url} {index + 1}
 											<input
 												name={key}
 												type="url"
@@ -409,27 +413,32 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 														: input
 												}
 												value={link.href}
-												onChange={(e) => edit({ href: e.target.value })}
-												aria-invalid={!!errors[key]}
-												aria-describedby={
-													errors[key] ? `err-${key}` : undefined
-												}
+												onChange={(event) => {
+													setSaved(false);
+													setLinks((current) =>
+														current.map((item, itemIndex) =>
+															itemIndex === index
+																? { ...item, href: event.target.value }
+																: item,
+														),
+													);
+												}}
 											/>
 										</label>
 										<button
 											type="button"
 											className="col-start-2 row-start-1 grid size-12 cursor-pointer place-items-center rounded-leaf text-muted hover:bg-alt sm:col-start-3"
-											aria-label={`${t.remove} ${profile.services[link.service]} ${i + 1}`}
+											aria-label={`${t.remove} ${index + 1}`}
 											onClick={() =>
-												editLinks(links.filter((_, index) => index !== i))
+												setLinks((current) =>
+													current.filter((_, itemIndex) => itemIndex !== index),
+												)
 											}
 										>
 											<Icon name="close" className="size-5" />
 										</button>
 									</div>
-									{errors[key] && (
-										<ErrorSlot id={`err-${key}`}>{errors[key]}</ErrorSlot>
-									)}
+									<ErrorSlot id={`err-${key}`}>{errors[key]}</ErrorSlot>
 								</fieldset>
 							);
 						})}
@@ -438,7 +447,14 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 								className={`${outline} sm:self-start`}
 								type="button"
 								onClick={() =>
-									editLinks([...links, { service: "website", href: "" }])
+									setLinks((current) => [
+										...current,
+										{
+											position: current.length,
+											serviceKey: "website",
+											href: "",
+										},
+									])
 								}
 							>
 								<span aria-hidden="true">+</span>
@@ -452,20 +468,25 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 						<SettingsSelect
 							label={t.language}
 							value={draft.language}
-							onChange={(e) => change({ language: e.target.value as Locale })}
+							onChange={(event) =>
+								change({ language: event.target.value as Locale })
+							}
 						>
 							<option value="en">{t.english}</option>
 							<option value="bs">{t.bosnian}</option>
 						</SettingsSelect>
 						<SettingsSelect
 							label={t.zone}
-							labelClassName="[&_select]:tracking-tight"
 							value={draft.zone}
-							onChange={(e) => change({ zone: e.target.value })}
+							onChange={(event) => change({ zone: event.target.value })}
 						>
-							{zones.map((v) => (
-								<option key={v}>{v}</option>
-							))}
+							<option value="UTC">UTC</option>
+							<option value="Europe/Sarajevo">Europe/Sarajevo</option>
+							{Intl.supportedValuesOf("timeZone")
+								.filter((zone) => zone !== "Europe/Sarajevo")
+								.map((zone) => (
+									<option key={zone}>{zone}</option>
+								))}
 						</SettingsSelect>
 					</div>
 					<p className="text-sm text-muted">{t.languageHint}</p>
@@ -473,11 +494,11 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 				<Panel title={t.preview} className="max-lg:hidden">
 					<p className="text-muted">{t.previewText}</p>
 					<Link
-						className={`${outline} self-start`}
+						className={outline}
 						to="/{-$locale}/profile/$username"
 						params={{
 							locale: locale === "en" ? "en" : undefined,
-							username: p.username,
+							username: data.username,
 						}}
 					>
 						<Icon name="user-v1" className="size-5" />
@@ -485,7 +506,26 @@ export default function ProfileSettings({ account }: { account: DemoAccount }) {
 					</Link>
 				</Panel>
 			</div>
-			<Save saved={saved} disabled={busy} />
+			<Save
+				saved={saved}
+				disabled={busyPhoto || mutation.isPending}
+				error={error}
+			/>
 		</form>
 	);
+}
+
+function createDraft(data: SettingsProfile): Draft {
+	return {
+		first: data.firstName,
+		last: data.lastName,
+		bio: data.bio ?? "",
+		job: data.job ?? "",
+		workplace: data.workplace ?? "",
+		title: data.title ?? "",
+		prefix: data.prefix ?? "",
+		language: data.locale,
+		zone: data.timeZone ?? "UTC",
+		avatarUrl: data.avatarUrl,
+	};
 }

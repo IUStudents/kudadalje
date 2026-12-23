@@ -7,8 +7,10 @@ import type {
 	PaginatedDashboardReplies,
 	Profile,
 	SavedQuizState,
+	SettingsProfileResponse,
 } from "../../contracts/users.js";
 import type { QuizResult, User } from "../../generated/prisma/client.js";
+import type { ProfileSettingsRecord } from "./users.repository.js";
 
 export function toProfile(user: User): Profile {
 	return {
@@ -27,6 +29,17 @@ export function toProfile(user: User): Profile {
 		graduationYear: user.graduationYear,
 		emailVerified: user.emailVerified,
 		createdAt: user.createdAt.toISOString(),
+	};
+}
+
+export function toSettingsProfileResponse(
+	settings: ProfileSettingsRecord,
+): SettingsProfileResponse {
+	return {
+		...settings,
+		role: settings.role as SettingsProfileResponse["role"],
+		locale: settings.locale as SettingsProfileResponse["locale"],
+		prefix: settings.prefix as SettingsProfileResponse["prefix"],
 	};
 }
 
