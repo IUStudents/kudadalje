@@ -1,10 +1,22 @@
-import { useQuery } from "@tanstack/react-query";
+import {
+	type InfiniteData,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import {
+	type PointerEvent as ReactPointerEvent,
+	useCallback,
+	useEffect,
+	useRef,
+} from "react";
 import { localizeHref } from "../../data/navigation";
 import {
 	clearDashboardCache,
+	type DashboardTab,
+	type DashboardTabPage,
 	dashboardQuery,
+	dashboardTabOptions,
 	UnauthenticatedError,
 } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -16,6 +28,8 @@ import DashboardContent from "./DashboardContent";
 import EmptyState from "./EmptyState";
 
 const route = getRouteApi("/{-$locale}/dashboard");
+type DashboardSection = DashboardTab | "results";
+
 function formatDate(value: string, locale: Locale) {
 	const date = new Date(value);
 	if (Number.isNaN(date.getTime())) return value;
@@ -40,23 +54,166 @@ export default function DashboardPage() {
 		loggingOut,
 		logoutError,
 	} = useAuth();
+	const queryClient = useQueryClient();
+	const selectedTab = route.useSearch().tab ?? "posts";
 	const userId = verified ? user?.id : undefined;
 	const { data, error, refetch } = useQuery({
 		...dashboardQuery(userId ?? ""),
 		enabled: !!userId,
 	});
-	const sections = ["posts", "replies", "bookmarks", "results"] as const;
-	const [activeSection, setActiveSection] =
-		useState<(typeof sections)[number]>("posts");
+	const sections = [
+		"posts",
+		"replies",
+		"bookmarks",
+		"results",
+	] as const satisfies readonly DashboardSection[];
+	const intent = useRef<{
+		tab?: DashboardTab;
+		timer?: ReturnType<typeof setTimeout>;
+	}>({});
+	const focusRestore = useRef<
+		| {
+				tab: DashboardSection;
+				source: HTMLElement;
+		  }
+		| undefined
+	>(undefined);
+	const cancelIntent = useCallback(() => {
+		if (intent.current.timer !== undefined) {
+			clearTimeout(intent.current.timer);
+		}
+		intent.current = {};
+	}, []);
+	const canPrefetch = useCallback(
+		(tab: DashboardTab) => {
+			if (
+				tab === selectedTab ||
+				!verified ||
+				status !== "authenticated" ||
+				!userId ||
+				!data ||
+				data.profile.id !== userId ||
+				loggingOut
+			)
+				return false;
+			const options = dashboardTabOptions(userId, tab, locale);
+			const state = queryClient.getQueryState<InfiniteData<DashboardTabPage>>(
+				options.queryKey,
+			);
+			if (state?.fetchStatus === "fetching") return false;
+			const pages = state?.data?.pages.length ?? 0;
+			if (pages > 1) return false;
+			return !state?.dataUpdatedAt || Date.now() - state.dataUpdatedAt > 15_000;
+		},
+		[
+			data,
+			locale,
+			loggingOut,
+			queryClient,
+			selectedTab,
+			status,
+			userId,
+			verified,
+		],
+	);
+	const prefetchTab = useCallback(
+		(tab: DashboardTab) => {
+			if (!userId || !canPrefetch(tab)) return;
+			void queryClient
+				.prefetchInfiniteQuery(dashboardTabOptions(userId, tab, locale))
+				.catch(() => undefined);
+		},
+		[canPrefetch, locale, queryClient, userId],
+	);
+	const onPointerEnter = useCallback(
+		(tab: DashboardSection, event: ReactPointerEvent<HTMLButtonElement>) => {
+			cancelIntent();
+			if (
+				event.pointerType === "touch" ||
+				tab === "results" ||
+				!canPrefetch(tab)
+			)
+				return;
+			intent.current = {
+				tab,
+				timer: setTimeout(() => {
+					intent.current.timer = undefined;
+					prefetchTab(tab);
+				}, 150),
+			};
+		},
+		[canPrefetch, cancelIntent, prefetchTab],
+	);
+	const onFocus = useCallback(
+		(tab: DashboardSection) => {
+			cancelIntent();
+			if (tab !== "results") prefetchTab(tab);
+		},
+		[cancelIntent, prefetchTab],
+	);
+	const onChange = useCallback(
+		(next: DashboardSection) => {
+			cancelIntent();
+			if (next === selectedTab) return;
+			const activeElement = document.activeElement;
+			if (
+				activeElement instanceof HTMLElement &&
+				(activeElement.getAttribute("role") === "tab" ||
+					activeElement.hasAttribute("data-account-sections-select"))
+			) {
+				focusRestore.current = { tab: next, source: activeElement };
+			}
+			void navigate({
+				to: "/{-$locale}/dashboard",
+				params: { locale: locale === "en" ? "en" : undefined },
+				search: (prev) => ({
+					...prev,
+					tab: next === "posts" ? undefined : next,
+				}),
+				resetScroll: false,
+			});
+		},
+		[cancelIntent, locale, navigate, selectedTab],
+	);
+	const intentScope = `${selectedTab}:${userId ?? ""}:${verified}:${status}:${loggingOut}`;
+	useEffect(() => {
+		if (intentScope) cancelIntent();
+	}, [cancelIntent, intentScope]);
+	useEffect(() => {
+		const pending = focusRestore.current;
+		if (!pending || !verified || pending.tab !== selectedTab) return;
+		const activeElement = document.activeElement;
+		if (activeElement !== pending.source && activeElement !== document.body) {
+			focusRestore.current = undefined;
+			return;
+		}
+		const controls = Array.from(
+			document.querySelectorAll<HTMLElement>(
+				'[role="tab"][data-account-section-tab]',
+			),
+		);
+		const target =
+			pending.source.getAttribute("role") === "tab"
+				? controls.find(
+						(control) => control.dataset.accountSectionTab === selectedTab,
+					)
+				: document.querySelector<HTMLElement>("[data-account-sections-select]");
+		target?.focus();
+		focusRestore.current = undefined;
+	}, [selectedTab, verified]);
+	useEffect(() => {
+		if (loggingOut || status !== "authenticated")
+			focusRestore.current = undefined;
+	}, [loggingOut, status]);
 	const onAuthFailure = useCallback(() => {
-		clearDashboardCache();
+		clearDashboardCache(queryClient, userId);
 		expireSession();
 		void navigate({
 			to: "/{-$locale}/login",
 			params: (prev) => ({ ...prev }),
 			replace: true,
 		});
-	}, [expireSession, navigate]);
+	}, [expireSession, navigate, queryClient, userId]);
 	useEffect(() => {
 		if (verified && status === "guest") {
 			void navigate({
@@ -117,7 +274,10 @@ export default function DashboardPage() {
 				<button
 					type="button"
 					disabled={loggingOut}
-					onClick={() => void logout()}
+					onClick={() => {
+						cancelIntent();
+						void logout();
+					}}
 					className="inline-flex min-h-11 cursor-pointer items-center rounded-leaf border-[1.5px] border-muted bg-surface px-4 text-sm font-bold text-muted hover:bg-alt focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60 sm:text-base"
 				>
 					{t.logOut}
@@ -170,12 +330,17 @@ export default function DashboardPage() {
 			<AccountSections
 				tabs={sections}
 				initial="posts"
+				value={selectedTab}
 				label={t.activity}
 				labels={t}
-				onChange={setActiveSection}
+				onChange={onChange}
+				onPointerEnter={onPointerEnter}
+				onPointerLeave={(_tab) => cancelIntent()}
+				onPointerCancel={(_tab) => cancelIntent()}
+				onFocus={onFocus}
 			>
 				{(tab) =>
-					tab === "results" ? (
+					tab !== selectedTab ? null : tab === "results" ? (
 						quizResults.length > 0 ? (
 							<div className="rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8">
 								<ul className="grid gap-3">
@@ -209,7 +374,6 @@ export default function DashboardPage() {
 							userId={user.id}
 							locale={locale}
 							t={t}
-							active={activeSection === tab}
 							onAuthFailure={onAuthFailure}
 						/>
 					)

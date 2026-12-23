@@ -42,6 +42,7 @@ function useSessionState() {
 		user: null,
 	});
 	const [checkedKey, setCheckedKey] = useState<string>();
+	const checkedKeyRef = useRef<string | undefined>(undefined);
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [logoutError, setLogoutError] = useState(false);
 	const changing = useRef(false);
@@ -51,13 +52,15 @@ function useSessionState() {
 
 	const apply = useCallback(
 		(next: Session, key: string) => {
-			if (!next.user || owner.current !== next.user.id) {
-				clearDashboardCache();
+			const previousOwner = owner.current;
+			if (!next.user || previousOwner !== next.user.id) {
+				clearDashboardCache(client, previousOwner);
 				client.removeQueries({ queryKey: profileKey });
 				setLogoutError(false);
 			}
 			owner.current = next.user?.id;
 			setSession(next);
+			checkedKeyRef.current = key;
 			setCheckedKey(key);
 		},
 		[client],
@@ -105,7 +108,20 @@ function useSessionState() {
 	useEffect(() => {
 		const unsubscribe = router.subscribe(
 			"onResolved",
-			({ toLocation }) => void check(toLocation),
+			({ fromLocation, toLocation }) => {
+				const isVerifiedDashboardTabNavigation =
+					fromLocation?.pathname === toLocation.pathname &&
+					/^\/(?:en\/)?dashboard$/.test(toLocation.pathname) &&
+					fromLocation.searchStr !== toLocation.searchStr &&
+					checkedKeyRef.current === locationKey(fromLocation);
+				if (isVerifiedDashboardTabNavigation) {
+					const key = locationKey(toLocation);
+					checkedKeyRef.current = key;
+					setCheckedKey(key);
+					return;
+				}
+				void check(toLocation);
+			},
 		);
 		void refreshSession();
 		const focus = () => void refreshSession();
@@ -139,7 +155,7 @@ function useSessionState() {
 		if (changing.current) return;
 		changing.current = true;
 		cancelCheck();
-		clearDashboardCache();
+		clearDashboardCache(client, owner.current);
 		client.removeQueries({ queryKey: profileKey });
 		try {
 			const { user } = await signIn(input);
@@ -157,7 +173,7 @@ function useSessionState() {
 	async function logout() {
 		if (changing.current) return;
 		changing.current = true;
-		clearDashboardCache();
+		clearDashboardCache(client, owner.current);
 		setLoggingOut(true);
 		setLogoutError(false);
 		cancelCheck();
