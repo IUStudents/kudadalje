@@ -1,22 +1,47 @@
-import { type ReactNode, useId, useState } from "react";
+import {
+	type ReactNode,
+	type PointerEvent as ReactPointerEvent,
+	useId,
+	useState,
+} from "react";
 export default function AccountSections<T extends string>({
 	initial,
+	value,
 	tabs,
 	label,
 	labels,
 	children,
 	onChange,
+	onPointerEnter,
+	onPointerLeave,
+	onPointerCancel,
+	onFocus,
 }: {
 	initial: T;
+	value?: T;
 	tabs: readonly T[];
 	label: string;
 	labels: Record<T, string>;
 	children: (tab: T) => ReactNode;
 	onChange?: (tab: T) => void;
+	onPointerEnter?: (
+		tab: T,
+		event: ReactPointerEvent<HTMLButtonElement>,
+	) => void;
+	onPointerLeave?: (
+		tab: T,
+		event: ReactPointerEvent<HTMLButtonElement>,
+	) => void;
+	onPointerCancel?: (
+		tab: T,
+		event: ReactPointerEvent<HTMLButtonElement>,
+	) => void;
+	onFocus?: (tab: T) => void;
 }) {
-	const [active, setActive] = useState<T>(initial);
+	const [internalValue, setInternalValue] = useState<T>(initial);
+	const active = value ?? internalValue;
 	function selectTab(tab: T) {
-		setActive(tab);
+		if (value === undefined) setInternalValue(tab);
 		onChange?.(tab);
 	}
 	const id = useId();
@@ -26,6 +51,7 @@ export default function AccountSections<T extends string>({
 			<div className="relative lg:hidden">
 				<select
 					aria-label={label}
+					data-account-sections-select="true"
 					value={active}
 					onChange={(event) =>
 						selectTab(tabs[event.target.selectedIndex] ?? initial)
@@ -49,11 +75,16 @@ export default function AccountSections<T extends string>({
 						type="button"
 						key={tab}
 						role="tab"
+						data-account-section-tab={tab}
 						id={`${id}-${tab}`}
 						aria-controls={`${id}-panel-${tab}`}
 						aria-selected={tab === active}
 						tabIndex={tab === active ? 0 : -1}
 						onClick={() => selectTab(tab)}
+						onPointerEnter={(event) => onPointerEnter?.(tab, event)}
+						onPointerLeave={(event) => onPointerLeave?.(tab, event)}
+						onPointerCancel={(event) => onPointerCancel?.(tab, event)}
+						onFocus={() => onFocus?.(tab)}
 						onKeyDown={(event) => {
 							if (
 								!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)

@@ -1,42 +1,27 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { localizeHref, programLink } from "../../data/navigation";
 import { getUniversityBySlug } from "../../data/universities";
 import {
-	ApiError,
-	clearDashboardCache,
 	type DashboardBookmark,
 	type DashboardPost,
 	type DashboardReply,
 	type DashboardTab,
 	type DashboardTabItem,
-	getDashboardTabCache,
-	getDashboardTabPage,
-	setDashboardTabCache,
+	dashboardTabOptions,
 	UnauthenticatedError,
 } from "../../lib/api";
 import type { Locale, Translations } from "../../lib/locale";
 import EmptyState from "./EmptyState";
 
-const pageSize = 20;
 type ProfileTranslations = Translations<"profile">["profile"];
 
-type PanelState = {
-	items: DashboardTabItem[];
-	page: number;
-	pageSize: number;
-	total: number;
-	loading: boolean;
-	loadingMore: boolean;
-	error: boolean;
-	loadMoreError: boolean;
-};
-
-function itemKey(item: DashboardTabItem) {
+export function itemKey(item: DashboardTabItem) {
 	return "type" in item ? `${item.type}:${item.id}` : item.id;
 }
 
-function mergeItems(
+export function mergeItems(
 	existing: DashboardTabItem[],
 	incoming: DashboardTabItem[],
 ) {
@@ -93,143 +78,26 @@ export default function DashboardContent({
 	userId,
 	locale,
 	t,
-	active,
 	onAuthFailure,
 }: {
 	tab: DashboardTab;
 	userId: string;
 	locale: Locale;
 	t: ProfileTranslations;
-	active: boolean;
 	onAuthFailure: () => void;
 }) {
-	const [state, setState] = useState<PanelState>(() => {
-		const cached = getDashboardTabCache(userId, tab, locale);
-		return cached
-			? {
-					items: cached.items,
-					page: cached.page,
-					pageSize: cached.pageSize,
-					total: cached.total,
-					loading: false,
-					loadingMore: false,
-					error: false,
-					loadMoreError: false,
-				}
-			: {
-					items: [],
-					page: 0,
-					pageSize,
-					total: 0,
-					loading: false,
-					loadingMore: false,
-					error: false,
-					loadMoreError: false,
-				};
-	});
-
-	const requestRevision = useRef(0);
-	const loadPage = useCallback(
-		async (requestedPage: number, force = false) => {
-			const revision = ++requestRevision.current;
-			if (requestedPage === 1 && !force) {
-				const cached = getDashboardTabCache(userId, tab, locale);
-				if (cached) {
-					setState({
-						items: cached.items,
-						page: cached.page,
-						pageSize: cached.pageSize,
-						total: cached.total,
-						loading: false,
-						loadingMore: false,
-						error: false,
-						loadMoreError: false,
-					});
-					return;
-				}
-			}
-
-			setState((current) => ({
-				...current,
-				loading: requestedPage === 1,
-				loadingMore: requestedPage > 1,
-				error: false,
-				loadMoreError: false,
-			}));
-			try {
-				const result = await getDashboardTabPage(
-					userId,
-					tab,
-					requestedPage,
-					pageSize,
-					locale,
-				);
-				if (revision !== requestRevision.current) return;
-				setState((current) => {
-					const items =
-						requestedPage === 1
-							? result.items
-							: mergeItems(current.items, result.items);
-					const next = {
-						items,
-						page: result.page,
-						pageSize: result.pageSize,
-						total: result.total,
-						loading: false,
-						loadingMore: false,
-						error: false,
-						loadMoreError: false,
-					};
-					setDashboardTabCache({
-						userId,
-						tab,
-						locale,
-						...next,
-						fetchedAt: Date.now(),
-					});
-					return next;
-				});
-			} catch (error) {
-				if (revision !== requestRevision.current) return;
-				if (error instanceof UnauthenticatedError) {
-					clearDashboardCache();
-					onAuthFailure();
-					return;
-				}
-				if (error instanceof ApiError || error instanceof Error) {
-					setState((current) => ({
-						...current,
-						loading: false,
-						loadingMore: false,
-						error: requestedPage === 1,
-						loadMoreError: requestedPage > 1,
-					}));
-				}
-			}
-		},
-		[userId, tab, locale, onAuthFailure],
-	);
+	const query = useInfiniteQuery(dashboardTabOptions(userId, tab, locale));
+	const items =
+		query.data?.pages.reduce<DashboardTabItem[]>(
+			(existing, page) => mergeItems(existing, page.items),
+			[],
+		) ?? [];
 
 	useEffect(() => {
-		if (!active) return;
-		void loadPage(1);
-	}, [active, loadPage]);
+		if (query.error instanceof UnauthenticatedError) onAuthFailure();
+	}, [onAuthFailure, query.error]);
 
-	useEffect(
-		() => () => {
-			requestRevision.current++;
-		},
-		[],
-	);
-
-	if (
-		(state.loading ||
-			(active &&
-				state.page === 0 &&
-				!state.error &&
-				state.items.length === 0)) &&
-		state.items.length === 0
-	)
+	if (query.isPending && items.length === 0)
 		return (
 			<p
 				role="status"
@@ -238,14 +106,17 @@ export default function DashboardContent({
 				{t.dashboard.content.loading}
 			</p>
 		);
-	if (state.error && state.items.length === 0)
-		return <DashboardError t={t} onRetry={() => void loadPage(1, true)} />;
-	if (state.items.length === 0)
-		return <EmptyState {...emptyState(tab, t, locale)} />;
+	if (
+		query.isError &&
+		!(query.error instanceof UnauthenticatedError) &&
+		items.length === 0
+	)
+		return <DashboardError t={t} onRetry={() => void query.refetch()} />;
+	if (items.length === 0) return <EmptyState {...emptyState(tab, t, locale)} />;
 
 	return (
 		<div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
-			{state.items.map((item) =>
+			{items.map((item) =>
 				tab === "posts" ? (
 					<PostCard
 						key={itemKey(item)}
@@ -269,19 +140,19 @@ export default function DashboardContent({
 					/>
 				),
 			)}
-			{state.items.length < state.total && (
+			{(query.hasNextPage || query.isFetchNextPageError) && (
 				<div className="col-span-full flex flex-col items-center gap-3">
 					<button
 						type="button"
-						disabled={state.loadingMore}
-						onClick={() => void loadPage(state.page + 1)}
+						disabled={query.isFetching}
+						onClick={() => void query.fetchNextPage()}
 						className="inline-flex min-h-11 cursor-pointer items-center rounded-leaf border-[1.5px] border-muted bg-surface px-5 font-bold text-muted hover:bg-alt focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60"
 					>
-						{state.loadingMore
+						{query.isFetchingNextPage
 							? t.dashboard.content.loadingMore
 							: t.dashboard.content.loadMore}
 					</button>
-					{state.loadMoreError && (
+					{query.isFetchNextPageError && (
 						<div
 							role="alert"
 							className="flex flex-wrap items-center justify-center gap-3 text-sm text-danger"
@@ -289,7 +160,8 @@ export default function DashboardContent({
 							<span>{t.dashboard.content.errorText}</span>
 							<button
 								type="button"
-								onClick={() => void loadPage(state.page + 1)}
+								disabled={query.isFetching}
+								onClick={() => void query.fetchNextPage()}
 								className="min-h-11 cursor-pointer font-bold underline focus-visible:outline-2"
 							>
 								{t.dashboard.content.retry}

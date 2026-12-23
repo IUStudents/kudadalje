@@ -1,3 +1,5 @@
+import { infiniteQueryOptions, type QueryClient } from "@tanstack/react-query";
+
 const authRoles = [
 	"user",
 	"student",
@@ -155,17 +157,6 @@ export type DashboardTabPage =
 	| PaginatedDashboardBookmarks;
 export type DashboardTabItem =
 	DashboardPost | DashboardReply | DashboardBookmark;
-
-export interface DashboardTabCacheEntry {
-	userId: string;
-	tab: DashboardTab;
-	locale: "bs" | "en";
-	items: DashboardTabItem[];
-	page: number;
-	pageSize: number;
-	total: number;
-	fetchedAt: number;
-}
 
 export class ApiError extends Error {
 	constructor(
@@ -392,76 +383,6 @@ export async function getMyBookmarks(
 	);
 }
 
-const dashboardTabCache = new Map<string, DashboardTabCacheEntry>();
-const dashboardPageRequests = new Map<string, Promise<DashboardTabPage>>();
-
-function dashboardTabKey(
-	userId: string,
-	tab: DashboardTab,
-	locale: "bs" | "en",
-) {
-	return `${userId}:${tab}:${locale}`;
-}
-
-function dashboardPageKey(
-	userId: string,
-	tab: DashboardTab,
-	locale: "bs" | "en",
-	page: number,
-	pageSize: number,
-) {
-	return `${dashboardTabKey(userId, tab, locale)}:${page}:${pageSize}`;
-}
-
-export function clearDashboardCache() {
-	dashboardTabCache.clear();
-	dashboardPageRequests.clear();
-}
-
-export function getDashboardTabCache(
-	userId: string,
-	tab: DashboardTab,
-	locale: "bs" | "en",
-): DashboardTabCacheEntry | undefined {
-	const key = dashboardTabKey(userId, tab, locale);
-	const entry = dashboardTabCache.get(key);
-	if (!entry) return undefined;
-	if (Date.now() - entry.fetchedAt >= DASHBOARD_CACHE_TTL_MS) {
-		dashboardTabCache.delete(key);
-		return undefined;
-	}
-	return entry;
-}
-
-export function setDashboardTabCache(entry: DashboardTabCacheEntry) {
-	dashboardTabCache.set(
-		dashboardTabKey(entry.userId, entry.tab, entry.locale),
-		entry,
-	);
-}
-
-export async function getDashboardTabPage(
-	userId: string,
-	tab: DashboardTab,
-	page: number,
-	pageSize: number,
-	locale: "bs" | "en",
-	signal?: AbortSignal,
-): Promise<DashboardTabPage> {
-	const key = dashboardPageKey(userId, tab, locale, page, pageSize);
-	const pending = dashboardPageRequests.get(key);
-	if (pending) return pending;
-	const request =
-		tab === "posts"
-			? getMyPosts(page, pageSize, signal)
-			: tab === "replies"
-				? getMyReplies(page, pageSize, signal)
-				: getMyBookmarks(page, pageSize, locale, signal);
-	const promise = request.finally(() => dashboardPageRequests.delete(key));
-	dashboardPageRequests.set(key, promise);
-	return promise;
-}
-
 export async function getMyProfile(
 	signal?: AbortSignal,
 ): Promise<UserMeResponse> {
@@ -486,8 +407,50 @@ export async function getMyProfile(
 	return data;
 }
 
-/** Dashboard content is cached in browser memory only, never shared. */
 export const DASHBOARD_CACHE_TTL_MS = 30_000;
+export const DASHBOARD_TAB_PAGE_SIZE = 20;
+export const dashboardTabsKey = ["dashboard", "tabs"] as const;
+
+export function dashboardTabOptions(
+	userId: string,
+	tab: DashboardTab,
+	locale: "bs" | "en",
+) {
+	return infiniteQueryOptions({
+		queryKey: [
+			...dashboardTabsKey,
+			userId,
+			tab,
+			locale,
+			DASHBOARD_TAB_PAGE_SIZE,
+		] as const,
+		initialPageParam: 1,
+		queryFn: async ({ pageParam, signal }): Promise<DashboardTabPage> => {
+			if (tab === "posts")
+				return getMyPosts(pageParam, DASHBOARD_TAB_PAGE_SIZE, signal);
+			if (tab === "replies")
+				return getMyReplies(pageParam, DASHBOARD_TAB_PAGE_SIZE, signal);
+			return getMyBookmarks(pageParam, DASHBOARD_TAB_PAGE_SIZE, locale, signal);
+		},
+		getNextPageParam: (lastPage) =>
+			lastPage.items.length === 0 ||
+			lastPage.page * lastPage.pageSize >= lastPage.total
+				? undefined
+				: lastPage.page + 1,
+		staleTime: 15_000,
+		gcTime: 300_000,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+		retry: false,
+		networkMode: "always" as const,
+	});
+}
+
+export function clearDashboardCache(client: QueryClient, userId?: string) {
+	const queryKey = userId ? [...dashboardTabsKey, userId] : dashboardTabsKey;
+	void client.cancelQueries({ queryKey });
+	client.removeQueries({ queryKey });
+}
 
 export const profileKey = ["dashboard", "profile"] as const;
 export function dashboardQuery(userId: string) {
