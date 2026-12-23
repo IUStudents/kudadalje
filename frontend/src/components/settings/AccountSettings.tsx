@@ -1,8 +1,17 @@
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { getActivity, resolveBookmark } from "../../lib/activity";
-import { type DemoAccount, visibilities } from "../../lib/demoAccounts";
-import { useDemoSession } from "../../lib/demoSession";
+import { useMutation } from "@tanstack/react-query";
+import { getRouteApi } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import {
+	ApiError,
+	ApiNetworkError,
+	changePassword,
+	deactivateSettingsAccount,
+	deleteSettingsAccount,
+	exportSettings,
+	patchAccountSettings,
+	type SettingsAccount,
+	UnauthenticatedError,
+} from "../../lib/api";
 import {
 	getTranslations,
 	type Locale,
@@ -22,13 +31,43 @@ import {
 } from "./Controls";
 
 const localeRoute = getRouteApi("/{-$locale}");
+const visibilities = ["public", "members"] as const;
 
-export default function AccountSettings({ account }: { account: DemoAccount }) {
+export default function AccountSettings({
+	data,
+	onSaved,
+	onSessionEnded,
+	onAuthFailure,
+}: {
+	data: SettingsAccount;
+	onSaved: (data: SettingsAccount) => void;
+	onSessionEnded: () => void;
+	onAuthFailure: () => void;
+}) {
 	const { locale } = localeRoute.useRouteContext();
 	const [loaded, setLoaded] = useState<{
 		locale: Locale;
 		t: Translations<"settings" | "auth">;
 	} | null>(null);
+	const [visibility, setVisibility] = useState(data.visibility);
+	const [email, setEmail] = useState(data.email);
+	const [editing, setEditing] = useState(false);
+	const [invalid, setInvalid] = useState(false);
+	const [saved, setSaved] = useState(false);
+	const [error, setError] = useState<string>();
+	const [dialog, setDialog] = useState<DialogOptions>();
+	const [passwordOpen, setPasswordOpen] = useState(false);
+	const [currentPassword, setCurrentPassword] = useState("");
+	const [newPassword, setNewPassword] = useState("");
+	const [confirmPassword, setConfirmPassword] = useState("");
+	const [passwordError, setPasswordError] = useState<string>();
+	const passwordDialog = useRef<HTMLDialogElement>(null);
+	const accountMutation = useMutation({ mutationFn: patchAccountSettings });
+	const passwordMutation = useMutation({ mutationFn: changePassword });
+	const deactivateMutation = useMutation({
+		mutationFn: deactivateSettingsAccount,
+	});
+	const deleteMutation = useMutation({ mutationFn: deleteSettingsAccount });
 
 	useEffect(() => {
 		let active = true;
@@ -36,85 +75,137 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 			.then((t) => {
 				if (active) setLoaded({ locale, t });
 			})
-			.catch((error: unknown) => {
-				if (active) console.error("Failed to load account translations", error);
+			.catch((cause: unknown) => {
+				if (active) console.error("Failed to load account translations", cause);
 			});
 		return () => {
 			active = false;
 		};
 	}, [locale]);
 
-	const { update, logout, accounts } = useDemoSession();
-	const navigate = useNavigate();
-	const [visibility, setVisibility] = useState(account.visibility);
-	const [email, setEmail] = useState(account.email);
-	const [editing, setEditing] = useState(false);
-	const [invalid, setInvalid] = useState(false);
-	const [saved, setSaved] = useState(false);
-	const [dialog, setDialog] = useState<DialogOptions>();
+	useEffect(() => {
+		setVisibility(data.visibility);
+		setEmail(data.email);
+		setEditing(false);
+		setSaved(false);
+		setError(undefined);
+	}, [data]);
 
-	if (loaded?.locale !== locale) return null;
+	useEffect(() => {
+		if (passwordOpen) passwordDialog.current?.showModal();
+	}, [passwordOpen]);
+
+	if (!loaded || loaded.locale !== locale) return null;
 	const { settings: t, auth } = loaded.t;
+	const mutationError = (cause: unknown) =>
+		cause instanceof ApiError && cause.status === 409
+			? t.emailConflict
+			: cause instanceof ApiNetworkError
+				? t.networkError
+				: t.saveError;
+
+	function save(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const field =
+			event.currentTarget.querySelector<HTMLInputElement>("input[type=email]");
+		if (editing && field && !field.validity.valid) {
+			setInvalid(true);
+			field.focus();
+			return;
+		}
+		setError(undefined);
+		accountMutation.mutate(
+			{
+				...(visibility !== data.visibility ? { visibility } : {}),
+				...(email.trim().toLowerCase() !== data.email
+					? { requestedEmail: email.trim().toLowerCase() }
+					: {}),
+			},
+			{
+				onSuccess: (next) => {
+					onSaved(next);
+					setEmail(next.email);
+					setVisibility(next.visibility);
+					setEditing(false);
+					setSaved(true);
+				},
+				onError: (cause) => {
+					if (cause instanceof UnauthenticatedError) return onAuthFailure();
+					setError(mutationError(cause));
+				},
+			},
+		);
+	}
 
 	function download() {
-		const { profile, language, timeZone, bookmarks, notifications, latest } =
-			account;
-		const data = {
-			profile,
-			email: account.email,
-			visibility: account.visibility,
-			language,
-			timeZone,
-			notifications,
-			latest,
-			bookmarks: bookmarks.map((key) => resolveBookmark(key, locale)),
-			...getActivity(profile.username, accounts),
-		};
-		const url = URL.createObjectURL(
-			new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-		);
-		const a = document.createElement("a");
-		a.href = url;
-		a.download = `kudadalje-${profile.username}.json`;
-		a.click();
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
+		void exportSettings()
+			.then((csv) => {
+				const url = URL.createObjectURL(
+					new Blob([csv], { type: "text/csv;charset=utf-8" }),
+				);
+				const link = document.createElement("a");
+				link.href = url;
+				link.download = "kudadalje-settings.csv";
+				link.click();
+				setTimeout(() => URL.revokeObjectURL(url), 1000);
+			})
+			.catch((cause: unknown) => {
+				if (cause instanceof UnauthenticatedError) return onAuthFailure();
+				setError(mutationError(cause));
+			});
 	}
-	function confirm(mode: "delete" | "deactivate") {
+
+	function confirmLifecycle(mode: "delete" | "deactivate") {
+		const mutation = mode === "delete" ? deleteMutation : deactivateMutation;
 		setDialog({
 			title: `${t[mode]}?`,
 			confirm: t[mode],
 			destructive: mode === "delete",
 			body: mode === "delete" ? t.deleteText : t.deactivateText,
-			onConfirm: () => {
-				logout(mode);
-				void navigate({
-					to: "/{-$locale}/login",
-					params: { locale: locale === "en" ? "en" : undefined },
-					replace: true,
-				});
-			},
+			keepOpen: true,
+			busy: mutation.isPending,
+			error: mutation.isError ? t.saveError : undefined,
+			onConfirm: () =>
+				mutation.mutate(undefined, {
+					onSuccess: onSessionEnded,
+					onError: (cause) => {
+						if (cause instanceof UnauthenticatedError) return onAuthFailure();
+						setDialog(
+							(current) => current && { ...current, error: t.saveError },
+						);
+					},
+				}),
 		});
 	}
+
+	function submitPassword(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (newPassword !== confirmPassword) {
+			setPasswordError(t.passwordMismatch);
+			return;
+		}
+		setPasswordError(undefined);
+		passwordMutation.mutate(
+			{ currentPassword, newPassword, revokeOtherSessions: true },
+			{
+				onSuccess: () => {
+					setPasswordOpen(false);
+					setCurrentPassword("");
+					setNewPassword("");
+					setConfirmPassword("");
+					setSaved(true);
+				},
+				onError: (cause) => {
+					if (cause instanceof UnauthenticatedError) return onAuthFailure();
+					setPasswordError(mutationError(cause));
+				},
+			},
+		);
+	}
+
 	return (
 		<>
-			<form
-				noValidate
-				onSubmit={(e) => {
-					e.preventDefault();
-					const field =
-						e.currentTarget.querySelector<HTMLInputElement>(
-							"input[type=email]",
-						);
-					if (field && !field.validity.valid) {
-						setInvalid(true);
-						field.focus();
-						return;
-					}
-					update((a) => ({ ...a, email: email.trim(), visibility }));
-					setEditing(false);
-					setSaved(true);
-				}}
-			>
+			<form noValidate onSubmit={save}>
 				<div className={grid}>
 					<Panel title={t.visibility}>
 						<fieldset className="grid gap-3">
@@ -151,15 +242,15 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 									{t.email}
 									<input
 										type="email"
-										autoComplete="off"
+										autoComplete="email"
 										required
 										maxLength={254}
 										value={email}
 										className={input}
 										aria-invalid={invalid}
 										aria-describedby="email-message"
-										onChange={(e) => {
-											setEmail(e.target.value);
+										onChange={(event) => {
+											setEmail(event.target.value);
 											setInvalid(false);
 											setSaved(false);
 										}}
@@ -168,13 +259,18 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 								<ErrorSlot id="email-message">
 									{invalid ? auth.emailError : undefined}
 								</ErrorSlot>
+								{data.pendingEmail && (
+									<p className="mb-3 text-sm text-muted">
+										{t.emailPending} {data.pendingEmail.address}
+									</p>
+								)}
 								<button
 									className={outline}
 									type="button"
 									onClick={() => {
 										setEditing(false);
 										setInvalid(false);
-										setEmail(account.email);
+										setEmail(data.email);
 									}}
 								>
 									{t.cancel}
@@ -184,6 +280,11 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 							<div>
 								<p className={caption}>{t.email}</p>
 								<p className="mt-1 mb-3 wrap-anywhere font-medium">{email}</p>
+								{data.pendingEmail && (
+									<p className="mb-3 text-sm text-muted">
+										{t.emailPending} {data.pendingEmail.address}
+									</p>
+								)}
 								<button
 									type="button"
 									className={outline}
@@ -204,12 +305,7 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 							<button
 								type="button"
 								className={outline}
-								onClick={() =>
-									setDialog({
-										title: t.changePassword,
-										body: `${t.passwordText} ${t.previewOnly}`,
-									})
-								}
+								onClick={() => setPasswordOpen(true)}
 							>
 								{t.changePassword}
 							</button>
@@ -237,7 +333,7 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 								<button
 									type="button"
 									className={mode === "delete" ? danger : outline}
-									onClick={() => confirm(mode)}
+									onClick={() => confirmLifecycle(mode)}
 								>
 									{t[mode]}
 								</button>
@@ -245,10 +341,79 @@ export default function AccountSettings({ account }: { account: DemoAccount }) {
 						))}
 					</Panel>
 				</div>
-				<Save saved={saved} />
+				<Save
+					saved={saved}
+					disabled={accountMutation.isPending}
+					error={error}
+				/>
 			</form>
 			{dialog && (
 				<Dialog options={dialog} onClose={() => setDialog(undefined)} />
+			)}
+			{passwordOpen && (
+				<dialog
+					ref={passwordDialog}
+					className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-md rounded-[8px_24px] border-[1.5px] border-sage bg-surface p-5 text-text shadow-xl backdrop:bg-menu-backdrop lg:p-8"
+					onClose={() => setPasswordOpen(false)}
+				>
+					<form onSubmit={submitPassword}>
+						<h2 className="font-display text-3xl font-semibold">
+							{t.changePassword}
+						</h2>
+						<div className="mt-5 grid gap-4">
+							<label className={caption}>
+								{t.currentPassword}
+								<input
+									required
+									type="password"
+									autoComplete="current-password"
+									className={input}
+									value={currentPassword}
+									onChange={(event) => setCurrentPassword(event.target.value)}
+								/>
+							</label>
+							<label className={caption}>
+								{t.newPassword}
+								<input
+									required
+									type="password"
+									autoComplete="new-password"
+									className={input}
+									value={newPassword}
+									onChange={(event) => setNewPassword(event.target.value)}
+								/>
+							</label>
+							<label className={caption}>
+								{t.confirmPassword}
+								<input
+									required
+									type="password"
+									autoComplete="new-password"
+									className={input}
+									value={confirmPassword}
+									onChange={(event) => setConfirmPassword(event.target.value)}
+								/>
+							</label>
+							<ErrorSlot id="password-error">{passwordError}</ErrorSlot>
+						</div>
+						<div className="mt-5 flex justify-end gap-3">
+							<button
+								type="button"
+								className={outline}
+								onClick={() => setPasswordOpen(false)}
+							>
+								{t.cancel}
+							</button>
+							<button
+								type="submit"
+								disabled={passwordMutation.isPending}
+								className="min-h-11 rounded-leaf bg-btn-primary-bg px-5 font-bold text-btn-primary-text disabled:opacity-50"
+							>
+								{t.save}
+							</button>
+						</div>
+					</form>
+				</dialog>
 			)}
 		</>
 	);

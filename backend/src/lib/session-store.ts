@@ -14,8 +14,10 @@ const hashToken = (token: string) =>
 	createHash("sha256").update(token).digest("hex");
 
 export interface SessionData {
+	id: string;
 	userId: string;
 	createdAt: number;
+	lastActivityAt: number;
 	absExp: number;
 	ttlS: number;
 	authToken?: string | undefined;
@@ -45,6 +47,7 @@ export class SessionStore {
 			.hset(sessKey(hash), {
 				userId,
 				createdAt: t,
+				lastActivityAt: t,
 				absExp,
 				ip: meta.ip ?? "",
 				ua: meta.ua ?? "",
@@ -86,14 +89,17 @@ export class SessionStore {
 		}
 		await this.redis
 			.multi()
+			.hset(sessKey(hash), { lastActivityAt: t })
 			.expire(sessKey(hash), ttl)
 			.zadd(userKey(raw.userId), t + ttl, hash)
 			.expire(userKey(raw.userId), ttl)
 			.exec();
 
 		return {
+			id: hash,
 			userId: raw.userId,
 			createdAt: Number(raw.createdAt),
+			lastActivityAt: Number(raw.lastActivityAt || raw.createdAt),
 			absExp,
 			ttlS: Number(raw.ttlS),
 			authToken: renewedAuthToken ?? authToken,
@@ -105,26 +111,63 @@ export class SessionStore {
 	/** Log out one session. */
 	async revoke(token: string): Promise<void> {
 		const hash = hashToken(token);
+		await this.revokeByHash(hash);
+	}
+
+	/** Revoke a hashed session identity after verifying its owner. */
+	async revokeById(userId: string, sessionId: string): Promise<boolean> {
+		const storedUserId = await this.redis.hget(sessKey(sessionId), "userId");
+		if (storedUserId !== userId) return false;
+		await this.revokeByHash(sessionId, userId);
+		return true;
+	}
+
+	private async revokeByHash(
+		hash: string,
+		expectedUserId?: string,
+	): Promise<void> {
 		const userId = await this.redis.hget(sessKey(hash), "userId");
+		if (expectedUserId && userId !== expectedUserId) return;
 		const m = this.redis.multi().del(sessKey(hash));
 		if (userId) m.zrem(userKey(userId), hash);
 		await m.exec();
 	}
 
 	/** Log out everywhere. Call after password reset/change. */
-	async revokeAllForUser(userId: string): Promise<void> {
+	async revokeAllForUser(userId: string): Promise<number> {
 		const hashes = await this.redis.zrange(userKey(userId), 0, -1);
 		const m = this.redis.multi();
 		for (const h of hashes) m.del(sessKey(h));
 		m.del(userKey(userId));
 		await m.exec();
+		return hashes.length;
+	}
+
+	/** Revoke every session except the supplied hashed current-session identity. */
+	async revokeAllExcept(
+		userId: string,
+		keepSessionId: string,
+	): Promise<number> {
+		const hashes = await this.redis.zrange(userKey(userId), 0, -1);
+		const revoked = hashes.filter((hash) => hash !== keepSessionId);
+		const m = this.redis.multi();
+		for (const hash of revoked) {
+			m.del(sessKey(hash));
+			m.zrem(userKey(userId), hash);
+		}
+		await m.exec();
+		return revoked.length;
 	}
 
 	/** Active devices list. Current session can be flagged by the caller. */
-	async list(userId: string): Promise<(SessionData & { id: string })[]> {
+	async list(userId: string, limit = 50): Promise<SessionData[]> {
 		await this.redis.zremrangebyscore(userKey(userId), "-inf", now());
-		const hashes = await this.redis.zrange(userKey(userId), 0, -1);
-		const out: (SessionData & { id: string })[] = [];
+		const hashes = await this.redis.zrange(
+			userKey(userId),
+			0,
+			Math.max(0, limit - 1),
+		);
+		const out: SessionData[] = [];
 		for (const h of hashes) {
 			const raw = await this.redis.hgetall(sessKey(h));
 			if (!raw.userId) continue;
@@ -132,6 +175,7 @@ export class SessionStore {
 				id: h,
 				userId: raw.userId,
 				createdAt: Number(raw.createdAt),
+				lastActivityAt: Number(raw.lastActivityAt || raw.createdAt),
 				absExp: Number(raw.absExp),
 				ttlS: Number(raw.ttlS),
 				ip: raw.ip || undefined,

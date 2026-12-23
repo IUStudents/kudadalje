@@ -175,11 +175,11 @@ function AuthPageContent({
 		if (!signup && verified && user) {
 			void navigate({
 				to: "/{-$locale}/dashboard",
-				params: (prev) => ({ ...prev }),
+				params: { locale: user.locale === "en" ? "en" : undefined },
 				replace: true,
 			});
 		}
-	}, [navigate, signup, verified, user]);
+	}, [navigate, signup, user, verified]);
 
 	// A switch remounts the page, so focus the incoming form's first field on
 	// mount only when the previous page was the partner route.

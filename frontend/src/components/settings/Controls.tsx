@@ -5,7 +5,6 @@ import {
 	useEffect,
 	useState,
 } from "react";
-import { useDemoSession } from "../../lib/demoSession";
 import {
 	getTranslations,
 	type Locale,
@@ -119,18 +118,19 @@ export function Panel({
 export function Save({
 	saved,
 	disabled,
+	error,
 }: {
 	saved: boolean;
 	disabled?: boolean;
+	error?: string;
 }) {
 	const translations = useSaveTranslations();
-	const { memoryOnly } = useDemoSession();
 	if (!translations) return null;
-	const { profile, settings: t } = translations;
+	const { settings: t } = translations;
 	return (
 		<div className="mt-6 flex flex-col gap-3 lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
-			<p role="status" className="text-sm text-muted">
-				{saved ? (memoryOnly ? profile.memory : t.saved) : profile.demoInfo}
+			<p role={error ? "alert" : "status"} className="text-sm text-muted">
+				{error ?? (saved ? t.saved : "")}
 			</p>
 			<button
 				type="submit"
