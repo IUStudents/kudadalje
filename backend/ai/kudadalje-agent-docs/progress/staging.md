@@ -9,3 +9,12 @@
 2026-12-18 14:34 CET | Codex | Updated API references in kudadalje-agent-docs/progress/feat/auth-api.md | Preserved the historical route mismatch and described the obsolete prefix in words.
 2026-12-18 14:34 CET | Codex | Updated API references in kudadalje-agent-docs/recommended_backed_dir_structure.md | Documented routes under `/api` without a version segment.
 2026-12-18 14:34 CET | Codex | Verified all seven route edits and rescanned 54 project Markdown files | No old API prefixes remain. Documentation only. No tests or builds run.
+2026-12-23 01:17 CET | Codex | Checked project guidance and staging tracker for requested CI inspection | Static workflow review only; no backend execution
+2026-12-23 01:17 CET | Codex | Located deployment database and seed steps in _deploy.yml | Identified relevant workflow lines for inspection
+2026-12-23 01:17 CET | Codex | Checked seed input default and SSH environment mapping in _deploy.yml | Migration and staging seed are separate steps; no live VPS access or code changes
+2026-12-23 01:22 CET | Codex | Inspected deploy-staging.yml trigger defaults and reusable workflow inputs | Compared staging seed conditions with _deploy.yml; no deployment or code changes
+2026-12-23 01:22 CET | Codex | Verified GitHub Actions input behavior against GitHub documentation | Manual defaults do not enable seeding on push at line 49
+2026-12-23 01:25 CET | Codex | Inspected requested Compose services, Dockerfile, SQL seed operations and package scripts | Compared seed execution path with supplied staging DB and seed settings; static inspection only
+2026-12-23 01:26 CET | Codex | Checked demo user identifiers and question update condition for staging guidance | Prepared a read-only database check and manual workflow advice; no live data changes
+2026-12-23 01:28 CET | Codex | Inspected run-seed.sh against staging configuration and reported zero-row query | Traced seed script conditions and SQL invocation; no commands run on VPS or code changes
+2026-12-23 01:31 CET | Codex | Reviewed staging opt-in and server-side opt-out behavior from workflow context | Identified how to skip seeding without failing deployment; advice only, no workflow changes
