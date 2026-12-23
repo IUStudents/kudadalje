@@ -21,7 +21,7 @@
 	"public": "Public profile",
 	"viewPublic": "View public profile",
 	"logOut": "Log out",
-	"guest": "Log in or open the demo to see your profile.",
+	"guest": "Log in to see your profile.",
 	"roles": {
 		"highSchool": "High school student",
 		"university": "University student",

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { getAuthHrefs } from "../../data/navigation";
 import BaseLayout from "../../layouts/BaseLayout";
-import { useDemoSession } from "../../lib/demoSession";
+import { useAuth } from "../../lib/auth";
 import {
 	getTranslations,
 	type Locale,
@@ -32,7 +32,7 @@ export function AccountLayout({
 	return (
 		<BaseLayout>
 			<Header />
-			<main className="academic-pattern-page min-h-dvh pt-[98px] pb-11 lg:pt-[122px] lg:pb-16">
+			<main className="academic-pattern-page min-h-dvh pt-24.5 pb-11 lg:pt-30.5 lg:pb-16">
 				<Container>
 					<div className="mb-5 flex flex-wrap items-center justify-between gap-2 lg:mb-7">
 						<h1
@@ -79,34 +79,37 @@ export default function AccountPage({
 		};
 	}, [locale]);
 
-	const { viewer, ready, memoryOnly } = useDemoSession();
+	const { user, verified } = useAuth();
 
 	const authHrefs = getAuthHrefs(locale);
 
 	if (loaded?.locale !== locale) return null;
 	const { profile: t } = loaded.t;
 	return (
-		<AccountLayout title={title} actions={viewer && actions}>
-			{memoryOnly && (
-				<p role="status" className="mb-4 text-danger">
-					{t.memory}
+		<AccountLayout
+			title={title}
+			actions={verified && user ? actions : undefined}
+		>
+			{publicView ? (
+				children
+			) : !verified ? (
+				<p role="status" className="text-lg text-muted">
+					{t.dashboard.loading}
 				</p>
+			) : user ? (
+				children
+			) : (
+				<div className="flex flex-wrap items-center justify-between gap-5 rounded-campus border-[1.5px] border-sage bg-surface p-6 lg:p-8">
+					<p className="text-lg text-text">{t.guest}</p>
+					<Button
+						href={authHrefs.login}
+						variant="primary-dark"
+						className="sm:w-auto"
+					>
+						{common.header.login}
+					</Button>
+				</div>
 			)}
-			{ready &&
-				(publicView || viewer ? (
-					children
-				) : (
-					<div className="flex flex-wrap items-center justify-between gap-5 rounded-campus border-[1.5px] border-sage bg-surface p-6 lg:p-8">
-						<p className="text-lg text-text">{t.guest}</p>
-						<Button
-							href={authHrefs.login}
-							variant="primary-dark"
-							className="sm:w-auto"
-						>
-							{common.header.login}
-						</Button>
-					</div>
-				))}
 		</AccountLayout>
 	);
 }

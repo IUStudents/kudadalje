@@ -161,3 +161,4 @@ keys/
 .junie/
 backend/src/generated/
 2026*.md
+schema.prisma.bak

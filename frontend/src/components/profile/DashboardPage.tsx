@@ -3,7 +3,7 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
 	type PointerEvent as ReactPointerEvent,
 	useCallback,
@@ -33,9 +33,16 @@ type DashboardSection = DashboardTab | "results";
 function formatDate(value: string, locale: Locale) {
 	const date = new Date(value);
 	if (Number.isNaN(date.getTime())) return value;
-	return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bs-BA", {
-		dateStyle: "medium",
-	}).format(date);
+	const parts = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bs-BA", {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	}).formatToParts(date);
+	const day = parts.find((part) => part.type === "day")?.value;
+	const month = parts.find((part) => part.type === "month")?.value;
+	const year = parts.find((part) => part.type === "year")?.value;
+	if (!day || !month || !year) return value;
+	return `${day}.${month}.${year}`;
 }
 
 export default function DashboardPage() {
@@ -44,16 +51,7 @@ export default function DashboardPage() {
 		t: { profile: t },
 	} = route.useLoaderData();
 	const navigate = useNavigate();
-	const {
-		user,
-		status,
-		verified,
-		refreshSession,
-		expireSession,
-		logout,
-		loggingOut,
-		logoutError,
-	} = useAuth();
+	const { user, status, verified, refreshSession, expireSession } = useAuth();
 	const queryClient = useQueryClient();
 	const selectedTab = route.useSearch().tab ?? "posts";
 	const userId = verified ? user?.id : undefined;
@@ -92,8 +90,7 @@ export default function DashboardPage() {
 				status !== "authenticated" ||
 				!userId ||
 				!data ||
-				data.profile.id !== userId ||
-				loggingOut
+				data.profile.id !== userId
 			)
 				return false;
 			const options = dashboardTabOptions(userId, tab, locale);
@@ -105,22 +102,13 @@ export default function DashboardPage() {
 			if (pages > 1) return false;
 			return !state?.dataUpdatedAt || Date.now() - state.dataUpdatedAt > 15_000;
 		},
-		[
-			data,
-			locale,
-			loggingOut,
-			queryClient,
-			selectedTab,
-			status,
-			userId,
-			verified,
-		],
+		[data, locale, queryClient, selectedTab, status, userId, verified],
 	);
 	const prefetchTab = useCallback(
 		(tab: DashboardTab) => {
 			if (!userId || !canPrefetch(tab)) return;
 			void queryClient
-				.prefetchInfiniteQuery(dashboardTabOptions(userId, tab, locale))
+				.infiniteQuery(dashboardTabOptions(userId, tab, locale))
 				.catch(() => undefined);
 		},
 		[canPrefetch, locale, queryClient, userId],
@@ -175,7 +163,7 @@ export default function DashboardPage() {
 		},
 		[cancelIntent, locale, navigate, selectedTab],
 	);
-	const intentScope = `${selectedTab}:${userId ?? ""}:${verified}:${status}:${loggingOut}`;
+	const intentScope = `${selectedTab}:${userId ?? ""}:${verified}:${status}`;
 	useEffect(() => {
 		if (intentScope) cancelIntent();
 	}, [cancelIntent, intentScope]);
@@ -202,9 +190,8 @@ export default function DashboardPage() {
 		focusRestore.current = undefined;
 	}, [selectedTab, verified]);
 	useEffect(() => {
-		if (loggingOut || status !== "authenticated")
-			focusRestore.current = undefined;
-	}, [loggingOut, status]);
+		if (status !== "authenticated") focusRestore.current = undefined;
+	}, [status]);
 	const onAuthFailure = useCallback(() => {
 		clearDashboardCache(queryClient, userId);
 		expireSession();
@@ -271,27 +258,15 @@ export default function DashboardPage() {
 		<AccountLayout
 			title={t.mine}
 			actions={
-				<button
-					type="button"
-					disabled={loggingOut}
-					onClick={() => {
-						cancelIntent();
-						void logout();
-					}}
+				<Link
+					to="/{-$locale}/settings"
+					params={{ locale: locale === "en" ? "en" : undefined }}
 					className="inline-flex min-h-11 cursor-pointer items-center rounded-leaf border-[1.5px] border-muted bg-surface px-4 text-sm font-bold text-muted hover:bg-alt focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60 sm:text-base"
 				>
-					{t.logOut}
-				</button>
+					{t.edit}
+				</Link>
 			}
 		>
-			{logoutError && (
-				<p
-					role="alert"
-					className="mb-4 rounded-leaf bg-danger/10 px-4 py-3 font-semibold text-danger"
-				>
-					{t.dashboard.logoutError}
-				</p>
-			)}
 			<article className="flex flex-col items-center gap-5 rounded-campus border-[1.5px] border-sage bg-surface px-5 py-7 text-center text-text wrap-anywhere lg:flex-row lg:gap-8 lg:p-8 lg:text-left">
 				<div className="flex max-w-full flex-col items-center gap-2 lg:w-36 lg:shrink-0">
 					<Avatar profile={profile} large showBadge={false} />

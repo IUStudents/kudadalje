@@ -1,6 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { PublicProfile } from "../../data/profiles";
+import type { UserProfile } from "../../lib/api";
 import {
 	getTranslations,
 	type Locale,
@@ -15,7 +16,7 @@ export default function ProfileCard({
 	profile,
 	locale,
 }: {
-	profile: PublicProfile;
+	profile: PublicProfile | UserProfile;
 	locale: Locale;
 }) {
 	const { locale: routeLocale } = localeRoute.useRouteContext();
@@ -40,25 +41,24 @@ export default function ProfileCard({
 
 	if (loaded?.locale !== routeLocale) return null;
 	const t = loaded.t.profile;
-	const {
-		prefix,
-		title,
-		firstName,
-		lastName,
-		username,
-		role,
-		job,
-		workplace,
-		bio,
-		links,
-	} = profile;
+	const isApiProfile = "id" in profile;
+	const { firstName, lastName, username } = profile;
+	const roleLabel = isApiProfile
+		? t.dashboard.roles[profile.role]
+		: t.roles[profile.role];
+	const prefix = isApiProfile ? undefined : profile.prefix;
+	const title = isApiProfile ? undefined : profile.title;
 	const name = [prefix, title, firstName, lastName].filter(Boolean).join(" ");
-	const position = [job?.[locale], workplace].filter(Boolean).join(" · ");
+	const position = isApiProfile
+		? ""
+		: [profile.job?.[locale], profile.workplace].filter(Boolean).join(" · ");
+	const bio = isApiProfile ? profile.bio : profile.bio?.[locale];
+	const links = isApiProfile ? undefined : profile.links;
 
 	return (
 		<article className="flex flex-col items-center gap-5 rounded-campus border-[1.5px] border-sage bg-surface px-5 py-7 text-center text-text wrap-anywhere lg:flex-row lg:gap-8 lg:p-8 lg:text-left">
 			<div className="flex max-w-full flex-col items-center gap-2 lg:w-36 lg:shrink-0">
-				<Avatar profile={profile} large />
+				<Avatar profile={profile} large showBadge={!isApiProfile} />
 				<p className="text-center text-sm font-medium text-muted">
 					@{username}
 				</p>
@@ -69,14 +69,12 @@ export default function ProfileCard({
 						{name}
 					</h2>
 					<span className="rounded-[4px_12px] bg-alt px-3 py-1 text-sm font-bold">
-						{t.roles[role]}
+						{roleLabel}
 					</span>
 				</div>
 				{position && <p className="mt-3 font-semibold">{position}</p>}
-				{bio?.[locale] && (
-					<p className="mt-2 max-w-[58ch] leading-relaxed text-muted">
-						{bio[locale]}
-					</p>
+				{bio && (
+					<p className="mt-2 max-w-[58ch] leading-relaxed text-muted">{bio}</p>
 				)}
 			</div>
 			{links && links.length > 0 && (
