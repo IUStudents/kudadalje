@@ -63,11 +63,42 @@ ON CONFLICT DO NOTHING;
 INSERT INTO users
     (id, username, locale, email, email_verified, first_name, last_name, display_name,
      bio, university_id, faculty_id, program_id, graduation_year, role,
-     role_verified, status)
+     role_verified, status, time_zone, profile_visibility)
 VALUES
-    ('50000000-0000-4000-8000-000000000001', 'demo_student', 'en', 'demo.student@example.test', true, 'Amina', 'Demo', 'Amina Demo', 'Synthetic student profile for local testing.', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 2027, 'student', true, 'active'),
-    ('50000000-0000-4000-8000-000000000002', 'demo_alumni', 'bs', 'demo.alumni@example.test', true, 'Tarik', 'Sample', 'Tarik Sample', 'Synthetic alumnus profile for local testing.', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000003', 2023, 'alumni', true, 'active'),
-    ('50000000-0000-4000-8000-000000000003', 'demo_admin', 'en', 'demo.admin@example.test', true, 'Lejla', 'Moderator', 'Lejla Moderator', 'Synthetic moderator profile for local testing.', NULL, NULL, NULL, NULL, 'admin', true, 'active')
+    ('50000000-0000-4000-8000-000000000001', 'demo_student', 'en', 'demo.student@example.test', true, 'Amina', 'Demo', 'Amina Demo', 'Synthetic student profile for local testing.', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 2027, 'student', true, 'active', 'Europe/Sarajevo', 'public'),
+    ('50000000-0000-4000-8000-000000000002', 'demo_alumni', 'bs', 'demo.alumni@example.test', true, 'Tarik', 'Sample', 'Tarik Sample', 'Synthetic alumnus profile for local testing.', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000003', 2023, 'alumni', true, 'active', 'Europe/Sarajevo', 'members'),
+    ('50000000-0000-4000-8000-000000000003', 'demo_admin', 'en', 'demo.admin@example.test', true, 'Lejla', 'Moderator', 'Lejla Moderator', 'Synthetic moderator profile for local testing.', NULL, NULL, NULL, NULL, 'admin', true, 'active', 'Europe/Sarajevo', 'public')
+ON CONFLICT DO NOTHING;
+
+-- Only fill a missing timezone on existing fixtures; preserve user edits.
+UPDATE users
+SET time_zone = 'Europe/Sarajevo'
+WHERE id IN (
+    '50000000-0000-4000-8000-000000000001',
+    '50000000-0000-4000-8000-000000000002',
+    '50000000-0000-4000-8000-000000000003'
+) AND time_zone IS NULL;
+
+INSERT INTO user_profile_link_services (key, name, logo_url, sort_order, is_active) VALUES
+    ('website', 'Website', 'https://assets.example.test/demo/profile-link-website.svg', 1, true),
+    ('linkedin', 'LinkedIn', 'https://assets.example.test/demo/profile-link-linkedin.svg', 2, true),
+    ('github', 'GitHub', 'https://assets.example.test/demo/profile-link-github.svg', 3, true),
+    ('scholar', 'Google Scholar', 'https://assets.example.test/demo/profile-link-scholar.svg', 4, true)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO user_profile_links (user_id, position, service_key, href) VALUES
+    ('50000000-0000-4000-8000-000000000001', 0, 'website', 'https://amina.demo.example.test'),
+    ('50000000-0000-4000-8000-000000000001', 1, 'github', 'https://github.com/demo-student'),
+    ('50000000-0000-4000-8000-000000000002', 0, 'linkedin', 'https://www.linkedin.com/in/demo-alumni'),
+    ('50000000-0000-4000-8000-000000000002', 1, 'scholar', 'https://scholar.google.com/citations?user=demo-alumni')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO user_notification_settings
+    (user_id, enabled, logins, updates, marketing, mentions, universities, quiet, "from", "until")
+VALUES
+    ('50000000-0000-4000-8000-000000000001', true, true, true, false, true, true, true, '22:00', '08:00'),
+    ('50000000-0000-4000-8000-000000000002', true, true, true, false, true, false, false, '22:00', '08:00'),
+    ('50000000-0000-4000-8000-000000000003', false, false, false, false, false, false, false, '22:00', '08:00')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO user_credentials (user_id, password_hash) VALUES

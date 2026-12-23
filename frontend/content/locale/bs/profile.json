@@ -21,7 +21,7 @@
 	"public": "Javni profil",
 	"viewPublic": "Pogledaj javni profil",
 	"logOut": "Odjavi se",
-	"guest": "Prijavite se ili otvorite demo profil za pregled.",
+	"guest": "Prijavite se da biste vidjeli svoj profil.",
 	"roles": {
 		"highSchool": "Srednjoškolac/ka",
 		"university": "Student/ica",

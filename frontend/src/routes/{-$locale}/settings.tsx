@@ -4,6 +4,7 @@ import { getTranslations } from "../../lib/locale.ts";
 
 export const Route = createFileRoute("/{-$locale}/settings")({
 	component: SettingsPage,
+	ssr: false,
 	loader: async ({ context }) => ({
 		t: await getTranslations(context.locale, ["profile"]),
 	}),

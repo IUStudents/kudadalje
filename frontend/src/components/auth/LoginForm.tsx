@@ -219,7 +219,9 @@ export default function LoginForm({
 					</p>
 				)}
 				<p role="status" className="text-sm font-semibold">
-					{attempted && Object.keys(errors).length === 0 ? t.valid : null}
+					{attempted && Object.keys(errors).length === 0
+						? t.login.pending
+						: null}
 				</p>
 			</form>
 		</div>
