@@ -1,5 +1,6 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useAuth } from "../../lib/auth";
 import { useDemoSession } from "../../lib/demoSession";
 import {
 	getTranslations,
@@ -24,6 +25,8 @@ const sections = {
 const tabs = Object.keys(sections) as (keyof typeof sections)[];
 export default function SettingsPage() {
 	const { locale } = localeRoute.useRouteContext();
+	const navigate = useNavigate();
+	const { status, verified } = useAuth();
 	const [loaded, setLoaded] = useState<{
 		locale: Locale;
 		t: Translations<"profile" | "settings">;
@@ -42,8 +45,18 @@ export default function SettingsPage() {
 			active = false;
 		};
 	}, [locale]);
+	useEffect(() => {
+		if (verified && status === "guest") {
+			void navigate({
+				to: "/{-$locale}/login",
+				params: (prev) => ({ ...prev }),
+				replace: true,
+			});
+		}
+	}, [verified, status, navigate]);
 	const { account } = useDemoSession();
-	if (loaded?.locale !== locale) return null;
+	if (!verified || status !== "authenticated" || loaded?.locale !== locale)
+		return null;
 	const { profile, settings } = loaded.t;
 	return (
 		<AccountPage title={profile.settings}>

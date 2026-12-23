@@ -349,11 +349,13 @@ jobs:
                 echo ">> refusing to seed test data outside staging" >&2
                 exit 1
               fi
-              if [ "$(get_env SEED_TEST_USERS)" != "true" ]; then
-                echo ">> staging seed requested but SEED_TEST_USERS is not true in .env" >&2
-                exit 1
+
+              if [ "$(get_env SEED_TEST_USERS)" = "true" ]; then
+                echo ">> Seeding staging database..."
+                docker compose --profile local run --rm --no-deps -T seed
+              else
+                echo ">> Skipping database seeding (SEED_TEST_USERS disabled)"
               fi
-              docker compose --profile local run --rm --no-deps -T seed
             fi
 
             HAS_BACKEND=0

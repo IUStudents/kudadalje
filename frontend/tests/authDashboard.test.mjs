@@ -12,6 +12,12 @@ const vite = await createServer({
 });
 after(() => vite.close());
 const api = await vite.ssrLoadModule("/src/lib/api.ts");
+const dashboardRoute = await vite.ssrLoadModule(
+	"/src/routes/{-$locale}/dashboard.tsx",
+);
+const dashboardContent = await vite.ssrLoadModule(
+	"/src/components/profile/DashboardContent.tsx",
+);
 const registerForm = await vite.ssrLoadModule(
 	"/src/components/auth/RegisterForm.tsx",
 );
@@ -507,46 +513,70 @@ test("dashboard content API functions use canonical owner-only paths and queries
 	assert.ok(calls.every(({ path }) => !path.includes("userId")));
 });
 
-test("dashboard tab cache is private, locale-aware, expiring, and clearable", () => {
-	api.clearDashboardCache();
-	const entry = {
-		userId: "user-1",
-		tab: "bookmarks",
-		locale: "en",
-		items: [],
-		page: 1,
-		pageSize: 20,
-		total: 0,
-		fetchedAt: now,
-	};
-	api.setDashboardTabCache(entry);
-	assert.equal(api.getDashboardTabCache("user-1", "bookmarks", "en"), entry);
-	assert.equal(
-		api.getDashboardTabCache("user-1", "bookmarks", "bs"),
-		undefined,
-	);
-	assert.equal(
-		api.getDashboardTabCache("other-user", "bookmarks", "en"),
-		undefined,
-	);
-	now += api.DASHBOARD_CACHE_TTL_MS;
-	assert.equal(
-		api.getDashboardTabCache("user-1", "bookmarks", "en"),
-		undefined,
-	);
+test("dashboard route normalizes only supported tabs and stays client-rendered", () => {
+	const validateSearch = dashboardRoute.Route.options.validateSearch;
+	for (const tab of ["posts", "replies", "bookmarks", "results"]) {
+		assert.deepEqual(validateSearch({ tab }), { tab });
+	}
+	for (const tab of [undefined, "", "invalid", 1, ["posts"]]) {
+		assert.deepEqual(validateSearch({ tab }), { tab: undefined });
+	}
+	assert.equal(dashboardRoute.Route.options.ssr, false);
+});
 
-	api.setDashboardTabCache({ ...entry, fetchedAt: now });
-	api.clearDashboardCache();
+test("dashboard tab options isolate identity, locale and page size and derive pagination", () => {
+	const posts = api.dashboardTabOptions("user-1", "posts", "bs");
+	const samePosts = api.dashboardTabOptions("user-1", "posts", "bs");
+	const otherUser = api.dashboardTabOptions("user-2", "posts", "bs");
+	const englishBookmarks = api.dashboardTabOptions("user-1", "bookmarks", "en");
+	assert.deepEqual(posts.queryKey, samePosts.queryKey);
+	assert.notDeepEqual(posts.queryKey, otherUser.queryKey);
+	assert.notDeepEqual(posts.queryKey, englishBookmarks.queryKey);
+	assert.equal(posts.staleTime, 15_000);
+	assert.equal(posts.gcTime, 300_000);
+	assert.equal(posts.retry, false);
+	assert.equal(posts.refetchOnWindowFocus, false);
+	assert.equal(posts.refetchOnReconnect, false);
 	assert.equal(
-		api.getDashboardTabCache("user-1", "bookmarks", "en"),
+		posts.getNextPageParam({ items: [], page: 1, pageSize: 20, total: 21 }),
+		undefined,
+	);
+	assert.equal(
+		posts.getNextPageParam({ items: [{}], page: 1, pageSize: 20, total: 20 }),
+		undefined,
+	);
+	assert.equal(
+		posts.getNextPageParam({ items: [{}], page: 1, pageSize: 20, total: 21 }),
+		2,
+	);
+	assert.equal(
+		posts.getNextPageParam({ items: [{}], page: 2, pageSize: 20, total: 40 }),
 		undefined,
 	);
 });
 
+test("dashboard query cache cleanup cancels and removes only the selected owner", () => {
+	const first = api.dashboardTabOptions("user-1", "posts", "bs");
+	const second = api.dashboardTabOptions("user-2", "posts", "bs");
+	client.setQueryData(first.queryKey, {
+		pages: [{ items: [] }],
+		pageParams: [1],
+	});
+	client.setQueryData(second.queryKey, {
+		pages: [{ items: [] }],
+		pageParams: [1],
+	});
+	api.clearDashboardCache(client, "user-1");
+	assert.equal(client.getQueryData(first.queryKey), undefined);
+	assert.ok(client.getQueryData(second.queryKey));
+});
+
 test("real dashboard content stays lazy and never substitutes demo data", () => {
 	assert.match(dashboardSource, /<DashboardContent/);
-	assert.match(dashboardSource, /active=\{activeSection === tab\}/);
-	assert.match(dashboardSource, /onChange=\{setActiveSection\}/);
+	assert.match(dashboardSource, /value=\{selectedTab\}/);
+	assert.match(dashboardSource, /onChange=\{onChange\}/);
+	assert.match(dashboardSource, /dashboardTabOptions/);
+	assert.doesNotMatch(dashboardSource, /activeSection/);
 	assert.doesNotMatch(
 		dashboardSource,
 		/useDemoSession|VITE_SHOW_DEMO_ACCOUNTS/,
@@ -559,13 +589,35 @@ test("dashboard content source includes bilingual states, status labels, linking
 	const contentSource = readText(
 		"../src/components/profile/DashboardContent.tsx",
 	);
-	assert.match(contentSource, /getMyPosts|getDashboardTabPage/);
+	assert.match(contentSource, /useInfiniteQuery/);
+	assert.match(contentSource, /dashboardTabOptions/);
 	assert.match(contentSource, /loadMore/);
 	assert.match(contentSource, /mergeItems/);
+	assert.match(contentSource, /hasNextPage/);
 	assert.match(contentSource, /UnauthenticatedError/);
 	assert.match(contentSource, /programLink/);
 	assert.match(contentSource, /statusLabel/);
-	assert.match(contentSource, /clearDashboardCache/);
+	assert.doesNotMatch(contentSource, /clearDashboardCache/);
+	assert.deepEqual(
+		dashboardContent.mergeItems(
+			[{ id: "post-1" }],
+			[{ id: "post-1" }, { id: "post-2" }],
+		),
+		[{ id: "post-1" }, { id: "post-2" }],
+	);
+	assert.deepEqual(
+		dashboardContent.mergeItems(
+			[{ type: "program", id: "same" }],
+			[
+				{ type: "faculty", id: "same" },
+				{ type: "program", id: "same" },
+			],
+		),
+		[
+			{ type: "program", id: "same" },
+			{ type: "faculty", id: "same" },
+		],
+	);
 	for (const language of ["en", "bs"]) {
 		const profile = JSON.parse(
 			readText(`../content/locale/${language}/profile.json`),
