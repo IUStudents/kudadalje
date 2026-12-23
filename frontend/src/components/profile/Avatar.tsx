@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PublicProfile } from "../../data/profiles";
-import type { AuthUser } from "../../lib/api";
+import type { AuthUser, SettingsRole } from "../../lib/api";
 import { Icon } from "../ui/Icon";
 
 const roleBadges = {
@@ -9,6 +9,14 @@ const roleBadges = {
 	alumni: "alumni-v2",
 	expert: "eif-v1",
 } as const;
+
+type AvatarProfile = {
+	firstName: string;
+	lastName: string;
+	role: PublicProfile["role"] | SettingsRole;
+	avatarUrl?: string | null;
+	photo?: string;
+};
 
 export function RoleBadge({
 	role,
@@ -36,7 +44,7 @@ export default function Avatar({
 	large = false,
 	showBadge = true,
 }: {
-	profile: PublicProfile | AuthUser;
+	profile: PublicProfile | AuthUser | AvatarProfile;
 	large?: boolean;
 	showBadge?: boolean;
 }) {
@@ -48,7 +56,11 @@ export default function Avatar({
 			? "university"
 			: profile.role === "eif"
 				? "expert"
-				: profile.role;
+				: profile.role === "user" ||
+						profile.role === "moderator" ||
+						profile.role === "admin"
+					? "highSchool"
+					: profile.role;
 	const showPhoto = photo && photo === loadedPhoto;
 
 	return (

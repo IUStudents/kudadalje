@@ -37,12 +37,19 @@ export function mergeItems(
 	];
 }
 
-function formatDate(value: string, locale: Locale) {
+export function formatDate(value: string, locale: Locale) {
 	const date = new Date(value);
 	if (Number.isNaN(date.getTime())) return value;
-	return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bs-BA", {
-		dateStyle: "medium",
-	}).format(date);
+	const parts = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "bs-BA", {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	}).formatToParts(date);
+	const day = parts.find((part) => part.type === "day")?.value;
+	const month = parts.find((part) => part.type === "month")?.value;
+	const year = parts.find((part) => part.type === "year")?.value;
+	if (!day || !month || !year) return value;
+	return `${day}.${month}.${year}`;
 }
 
 function statusLabel(status: DashboardPost["status"], t: ProfileTranslations) {

@@ -51,8 +51,10 @@ async function buildGuardApp(envOverrides: Record<string, string> = {}) {
 	app.addHook("preHandler", async (req) => {
 		if (req.cookies.sid) {
 			req.session = {
+				id: "test-session-hash-123456",
 				userId: "user-1",
 				createdAt: 1,
+				lastActivityAt: 1,
 				absExp: 9999999999,
 				ttlS: 3600,
 			};

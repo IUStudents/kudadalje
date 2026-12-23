@@ -78,6 +78,111 @@ export interface UserMeResponse {
 	};
 }
 
+export type SettingsTab = "profile" | "account" | "security" | "notifications";
+export type SettingsRole =
+	"user" | "student" | "alumni" | "eif" | "moderator" | "admin";
+export type SettingsProfileLink = {
+	position: number;
+	serviceKey: string;
+	href: string;
+};
+export type SettingsProfileLinkService = {
+	key: string;
+	name: string;
+};
+export type SettingsProfile = {
+	username: string;
+	role: SettingsRole;
+	firstName: string;
+	lastName: string;
+	avatarUrl: string | null;
+	bio: string | null;
+	job: string | null;
+	workplace: string | null;
+	prefix: string | null;
+	title: string | null;
+	locale: "bs" | "en";
+	timeZone: string | null;
+	links: SettingsProfileLink[];
+	linkServices: SettingsProfileLinkService[];
+};
+export type SettingsAccount = {
+	email: string;
+	emailVerified: boolean;
+	pendingEmail: { address: string; verificationRequired: true } | null;
+	visibility: "public" | "members";
+	status: "pending" | "active" | "suspended" | "deactivated";
+	isDeactivated: boolean;
+	deactivatedAt: string | null;
+	hasPassword: boolean;
+	createdAt: string;
+};
+export type SettingsNotifications = {
+	enabled: boolean;
+	logins: boolean;
+	updates: boolean;
+	marketing: boolean;
+	mentions: boolean;
+	universities: boolean;
+	quiet: boolean;
+	from: string;
+	until: string;
+	effectiveTimeZone: string;
+};
+export type SettingsSession = {
+	id: string;
+	device: string;
+	location: string | null;
+	lastActivityAt: string;
+	createdAt: string;
+	current: boolean;
+};
+export type SettingsLoginEvent = {
+	eventAt: string;
+	device: string | null;
+	location: string | null;
+	eventType: "login_success" | "login_failure" | "register";
+	success: boolean;
+};
+export type SettingsSecurity = {
+	sessions: SettingsSession[];
+	recentLoginEvents: SettingsLoginEvent[];
+	twoFactor: { available: false; status: "unavailable"; enabled: false };
+	canRevokeAll: boolean;
+};
+export type SettingsAggregate = {
+	profile: SettingsProfile;
+	account: SettingsAccount;
+	security: SettingsSecurity;
+	notifications: SettingsNotifications;
+};
+export type SettingsTabData = {
+	profile: SettingsProfile;
+	account: SettingsAccount;
+	security: SettingsSecurity;
+	notifications: SettingsNotifications;
+};
+export type SettingsProfilePatch = Partial<{
+	firstName: string;
+	lastName: string;
+	avatarUrl: string | null;
+	bio: string | null;
+	job: string | null;
+	workplace: string | null;
+	prefix: string | null;
+	title: string | null;
+	locale: "bs" | "en";
+	timeZone: string | null;
+	links: SettingsProfileLink[];
+}>;
+export type SettingsAccountPatch = Partial<{
+	visibility: SettingsAccount["visibility"];
+	requestedEmail: string | null;
+}>;
+export type SettingsNotificationsPatch = Partial<
+	Omit<SettingsNotifications, "effectiveTimeZone">
+>;
+
 export type DashboardStatus = "visible" | "pending";
 export type DashboardBookmarkType = "university" | "faculty" | "program";
 
@@ -254,6 +359,46 @@ async function requestJson<T>(
 	}
 
 	return payload as T;
+}
+
+async function requestText(
+	path: string,
+	init: RequestInit = {},
+): Promise<string> {
+	if (typeof window === "undefined") {
+		throw new Error("The browser API client cannot run during SSR");
+	}
+	let response: Response;
+	try {
+		response = await fetch(path, {
+			...init,
+			credentials: "include",
+			cache: "no-store",
+			headers: { Accept: "text/csv", ...init.headers },
+		});
+	} catch (cause) {
+		throw new ApiNetworkError(cause);
+	}
+	if (!response.ok) {
+		let details: ProblemDetails | undefined;
+		try {
+			const payload: unknown = await response.json();
+			if (isProblemDetails(payload)) details = payload;
+		} catch {
+			// The status is enough to classify an unreadable error response.
+		}
+		const message =
+			(typeof details?.detail === "string" && details.detail) ||
+			(typeof details?.title === "string" && details.title) ||
+			`API request failed (${response.status})`;
+		if (response.status === 401) throw new UnauthenticatedError(message);
+		throw new ApiError(
+			message,
+			response.status,
+			typeof details?.code === "string" ? details.code : undefined,
+		);
+	}
+	return response.text();
 }
 
 function isAuthUser(value: unknown): value is AuthUser {
@@ -469,6 +614,115 @@ export function dashboardQuery(userId: string) {
 		retry: false,
 		networkMode: "always" as const,
 	};
+}
+
+export const settingsKey = ["settings"] as const;
+export const SETTINGS_CACHE_TTL_MS = 5_000;
+
+function settingsPath(tab: SettingsTab) {
+	return `/api/users/me/settings/${tab}`;
+}
+
+export async function getSettingsTab<T extends SettingsTab>(
+	tab: T,
+	signal?: AbortSignal,
+): Promise<SettingsTabData[T]> {
+	return requestJson<SettingsTabData[T]>(settingsPath(tab), { signal });
+}
+
+export function settingsTabOptions<T extends SettingsTab>(
+	userId: string,
+	tab: T,
+) {
+	return {
+		queryKey: [...settingsKey, userId, tab] as const,
+		queryFn: ({ signal }: { signal: AbortSignal }) =>
+			getSettingsTab(tab, signal),
+		staleTime: SETTINGS_CACHE_TTL_MS,
+		gcTime: 300_000,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+		retry: false,
+		networkMode: "always" as const,
+	};
+}
+
+export async function patchProfileSettings(
+	input: SettingsProfilePatch,
+): Promise<SettingsProfile> {
+	return requestJson<SettingsProfile>(settingsPath("profile"), {
+		method: "PATCH",
+		body: JSON.stringify(input),
+	});
+}
+
+export async function patchAccountSettings(
+	input: SettingsAccountPatch,
+): Promise<SettingsAccount> {
+	return requestJson<SettingsAccount>(settingsPath("account"), {
+		method: "PATCH",
+		body: JSON.stringify(input),
+	});
+}
+
+export async function patchNotificationSettings(
+	input: SettingsNotificationsPatch,
+): Promise<SettingsNotifications> {
+	return requestJson<SettingsNotifications>(settingsPath("notifications"), {
+		method: "PATCH",
+		body: JSON.stringify(input),
+	});
+}
+
+export async function changePassword(input: {
+	currentPassword: string;
+	newPassword: string;
+	revokeOtherSessions: boolean;
+}): Promise<{ changed: true; otherSessionsRevoked: boolean }> {
+	return requestJson("/api/users/me/settings/security/password", {
+		method: "POST",
+		body: JSON.stringify(input),
+	});
+}
+
+export async function revokeSettingsSession(sessionId: string) {
+	return requestJson<{ revoked: true; sessionId: string }>(
+		`/api/users/me/settings/security/sessions/${encodeURIComponent(sessionId)}/revoke`,
+		{ method: "POST" },
+	);
+}
+
+export async function revokeAllSettingsSessions() {
+	return requestJson<{
+		revoked: true;
+		revokedCount: number;
+		currentSessionRevoked: true;
+	}>("/api/users/me/settings/security/sessions/revoke-all", { method: "POST" });
+}
+
+export async function deactivateSettingsAccount() {
+	return requestJson<{ deactivated: true }>(
+		"/api/users/me/settings/account/deactivate",
+		{
+			method: "POST",
+		},
+	);
+}
+
+export async function deleteSettingsAccount() {
+	return requestJson<{ deleted: true }>("/api/users/me/settings/account", {
+		method: "DELETE",
+	});
+}
+
+export async function exportSettings(): Promise<string> {
+	return requestText("/api/users/me/settings/export");
+}
+
+export function clearSettingsCache(client: QueryClient, userId?: string) {
+	const queryKey = userId ? [...settingsKey, userId] : settingsKey;
+	void client.cancelQueries({ queryKey });
+	client.removeQueries({ queryKey });
 }
 
 /** POST /api/auth/logout clears both cookies and answers 303 to /. */
