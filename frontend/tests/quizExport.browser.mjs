@@ -4,23 +4,22 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { PDFDocument } from "pdf-lib";
-import profileBs from "../content/locale/bs/profile.json" with { type: "json" };
 import bs from "../content/locale/bs/quiz.json" with { type: "json" };
-import profileEn from "../content/locale/en/profile.json" with { type: "json" };
 import en from "../content/locale/en/quiz.json" with { type: "json" };
 import questions from "../content/quiz/questions.json" with { type: "json" };
+import { longOccupations, occupations } from "./quizFixtures.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const output = process.env.EXPORT_DIR;
 
-async function setup(browser, lang, dashboard, flat = false) {
+async function setup(browser, lang, student, flat = false) {
 	const page = await browser.newPage({
 		baseURL,
-		viewport: { width: dashboard ? 1280 : 360, height: 800 },
-		colorScheme: dashboard ? "dark" : "light",
+		viewport: { width: student ? 1280 : 360, height: 800 },
+		colorScheme: student ? "dark" : "light",
 		reducedMotion: "reduce",
-		hasTouch: !dashboard,
+		hasTouch: !student,
 	});
 	page.setDefaultTimeout(5500);
 	const errors = [],
@@ -31,6 +30,11 @@ async function setup(browser, lang, dashboard, flat = false) {
 	});
 	page.on("request", (r) => assets.push(r.url()));
 	await page.route("https://fonts.**/*", (route) => route.abort());
+	await page.route("**/api/quiz/recommendations", (route) =>
+		route.fulfill({
+			json: { occupations: flat ? longOccupations : occupations },
+		}),
+	);
 	const quiz = {
 		step: { kind: "results" },
 		answers: Object.fromEntries(
@@ -69,13 +73,12 @@ async function setup(browser, lang, dashboard, flat = false) {
 	}, quiz);
 	const prefix = lang === "bs" ? "" : "/en";
 	const { sharing: s, results } = lang === "bs" ? bs : en;
-	const profile = lang === "bs" ? profileBs : profileEn;
 	await page.goto(`${prefix}/quiz`);
 	const trigger = page.getByRole("button", {
-		name: dashboard ? profile.share : results.share,
+		name: results.share,
 		exact: true,
 	});
-	if (dashboard) {
+	if (student) {
 		await page.waitForFunction(() =>
 			sessionStorage.getItem("kudadalje.accounts.v2"),
 		);
@@ -84,17 +87,12 @@ async function setup(browser, lang, dashboard, flat = false) {
 				const accounts = JSON.parse(
 					sessionStorage.getItem("kudadalje.accounts.v2"),
 				);
-				const student = accounts.find((a) => a.profile.username === "emak");
+				const account = accounts.find((a) => a.profile.username === "emak");
 				if (flat) {
-					student.profile.firstName = "ČĆŽŠĐčćžšđ".repeat(8);
-					student.profile.lastName = "Ž".repeat(80);
+					account.profile.firstName = "ČĆŽŠĐčćžšđ".repeat(8);
+					account.profile.lastName = "Ž".repeat(80);
 				}
-				student.latest = { quiz, time: Date.now() };
-				student.quiz = {
-					...quiz,
-					answers: {},
-					step: { kind: "question", index: 0 },
-				};
+				account.quiz = quiz;
 				sessionStorage.setItem(
 					"kudadalje.accounts.v2",
 					JSON.stringify(accounts),
@@ -103,15 +101,14 @@ async function setup(browser, lang, dashboard, flat = false) {
 			},
 			{ quiz, flat },
 		);
-		await page.goto(`${prefix}/dashboard`);
-		await page.getByRole("tab", { name: profile.results }).click();
+		await page.goto(`${prefix}/quiz`);
 	}
 	await trigger.click();
 	const dialog = page.getByRole("dialog", { name: s.title });
 	await dialog.waitFor();
 	const button = (key) =>
 		dialog.getByRole("button").filter({ hasText: s[key] });
-	await dialog.getByText(dashboard ? s.namedPdf : s.anonymous).waitFor();
+	await dialog.getByText(student ? s.namedPdf : s.anonymous).waitFor();
 	assert.ok(!assets.some((a) => /\.ttf$|\/(pdf|png)-.*\.js/.test(a)));
 	assets.length = 0;
 	return { page, s, trigger, dialog, button, assets, errors };
@@ -151,15 +148,15 @@ async function download(context, lang, format, fixture) {
 	}
 	return file;
 }
-test("quiz and saved results share the same localized, anonymous summary", async (t) => {
+test("guest and student results share the same localized, anonymous summary", async (t) => {
 	const browser = await chromium.launch({ channel: "chrome" });
 	t.after(() => browser.close());
 	for (const lang of ["bs", "en"]) {
 		let guestImage;
-		for (const dashboard of [false, true]) {
-			const fixture = dashboard ? "student" : "guest";
+		for (const student of [false, true]) {
+			const fixture = student ? "student" : "guest";
 			await t.test(`${lang} ${fixture}`, async () => {
-				const context = await setup(browser, lang, dashboard);
+				const context = await setup(browser, lang, student);
 				const { page, s, trigger, dialog, button, assets, errors } = context;
 				try {
 					if (output)
@@ -200,7 +197,7 @@ test("quiz and saved results share the same localized, anonymous summary", async
 						}
 					}
 					await page.setViewportSize({
-						width: dashboard ? 1280 : 360,
+						width: student ? 1280 : 360,
 						height: 800,
 					});
 					await page.keyboard.press("Escape");
@@ -223,7 +220,7 @@ test("quiz and saved results share the same localized, anonymous summary", async
 					assert.doesNotMatch(clip, /Ema|Kovačević|emak/);
 					assert.match(clip, /99%/);
 					const image = await download(context, lang, "png", fixture);
-					if (dashboard) assert.ok(image.equals(guestImage));
+					if (student) assert.ok(image.equals(guestImage));
 					else guestImage = image;
 					assert.ok(!assets.some((a) => /\/pdf-.*\.js/.test(a)));
 					await download(context, lang, "pdf", fixture);

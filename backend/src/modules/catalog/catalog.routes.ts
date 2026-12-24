@@ -5,6 +5,9 @@ import { CATALOG_SEARCH } from "../../config/constants.js";
 import {
 	catalogSearchQuerySchema,
 	catalogSearchResponseSchema,
+	programDetailParamsSchema,
+	programDetailQuerySchema,
+	programDetailSchema,
 	programListQuerySchema,
 	programSummarySchema,
 	universityBySlugParamsSchema,
@@ -87,6 +90,21 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
 		async (req) => {
 			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
 			return svc.listPrograms(req.query);
+		},
+	);
+
+	typed.get(
+		"/programs/:uni/:faculty/:program",
+		{
+			schema: {
+				params: programDetailParamsSchema,
+				querystring: programDetailQuerySchema,
+				response: { 200: programDetailSchema },
+			},
+		},
+		async (req) => {
+			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
+			return svc.getProgram(req.params, req.query.locale);
 		},
 	);
 };

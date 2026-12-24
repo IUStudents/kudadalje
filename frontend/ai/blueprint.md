@@ -6,7 +6,7 @@ KudaDalje helps high school students choose a program at a Sarajevo university. 
 
 ## Architecture
 
-TanStack Start renders the React frontend with SSR. TanStack Router maps files to URLs and Tailwind CSS v4 provides the theme. Each SSR request gets a separate router and TanStack Query client. The frontend uses local catalog data while the Fastify catalog lacks a complete program detail endpoint.
+TanStack Start renders the React frontend with SSR. TanStack Router maps files to URLs and Tailwind CSS v4 provides the theme. Each SSR request gets a separate router and TanStack Query client. The frontend uses local catalog data first. Program pages missing from it load in the browser from `/api/catalog/programs/:uni/:faculty/:program`.
 
 | Location (repository root) | Contents |
 | --- | --- |
@@ -15,7 +15,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `frontend/src/styles/global.css` | Theme tokens including display and body fonts |
 | `frontend/src/data/` | Navigation, homepage content and the local university catalog with sample forum threads |
 | `frontend/content/locale/` | Shared and feature-specific UI dictionaries grouped by locale and namespace |
-| `frontend/content/quiz/`, `frontend/src/lib/quiz/` | Quiz questions, sample programs and scoring logic |
+| `frontend/content/quiz/`, `frontend/src/lib/quiz/` | Quiz questions and scoring logic |
 
 ## Current frontend
 
@@ -28,7 +28,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `/programs/$uni/$faculty/$program` | Localized program, institution, admission facts, advantages, disadvantages, bookmark and return link to the exact faculty card |
 | `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and legacy category links to the directory. Unknown slugs return 404. |
 | `/compare` | [Compare two local offerings](Compare.md) with cascading selectors. Desktop shows side-by-side results. Mobile and tablet use collapsible cards and category tabs. |
-| `/quiz` | Browser-based interest questionnaire with ranked sample programs, [text sharing and PDF/PNG downloads](QuizResultsExport.md) and separate tab-local progress for guests and each demo account |
+| `/quiz` | Interest questionnaire with three matching occupations from `/api/quiz/recommendations`, links to their study programs, [text sharing and PDF/PNG downloads](QuizResultsExport.md) and separate tab-local progress for guests and each demo account |
 | `/privacy` | [Privacy Policy](LegalPages.md#task-7--privacy-policy) for the demo with 13 sections, stable section IDs and manual Cookie Settings |
 | `/terms` | [Terms of Use](LegalPages.md#task-8--terms-of-use) for the demo with 15 sections and the shared responsive contents navigation |
 | `/contact` | Validates the fields and opens an email draft |
@@ -98,7 +98,7 @@ The project's [TypeScript helper](../src/lib/locale.ts) loads JSON lazily with V
 | `privacy.json` | Privacy Policy, description and ordered sections |
 | `profile.json` | Dashboard, public profiles, roles, activity, bookmarks and saved results |
 | `programDetail.json` | Study fields, facts, bookmark actions, pros and cons, missing data and sources |
-| `quiz.json` | Quiz controls, preferences, results, sharing, exports, explanations and sample program names |
+| `quiz.json` | Quiz controls, preferences, results, sharing, exports, and explanations |
 | `settings.json` | Profile, account, security and notification settings |
 | `survey.json` | Beta survey questions, ratings and validation |
 | `terms.json` | Terms of Use, description and ordered sections |
@@ -133,7 +133,7 @@ Some components load text after mounting. Follow [AccountMenu](../src/components
 | --- | --- |
 | Local catalog | [universities.ts](../src/data/universities.ts) stores translated names, university facts and faculty `tabLabel` values as `{ en, bs }`. Read the field with `[locale]`. Translate descriptive tab labels and keep abbreviations such as ETF identical. |
 | Program details | Store verified total credits once in `FacultyProgram.ects` across languages. `FacultyProgram.details` is an optional `Partial<Record<Locale, ProgramDetails>>`. [resolveProgram](../src/data/programs.ts) selects `details?.[locale]`. Use `programDetail.unavailable` for missing facts and `programDetail.pending` for missing pros or cons. Include `verifiedInsight` only with its text, source and URL. |
-| Quiz questions | [questions.json](../content/quiz/questions.json) stores each question's `text.bs` and `text.en` together. Keep IDs and scoring data stable. [programs.sample.json](../content/quiz/programs.sample.json) holds the separate quiz sample. |
+| Quiz questions | [questions.json](../content/quiz/questions.json) stores each question's `text.bs` and `text.en` together. Keep IDs and scoring data stable. |
 | User submissions | Preserve profile text, posts and replies as entered. The bilingual forum examples in the local catalog are authored demo data. |
 | Language preference | Profile settings save `User.locale` via `PATCH /api/users/me/settings/profile`. The language switcher manages `kd_locale` separately. |
 

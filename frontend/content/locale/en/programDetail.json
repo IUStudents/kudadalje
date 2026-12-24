@@ -29,5 +29,25 @@
 	"cons": "Disadvantages",
 	"pending": "We’re waiting for verified information about this program.",
 	"insight": "What nobody tells you!",
-	"source": "Source"
+	"source": "Source",
+	"remote": {
+		"loading": "Loading the program…",
+		"errorTitle": "This program is unavailable right now",
+		"errorText": "We couldn't load the program details. Please try again.",
+		"retry": "Try again",
+		"semesters": "Semesters: {count}",
+		"languages": {
+			"bs": "Bosnian / Croatian / Serbian",
+			"en": "English"
+		},
+		"exam": {
+			"yes": "Yes",
+			"no": "No"
+		},
+		"tuition": {
+			"yearly": "{amount} KM",
+			"budgetPlaces": "State-funded places available",
+			"both": "State-funded places available, otherwise {amount} KM"
+		}
+	}
 }
