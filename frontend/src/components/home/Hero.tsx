@@ -48,7 +48,7 @@ export default function Hero(_props: HeroProps) {
 
 				<div className="mx-auto mt-7.25 flex w-full max-w-150 flex-col gap-3 lg:mx-0 lg:mt-0 lg:max-w-none lg:gap-3">
 					<SearchPill
-						placeholder={hero.searchPlaceholder}
+						placeholder={common.searchPlaceholder}
 						clearLabel={common.clearSearch}
 					/>
 					<Button

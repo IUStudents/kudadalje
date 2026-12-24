@@ -6,6 +6,7 @@
 		"added": "Saved “{name}”.",
 		"removed": "Removed “{name}” from bookmarks."
 	},
+	"searchPlaceholder": "Search a program or university",
 	"clearSearch": "Clear search",
 	"mobileNavigation": {
 		"destinations": {
@@ -55,6 +56,8 @@
 		"account": "Open account",
 		"menu": "Open menu",
 		"theme": "Toggle theme",
+		"languageCode": "BS",
+		"switchLanguage": "Switch to Bosnian",
 		"checking": "Checking your session…",
 		"sessionError": "We couldn’t verify your session.",
 		"retry": "Try again",

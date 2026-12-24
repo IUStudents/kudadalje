@@ -32,7 +32,7 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 11 | [x] [Quiz PDF and PNG export](QuizResultsExport.md) | 🟡 P2 | 1–2 days |
 | 12 | [x] [Forum question submission](ForumQuestions.md) | 🟡 P2 | 1–2 days |
 | 12.5 | [x] [Edit and delete forum questions](Step12.5.md) | 🟡 P2 | 4–6 h |
-| 13 | Forum comments and replies | 🟡 P2 | 1–1.5 days |
+| 13 | [Forum comments and replies](ForumReplies.md) | 🟡 P2 | 1–1.5 days |
 | 14 | Upvotes and downvotes | 🟡 P2 | 1–1.5 days |
 | 15 | Administrative architecture | 🔵 P3 | 1–2 days |
 | 16 | Admin panel | 🔵 P3 | 4–7 days |
@@ -180,6 +180,8 @@ Questions appear in the university forum, the author's Posts and the local accou
 [Step 12.5](Step12.5.md) lets authors edit and delete questions they submitted in the current tab. The controls appear on university forum cards and in Dashboard → Posts. Deletion requires confirmation with the question title. Prewritten examples remain read-only.
 
 ### 13. Forum comments and replies
+
+The [detailed implementation plan](ForumReplies.md) estimates 4–6 days including the migration of Tasks 12 and 12.5 to the live API. The estimate below covers the reply interface alone.
 
 **1–1.5 days · Builds on Task 12**
 

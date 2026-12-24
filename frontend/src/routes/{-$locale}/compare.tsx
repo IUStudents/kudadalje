@@ -44,7 +44,6 @@ function CompareRoute() {
 
 	return (
 		<ComparePage
-			key={locale}
 			locale={locale}
 			t={t}
 			initialProgram={initial ? undefined : intent}

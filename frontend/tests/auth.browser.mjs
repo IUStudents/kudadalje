@@ -11,7 +11,9 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const baseURL = process.env.BASE_URL ?? "http://localhost:8080";
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const account = (page) =>
-	page.locator("header button[aria-controls]:not([aria-haspopup])");
+	page.locator(
+		`header button[aria-label^="${bs.header.account},"], header button[aria-label^="${en.header.account},"]`,
+	);
 async function setup(t, width = 1440) {
 	const browser = await chromium.launch({ channel: "chrome" });
 
@@ -108,7 +110,8 @@ test("local database login, profile, public navigation, refresh and logout", {
 	await page.getByRole("link", { name: profile.mine }).click();
 	await page.getByRole("article").filter({ hasText: "@" }).waitFor();
 	const beforeLogout = requests.length;
-	await button(page.locator("main"), profile.logOut).click();
+	await account(page).click();
+	await button(page.locator("header"), profile.logOut).click();
 	await page.waitForURL("**/en/login");
 	await page.locator("#login-email").waitFor();
 	assert.deepEqual(
@@ -131,11 +134,14 @@ const user = {
 };
 const ok = (route) => route.fulfill({ json: { user } });
 const guest = (route) => route.fulfill({ status: 401, json: { status: 401 } });
+const emptyPosts = (route) =>
+	route.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } });
 const focus = (page) =>
 	page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
 test("one check per resolved navigation, deduplicated focus, no guest flash or stale private content", async (t) => {
 	const page = await setup(t);
+	await page.route("**/api/users/me/posts?*", emptyPosts);
 	let checks = 0,
 		profiles = 0;
 	let gate = Promise.withResolvers();
@@ -246,6 +252,7 @@ for (const [prefix, dict] of [
 
 test("profile retry, account switch, failed logout and expiry keep private data scoped to its owner", async (t) => {
 	const page = await setup(t);
+	await page.route("**/api/users/me/posts?*", emptyPosts);
 	let current = user;
 	let profiles = 0;
 	let logoutAttempts = 0;
@@ -279,10 +286,12 @@ test("profile retry, account switch, failed logout and expiry keep private data 
 	await focus(page);
 	await main.getByText(current.email).waitFor();
 	assert.equal(await main.getByText(user.email).count(), 0);
-	await button(main, profile.logOut).click();
-	await main.getByRole("alert").waitFor();
+	await account(page).click();
+	const header = page.locator("header");
+	await button(header, profile.logOut).click();
+	await header.getByRole("alert").waitFor();
 	await main.getByText(current.email).waitFor();
-	await button(main, profile.logOut).click();
+	await button(header, profile.logOut).click();
 	await page.waitForURL("**/en/login");
 	await page.locator("#login-email").waitFor();
 	assert.equal(profiles, 3);

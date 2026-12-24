@@ -6,6 +6,7 @@
 		"added": "Sačuvano je „{name}“.",
 		"removed": "„{name}“ je uklonjeno iz sačuvanih."
 	},
+	"searchPlaceholder": "Pretraži program ili univerzitet",
 	"clearSearch": "Obriši pretragu",
 	"mobileNavigation": {
 		"destinations": {
@@ -55,6 +56,8 @@
 		"account": "Otvori račun",
 		"menu": "Otvori meni",
 		"theme": "Promijeni temu",
+		"languageCode": "EN",
+		"switchLanguage": "Prebaci na engleski",
 		"checking": "Provjeravamo prijavu…",
 		"sessionError": "Ne možemo provjeriti prijavu.",
 		"retry": "Pokušaj ponovo",
