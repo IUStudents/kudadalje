@@ -1,4 +1,11 @@
 import { infiniteQueryOptions, type QueryClient } from "@tanstack/react-query";
+import type {
+	FilterMiss,
+	Preferences,
+	RiasecType,
+	Scores,
+	Subject,
+} from "./quiz/types";
 
 const authRoles = [
 	"user",
@@ -262,6 +269,46 @@ export type DashboardTabPage =
 	| PaginatedDashboardBookmarks;
 export type DashboardTabItem =
 	DashboardPost | DashboardReply | DashboardBookmark;
+
+export interface RecommendedProgram {
+	slug: string;
+	name: string;
+	facultySlug: string;
+	facultyName: string;
+	universitySlug: string;
+	universityCode: string;
+	universityName: string;
+	teachingLanguage: "bs" | "en";
+	/** Yearly full-time tuition; null when unknown. */
+	tuitionBam: number | null;
+	hasBudgetPlaces: boolean;
+	/** Preferences this program does not meet. */
+	misses: FilterMiss[];
+}
+
+export interface RecommendedOccupation {
+	slug: string;
+	name: string;
+	percent: number;
+	strongestType: RiasecType;
+	matchedSubjects: Subject[];
+	programs: RecommendedProgram[];
+}
+
+export interface CatalogProgram {
+	slug: string;
+	name: string;
+	ects: number | null;
+	durationSemesters: number | null;
+	hasEntranceExam: boolean | null;
+	teachingLanguage: "bs" | "en";
+	description: string;
+	tuitionBam: number | null;
+	hasBudgetPlaces: boolean;
+	facultyName: string;
+	universityCode: string;
+	universityName: string;
+}
 
 export class ApiError extends Error {
 	constructor(
@@ -752,4 +799,64 @@ export async function logout(): Promise<void> {
 		`API request failed (${response.status})`,
 		response.status,
 	);
+}
+
+const CATALOG_CACHE_TTL_MS = 5 * 60_000;
+const catalogQueryDefaults = {
+	staleTime: CATALOG_CACHE_TTL_MS,
+	// Keep results long enough to come back to them after reading about programs.
+	// A finite time would leave a timer running for every server render.
+	gcTime: typeof window === "undefined" ? Infinity : 30 * 60_000,
+	refetchOnWindowFocus: false,
+	refetchOnReconnect: false,
+	retry: false,
+	networkMode: "always" as const,
+};
+
+/** Sends six scores and the preferences. Individual answers stay in the browser. */
+export function quizRecommendationsOptions(
+	scores: Scores,
+	preferences: Preferences,
+	locale: "bs" | "en",
+) {
+	const { R: r, I: i, A: a, S: s, E: e, C: c } = scores;
+	const { subjects, institutionType, language, budget } = preferences;
+	const body = {
+		locale,
+		scores: { r, i, a, s, e, c },
+		preferences: { subjects, institutionType, language, budget },
+	};
+	return {
+		...catalogQueryDefaults,
+		queryKey: ["quiz", "recommendations", body] as const,
+		queryFn: async ({ signal }: { signal: AbortSignal }) => {
+			const data = await requestJson<{ occupations: RecommendedOccupation[] }>(
+				"/api/quiz/recommendations",
+				{ method: "POST", body: JSON.stringify(body), signal },
+			);
+			if (!Array.isArray(data?.occupations))
+				throw new ApiProtocolError(new Error("Invalid recommendations"));
+			return data.occupations;
+		},
+	};
+}
+
+export function catalogProgramOptions(
+	{ uni, faculty, program }: { uni: string; faculty: string; program: string },
+	locale: "bs" | "en",
+) {
+	const path = [uni, faculty, program].map(encodeURIComponent).join("/");
+	return {
+		...catalogQueryDefaults,
+		queryKey: ["catalog", "program", path, locale] as const,
+		queryFn: async ({ signal }: { signal: AbortSignal }) => {
+			const data = await requestJson<CatalogProgram>(
+				`/api/catalog/programs/${path}?locale=${locale}`,
+				{ signal },
+			);
+			if (typeof data?.name !== "string")
+				throw new ApiProtocolError(new Error("Invalid program"));
+			return data;
+		},
+	};
 }

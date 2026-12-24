@@ -1,11 +1,11 @@
 import type { Ref } from "react";
 import { useDemoSession } from "../../lib/demoSession";
 import type { Locale, Translations } from "../../lib/locale.ts";
-import {
-	buildQuizResultSummary,
-	studentName,
-} from "../../lib/quiz/resultSummary";
-import type { Profile, ProgramMatch, Scores } from "../../lib/quiz/types.ts";
+import { formatMessage } from "../../lib/quiz/format.ts";
+import { studentName } from "../../lib/quiz/resultSummary";
+import type { Preferences, Scores } from "../../lib/quiz/types.ts";
+import { useQuizResult } from "../../lib/quiz/useQuizResult.ts";
+import OccupationMatches from "./OccupationMatches.tsx";
 import {
 	primaryButtonClassInverse,
 	secondaryButtonClassInverse,
@@ -17,8 +17,7 @@ type QuizResultsProps = {
 	profileHeadingRef: Ref<HTMLHeadingElement>;
 	t: Translations<"quiz">["quiz"];
 	scores: Scores;
-	profile: Profile;
-	matches: readonly ProgramMatch[];
+	preferences: Preferences;
 	onRetake: () => void;
 };
 
@@ -27,12 +26,16 @@ export default function QuizResults({
 	profileHeadingRef,
 	t,
 	scores,
-	profile,
-	matches,
+	preferences,
 	onRetake,
 }: QuizResultsProps) {
 	const { viewer } = useDemoSession();
-	const summary = buildQuizResultSummary(t, scores, profile, matches);
+	const { summary, status, retry } = useQuizResult(
+		t,
+		scores,
+		preferences,
+		locale,
+	);
 
 	return (
 		<div className="flex flex-col gap-10">
@@ -51,6 +54,11 @@ export default function QuizResults({
 				<p className="font-display text-3xl font-bold italic uppercase text-text">
 					{summary.profile.title}
 				</p>
+				{summary.profile.code && (
+					<p className="font-bold text-muted">
+						{formatMessage(t.results.code, { code: summary.profile.code })}
+					</p>
+				)}
 				{summary.profile.descriptions.map((description) => (
 					<p key={description} className="font-sans text-text">
 						{description}
@@ -97,40 +105,14 @@ export default function QuizResults({
 				</dl>
 			</section>
 
-			<section
-				aria-labelledby="quiz-programs-heading"
-				className="flex flex-col gap-4"
-			>
-				<h2
-					id="quiz-programs-heading"
-					className="font-display text-2xl font-semibold text-text"
-				>
-					{t.results.programsHeading}
-				</h2>
-				<ol className="flex flex-col gap-4">
-					{summary.programs.map((match) => (
-						<li
-							key={match.slug}
-							className="flex flex-col gap-2 rounded-leaf border border-text bg-surface p-4 shadow-lg"
-						>
-							<div className="flex flex-wrap items-baseline justify-between gap-2">
-								<h3 className="font-sans text-lg font-bold text-text">
-									{match.name}
-								</h3>
-								<span className="font-sans font-bold text-muted">
-									{match.matchLabel}
-								</span>
-							</div>
-							<p className="font-sans text-sm text-text">{match.reason}</p>
-							{match.filterWarning ? (
-								<p className="font-sans text-sm font-bold text-muted italic">
-									{match.filterWarning}
-								</p>
-							) : null}
-						</li>
-					))}
-				</ol>
-			</section>
+			<OccupationMatches
+				occupations={summary.occupations}
+				status={status}
+				onRetry={retry}
+				locale={locale}
+				t={t.results}
+				level={2}
+			/>
 
 			<div className="flex flex-col gap-4">
 				<div className="flex w-full flex-row flex-wrap gap-4">
@@ -141,15 +123,18 @@ export default function QuizResults({
 					>
 						{t.results.retake}
 					</button>
-					<ShareResults
-						className={`${primaryButtonClassInverse} flex-1 py-3`}
-						label={t.results.share}
-						summary={summary}
-						t={t}
-						locale={locale}
-						pdfDisplayName={studentName(viewer)}
-					/>
+					{status === "ready" && (
+						<ShareResults
+							className={`${primaryButtonClassInverse} flex-1 py-3`}
+							label={t.results.share}
+							summary={summary}
+							t={t}
+							locale={locale}
+							pdfDisplayName={studentName(viewer)}
+						/>
+					)}
 				</div>
+				<p className="font-sans text-xs text-muted">{t.results.source}</p>
 				<p className="font-sans text-xs text-muted">{t.results.attribution}</p>
 			</div>
 		</div>

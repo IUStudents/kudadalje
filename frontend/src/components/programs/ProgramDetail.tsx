@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { type ProgramDetailData, programFacts } from "../../data/programs";
+import { getUniversityBySlug } from "../../data/universities";
 import BaseLayout from "../../layouts/BaseLayout";
 import type { Locale, Translations } from "../../lib/locale";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
@@ -9,12 +10,21 @@ import BookmarkButton from "../ui/BookmarkButton";
 import Container from "../ui/Container";
 import ProgramLists from "./ProgramLists";
 
+/** Programs without an id exist only in the API and cannot be saved or compared yet. */
+export type ProgramView = Pick<
+	ProgramDetailData,
+	"name" | "university" | "abbreviation" | "faculty" | "details"
+> &
+	Partial<Pick<ProgramDetailData, "id" | "bookmarkKey">> & {
+		description?: string;
+	};
+
 type ProgramDetailProps = {
 	uni: string;
 	faculty: string;
 	slug: string;
 	locale: Locale;
-	program: ProgramDetailData;
+	program: ProgramView;
 	copy: Translations<"programDetail">["programDetail"];
 };
 
@@ -33,6 +43,10 @@ export default function ProgramDetail({
 	const heading = useRouteHeadingFocus();
 	const { details } = program;
 	const insight = details.verifiedInsight;
+	const localFaculty = getUniversityBySlug(uni)?.faculties.find(
+		({ id }) => id === faculty,
+	);
+	const tabLabel = localFaculty?.tabLabel[locale];
 
 	return (
 		<BaseLayout>
@@ -42,12 +56,13 @@ export default function ProgramDetail({
 					<Link
 						to="/{-$locale}/universities/$uni"
 						params={{ locale: locale === "en" ? "en" : undefined, uni }}
-						search={{ faculty }}
-						hash={`program-${program.id}`}
+						search={localFaculty ? { faculty } : {}}
+						hash={program.id && `program-${program.id}`}
 						className="inline-flex min-h-11 items-center gap-2 rounded-leaf font-bold text-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 					>
 						<span aria-hidden="true">‹</span>
-						{copy.back} · {program.abbreviation} / {program.tabLabel}
+						{copy.back} · {program.abbreviation}
+						{tabLabel && ` / ${tabLabel}`}
 					</Link>
 
 					<div className="mt-6 lg:mt-8">
@@ -59,26 +74,33 @@ export default function ProgramDetail({
 							>
 								{program.name}
 							</h1>
-							<div className="mt-px lg:mt-[13px]">
-								<BookmarkButton
-									id={program.bookmarkKey}
-									name={program.name}
-									variant="title"
-									labels={copy.bookmark}
-								/>
-							</div>
+							{program.bookmarkKey && (
+								<div className="mt-px lg:mt-[13px]">
+									<BookmarkButton
+										id={program.bookmarkKey}
+										name={program.name}
+										variant="title"
+										labels={copy.bookmark}
+									/>
+								</div>
+							)}
 						</div>
 						<p className="mt-4 text-lg text-muted lg:text-[19px]">
 							{program.university} · {program.faculty}
 						</p>
-						<Link
-							to="/{-$locale}/compare"
-							params={{ locale: locale === "en" ? "en" : undefined }}
-							state={{ compareIntent: { uni, faculty, program: slug } }}
-							className="mt-4 inline-flex min-h-11 items-center rounded-leaf border-2 border-btn-secondary-border bg-btn-secondary-bg px-5 font-bold text-btn-secondary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-						>
-							{copy.compare}
-						</Link>
+						{program.description && (
+							<p className="mt-4 max-w-prose">{program.description}</p>
+						)}
+						{program.id && (
+							<Link
+								to="/{-$locale}/compare"
+								params={{ locale: locale === "en" ? "en" : undefined }}
+								state={{ compareIntent: { uni, faculty, program: slug } }}
+								className="mt-4 inline-flex min-h-11 items-center rounded-leaf border-2 border-btn-secondary-border bg-btn-secondary-bg px-5 font-bold text-btn-secondary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+							>
+								{copy.compare}
+							</Link>
+						)}
 					</div>
 
 					<section className="mt-12 lg:mt-17">

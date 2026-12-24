@@ -18,3 +18,4 @@
 2026-12-23 01:26 CET | Codex | Checked demo user identifiers and question update condition for staging guidance | Prepared a read-only database check and manual workflow advice; no live data changes
 2026-12-23 01:28 CET | Codex | Inspected run-seed.sh against staging configuration and reported zero-row query | Traced seed script conditions and SQL invocation; no commands run on VPS or code changes
 2026-12-23 01:31 CET | Codex | Reviewed staging opt-in and server-side opt-out behavior from workflow context | Identified how to skip seeding without failing deployment; advice only, no workflow changes
+2026-12-23 (time not recorded) CET | Claude Code | Generated backend/prisma/catalog/import-occupations.sql from backend/ai/riasec.csv | 127 occupations and 254 bs/en translations; static checks only, SQL not executed, no typecheck or build run; CSV holland_code and programs have no schema column and are not imported

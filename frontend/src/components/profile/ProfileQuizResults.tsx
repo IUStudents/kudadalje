@@ -1,5 +1,5 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { localizeHref } from "../../data/navigation";
 import { useDemoSession } from "../../lib/demoSession";
 import {
@@ -7,17 +7,14 @@ import {
 	type Locale,
 	type Translations,
 } from "../../lib/locale.ts";
-import { quizPrograms, quizQuestions } from "../../lib/quiz/content";
-import {
-	buildQuizResultSummary,
-	studentName,
-} from "../../lib/quiz/resultSummary";
-import {
-	computeScores,
-	getProfile,
-	rankPrograms,
-} from "../../lib/quiz/scoring";
+import { quizQuestions } from "../../lib/quiz/content";
+import { formatMessage } from "../../lib/quiz/format";
+import { studentName } from "../../lib/quiz/resultSummary";
+import { computeScores } from "../../lib/quiz/scoring";
+import type { Likert, Preferences } from "../../lib/quiz/types";
+import { useQuizResult } from "../../lib/quiz/useQuizResult";
 import { useQuizState } from "../../lib/quiz/useQuizState";
+import OccupationMatches from "../quiz/OccupationMatches";
 import ShareResults from "../quiz/ShareResults";
 import EmptyState from "./EmptyState";
 
@@ -50,14 +47,13 @@ export default function ProfileQuizResults() {
 	}, [locale]);
 	const { state, reset } = useQuizState();
 	const { account } = useDemoSession();
-	const [review, setReview] = useState(false);
 	if (translations?.locale !== locale) return null;
 	const { profile: t, quiz } = translations.t;
 	const result = account?.latest?.quiz;
 	const inProgress =
 		state.step.kind !== "results" &&
 		(state.step.kind !== "intro" || Object.keys(state.answers).length > 0);
-	if (!result)
+	if (!account || !result)
 		return (
 			<EmptyState
 				title={t.noResults}
@@ -66,40 +62,79 @@ export default function ProfileQuizResults() {
 				action={inProgress ? quiz.intro.resume : t.take}
 			/>
 		);
-	const scores = computeScores(quizQuestions, result.answers);
-	const profile = getProfile(scores);
-	const summary = buildQuizResultSummary(
+	return (
+		<LatestResult
+			t={t}
+			quiz={quiz}
+			result={result}
+			date={new Date(account.latest?.time ?? 0).toLocaleDateString(locale, {
+				dateStyle: "medium",
+				timeZone: account.timeZone,
+			})}
+			pdfDisplayName={studentName(account.profile)}
+			locale={locale}
+			inProgress={inProgress}
+			onRetake={reset}
+		/>
+	);
+}
+
+type LatestResultProps = {
+	t: Translations<"profile">["profile"];
+	quiz: Translations<"quiz">["quiz"];
+	result: { answers: Record<string, Likert>; preferences: Preferences };
+	date: string;
+	pdfDisplayName: string | undefined;
+	locale: Locale;
+	inProgress: boolean;
+	onRetake: () => void;
+};
+
+function LatestResult({
+	t,
+	quiz,
+	result,
+	date,
+	pdfDisplayName,
+	locale,
+	inProgress,
+	onRetake,
+}: LatestResultProps) {
+	const [review, setReview] = useState(false);
+	const scores = useMemo(
+		() => computeScores(quizQuestions, result.answers),
+		[result.answers],
+	);
+	const { summary, status, retry } = useQuizResult(
 		quiz,
 		scores,
-		profile,
-		rankPrograms(quizPrograms, scores, result.preferences),
+		result.preferences,
+		locale,
 	);
 
 	return (
 		<article className={cardClass}>
 			<p className="text-sm font-bold text-muted">
-				{t.latest} ·{" "}
-				{account?.latest &&
-					new Date(account.latest.time).toLocaleDateString(locale, {
-						dateStyle: "medium",
-						timeZone: account.timeZone,
-					})}
+				{t.latest} · {date}
 			</p>
 			<h2 className="mt-1 font-display text-3xl font-semibold">
 				{summary.profile.title}
 			</h2>
-			<h3 className="mt-5 font-bold">{quiz.results.programsHeading}</h3>
-			<ol className="mt-2 divide-y divide-sage border-y border-sage">
-				{summary.programs.map(({ slug, name, matchLabel }) => (
-					<li
-						key={slug}
-						className="flex flex-wrap items-baseline justify-between gap-x-4 py-3"
-					>
-						{name}
-						<span className="font-bold text-muted">{matchLabel}</span>
-					</li>
-				))}
-			</ol>
+			{summary.profile.code && (
+				<p className="mt-1 font-bold text-muted">
+					{formatMessage(quiz.results.code, { code: summary.profile.code })}
+				</p>
+			)}
+			<div className="mt-6">
+				<OccupationMatches
+					occupations={summary.occupations}
+					status={status}
+					onRetry={retry}
+					locale={locale}
+					t={quiz.results}
+					level={3}
+				/>
+			</div>
 			<div className="mt-5 flex flex-wrap gap-2">
 				<button
 					type="button"
@@ -109,14 +144,16 @@ export default function ProfileQuizResults() {
 				>
 					{t.review}
 				</button>
-				<ShareResults
-					label={t.share}
-					summary={summary}
-					locale={locale}
-					t={quiz}
-					pdfDisplayName={studentName(account?.profile)}
-					className={buttonClass}
-				/>
+				{status === "ready" && (
+					<ShareResults
+						label={t.share}
+						summary={summary}
+						locale={locale}
+						t={quiz}
+						pdfDisplayName={pdfDisplayName}
+						className={buttonClass}
+					/>
+				)}
 				<Link
 					to="/{-$locale}/quiz"
 					params={{ locale: locale === "en" ? "en" : undefined }}
@@ -128,7 +165,7 @@ export default function ProfileQuizResults() {
 							!event.shiftKey &&
 							!event.altKey
 						)
-							reset();
+							onRetake();
 					}}
 					className={buttonClass}
 				>

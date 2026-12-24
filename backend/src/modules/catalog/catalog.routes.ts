@@ -2,6 +2,9 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
+	programDetailParamsSchema,
+	programDetailQuerySchema,
+	programDetailSchema,
 	programListQuerySchema,
 	programSummarySchema,
 	universityBySlugParamsSchema,
@@ -62,6 +65,21 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
 		async (req) => {
 			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
 			return svc.listPrograms(req.query);
+		},
+	);
+
+	typed.get(
+		"/programs/:uni/:faculty/:program",
+		{
+			schema: {
+				params: programDetailParamsSchema,
+				querystring: programDetailQuerySchema,
+				response: { 200: programDetailSchema },
+			},
+		},
+		async (req) => {
+			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
+			return svc.getProgram(req.params, req.query.locale);
 		},
 	);
 };

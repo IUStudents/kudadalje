@@ -27,7 +27,7 @@
 			"id": "usage",
 			"heading": "Kako koristimo podatke",
 			"paragraphs": [
-				"Preglednik koristi vaše unose za prikaz profila, pamćenje izbora, izračun preporuka i pripremu poruke za kontakt.",
+				"Preglednik koristi vaše unose za prikaz profila, pamćenje izbora, izračun rezultata kviza i pripremu poruke za kontakt. Preporuke zanimanja i programa računa naš server.",
 				"Registracijski obrazac provjerava polja na uređaju bez otvaranja stvarnog računa. Prijava otvara ogledni račun. Pregled ankete provjerava odgovore bez prikupljanja prijava."
 			]
 		},
@@ -56,7 +56,7 @@
 			"id": "quiz",
 			"heading": "Kviz i preporuke",
 			"paragraphs": [
-				"Preglednik poredi vaše odgovore i želje o predmetima, vrsti univerziteta, jeziku i budžetu s primjerima studijskih programa. Kviz gosta i kviz svakog profila imaju zaseban napredak. Na profilu srednjoškolca možete ponovo vidjeti posljednji rezultat.",
+				"Vaši pojedinačni odgovori ostaju u pregledniku, koji iz njih računa šest rezultata po tipovima interesa. Kada otvorite rezultate, preglednik šalje tih šest brojeva i vaše želje o predmetima, vrsti univerziteta, jeziku i budžetu našem serveru. Server ih koristi samo da pronađe zanimanja i studijske programe i ne čuva ih. Kviz gosta i kviz svakog profila imaju zaseban napredak. Na profilu srednjoškolca možete ponovo vidjeti posljednji rezultat.",
 				"Kada odaberete dijeljenje, uređaj može ponuditi aplikacije za slanje. Ako ta opcija nije dostupna ili ne uspije, pokušavamo kopirati tekst u međuspremnik. Ako ni to ne uspije, tekst možete kopirati ručno. Na zajedničkom uređaju pazite šta ostaje u međuspremniku.",
 				"Preglednik izrađuje PDF i PNG na vašem uređaju. PDF prijavljenih srednjoškolaca i studenata sadrži ime i prezime s profila. Slika i tekst za dijeljenje ne sadrže vaše ime. Preuzete datoteke ostaju na uređaju. Vi birate kome ćete ih poslati."
 			]

@@ -6,21 +6,21 @@ From a completed quiz or the high school student's latest result in My profile, 
 
 | Action | Contents and behavior |
 | --- | --- |
-| Share directly | Sends the interest title and three program names with percentages to the device share sheet. Cancellation leaves the dialog open. Unavailable or failed shares fall back to copying. |
+| Share directly | Sends the interest title and three occupations with percentages and one study program each to the device share sheet. Cancellation leaves the dialog open. Unavailable or failed shares fall back to copying. |
 | Copy results | Copies the same summary. If the clipboard is blocked, focus the read-only field to select the text. |
-| Download as PDF | A4 report with selectable text, interest descriptions, six ranked scores, three matches, reasons, matching subjects, preference warnings, sample catalog notice and attribution. Long reports continue on another page. |
-| Download as PNG | Anonymous 1080 × 1350px card with six scores and three matches. Balanced interests and preference mismatches get short notices. |
+| Download as PDF | A4 report with selectable text, interest descriptions, six ranked scores, three occupations with one study program each, reasons, matching subjects, preference warnings and attribution. Long reports continue on another page. |
+| Download as PNG | Anonymous 1080 × 1350px card with six scores and three occupations with one study program each. Balanced interests get a short notice. |
 
 The dialog identifies named reports before download. Only a signed-in high school or university student's first and last name appear on the PDF. Guests, alumni and experts receive anonymous reports. Filenames, metadata, images and shared text omit account details. Downloads remain on the device until removed by its owner. No public link, server export endpoint, analytics or new storage key is involved.
 
 ## Data flow
 
-[QuizResults](../src/components/quiz/QuizResults.tsx) reads the current completion. [ProfileQuizResults](../src/components/profile/ProfileQuizResults.tsx) uses the saved completion even during a retake. Both feed the existing scoring output into the [localized summary](../src/lib/quiz/resultSummary.ts). The student name travels separately to the PDF renderer. Keep the quiz sample and the university catalog distinct.
+[QuizResults](../src/components/quiz/QuizResults.tsx) reads the current completion. [ProfileQuizResults](../src/components/profile/ProfileQuizResults.tsx) uses the saved completion even during a retake. Both feed the existing scoring output into the [localized summary](../src/lib/quiz/resultSummary.ts). The student name travels separately to the PDF renderer. Occupations come from the API, so Share appears once they load.
 
 [ShareResults](../src/components/quiz/ShareResults.tsx) opens the native dialog, restores focus and ignores pending file generation after close. It retains a temporary download link for browsers needing a second tap. Closing or replacing the link releases the object URL. Both routes use the current URL locale and the paired `quiz.json` dictionaries, independent of account preferences.
 
 - [PDF](../src/lib/quiz/export/pdf.ts) dynamically loads `pdf-lib` and `@pdf-lib/fontkit`, embeds font subsets and measures each block. A name outside the font repertoire uses browser rendering for its row. A detected missing glyph produces a localized error.
-- [PNG](../src/lib/quiz/export/png.ts) draws the summary directly on a canvas. Check the longest program titles in both languages when editing the quiz sample.
+- [PNG](../src/lib/quiz/export/png.ts) draws the summary directly on a canvas. Check the longest occupation names in both languages when editing the occupations.
 - [Fonts](../src/lib/quiz/export/fonts.ts) load same-origin Vite assets on demand and retry failed fetches. Static files come from [Crimson Text](https://github.com/google/fonts/tree/main/ofl/crimsontext) and [Roboto](https://github.com/googlefonts/roboto-2/tree/main/src/hinted). Retain the [license files](../public/assets/licenses/) in production.
 - The production PDF module is about 506 kB gzipped and triggers Vite's chunk-size warning. Verify it loads only after selecting PDF. The three font assets total about 1.14 MB before compression and are shared by both renderers.
 

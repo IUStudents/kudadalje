@@ -1,9 +1,12 @@
 import type {
+	ProgramDetail,
+	ProgramDetailParams,
 	ProgramListQuery,
 	UniversityListQuery,
 } from "../../contracts/catalog.js";
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import type { ProgramRow, UniversityRow } from "./catalog.mapper.js";
+import { programCostJoin } from "./program-cost.js";
 
 /** The only place that touches Prisma for the catalog module. */
 export class CatalogRepository {
@@ -54,6 +57,36 @@ export class CatalogRepository {
 				},
 			},
 		});
+	}
+
+	async findProgramDetail(
+		{ uni, faculty, program }: ProgramDetailParams,
+		locale: "bs" | "en",
+	): Promise<ProgramDetail | undefined> {
+		const rows = await this.prisma.$queryRaw<ProgramDetail[]>`
+      SELECT p.id, p.slug, pt.name, p.level, p.ects, p.status,
+             p.teaching_language AS "teachingLanguage",
+             p.duration_semesters AS "durationSemesters",
+             p.has_entrance_exam AS "hasEntranceExam",
+             pt.content AS description,
+             cost.tuition_bam AS "tuitionBam",
+             cost.has_budget_places AS "hasBudgetPlaces",
+             ft.name AS "facultyName",
+             u.code AS "universityCode",
+             ut.name AS "universityName"
+      FROM programs p
+      JOIN faculties f ON f.id = p.faculty_id
+      JOIN universities u ON u.id = f.university_id
+      JOIN program_translations pt ON pt.program_id = p.id AND pt.locale = ${locale}
+      JOIN faculty_translations ft ON ft.faculty_id = f.id AND ft.locale = ${locale}
+      JOIN university_translations ut ON ut.university_id = u.id AND ut.locale = ${locale}
+      ${programCostJoin}
+      WHERE u.slug = ${uni} AND f.slug = ${faculty} AND p.slug = ${program}
+        AND NOT p.deleted AND p.status <> 'archived'
+        AND NOT f.deleted AND f.status <> 'archived'
+        AND NOT u.deleted AND u.status <> 'archived'
+    `;
+		return rows[0];
 	}
 
 	async searchPrograms(

@@ -73,6 +73,32 @@ export const programListQuerySchema = pageParamsSchema.extend({
 
 export type ProgramListQuery = z.infer<typeof programListQuerySchema>;
 
+export const programDetailParamsSchema = z.object({
+	uni: slugSchema,
+	faculty: slugSchema,
+	program: slugSchema,
+});
+
+export type ProgramDetailParams = z.infer<typeof programDetailParamsSchema>;
+
+export const programDetailQuerySchema = z.object({
+	locale: localeSchema.default("bs"),
+});
+
+export const programDetailSchema = programSummarySchema.extend({
+	durationSemesters: z.number().int().nullable(),
+	hasEntranceExam: z.boolean().nullable(),
+	description: z.string(),
+	/** Yearly full-time tuition; null when unknown. */
+	tuitionBam: z.number().nullable(),
+	hasBudgetPlaces: z.boolean(),
+	facultyName: z.string(),
+	universityCode: z.string(),
+	universityName: z.string(),
+});
+
+export type ProgramDetail = z.infer<typeof programDetailSchema>;
+
 export const compareQuerySchema = z.object({
 	ids: z.array(uuidSchema).min(2).max(4),
 });

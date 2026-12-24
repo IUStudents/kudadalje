@@ -1,4 +1,6 @@
 import type {
+	ProgramDetail,
+	ProgramDetailParams,
 	ProgramListQuery,
 	UniversityDetail,
 	UniversityListQuery,
@@ -34,6 +36,15 @@ export class CatalogService {
 		const uni = await this.repo.findUniversityDetail(slug);
 		if (!uni) throw new NotFoundError("University not found");
 		return toUniversityDetail(uni);
+	}
+
+	async getProgram(
+		params: ProgramDetailParams,
+		locale: "bs" | "en",
+	): Promise<ProgramDetail> {
+		const program = await this.repo.findProgramDetail(params, locale);
+		if (!program) throw new NotFoundError("Program not found");
+		return program;
 	}
 
 	async listPrograms(

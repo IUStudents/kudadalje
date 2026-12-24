@@ -1,6 +1,6 @@
 # KudaDalje.info — backend MVP blueprint
 
-The [Fastify application](../src/app.ts) registers authentication, user, catalog, comparison and forum routes. The backend uses [Zod contracts](../src/contracts/) and [Prisma with PostgreSQL](../prisma/schema.prisma). The frontend still reads its local university catalog. See the [frontend blueprint](../../frontend/ai/blueprint.md#localization) for UI dictionaries and locale routing.
+The [Fastify application](../src/app.ts) registers authentication, user, catalog, comparison, quiz and forum routes. The backend uses [Zod contracts](../src/contracts/) and [Prisma with PostgreSQL](../prisma/schema.prisma). The frontend still reads its local university catalog. See the [frontend blueprint](../../frontend/ai/blueprint.md#localization) for UI dictionaries and locale routing.
 
 ## Localization
 
@@ -28,8 +28,10 @@ Keep codes, slugs, relationships and numeric facts on their owning models. For e
 - [Catalog searches](../src/modules/catalog/catalog.repository.ts) join university and program translations with `locale = 'bs'` for both results and counts. The [program list contract](../src/contracts/catalog.ts) accepts an optional `language`, but the repository does not use it to select translations.
 - University detail filters university and faculty translations to `bs`. If a name is missing, the [detail mapper](../src/modules/catalog/catalog.mapper.ts) uses the university code or faculty slug.
 - [Comparison queries](../src/modules/compare/compare.repository.ts) join Bosnian program and faculty translations. The search and comparison joins require matching Bosnian rows.
+- `GET /api/catalog/programs/:uni/:faculty/:program?locale=` returns one program in the requested language with its tuition and budget places.
+- `POST /api/quiz/recommendations` takes six RIASEC scores, study preferences and a locale. It returns three occupations with the programs that lead to them, linked through `program_occupations`. It stores nothing. See the [quiz documentation](../../frontend/ai/quiz.md).
 
-Selecting a response language dynamically remains future work. Saving an English account preference or visiting an English frontend page leaves these queries unchanged.
+Selecting a response language for the search, university detail and comparison endpoints remains future work. Saving an English account preference or visiting an English frontend page leaves these queries unchanged.
 
 ## Catalog and service targets
 

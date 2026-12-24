@@ -2,13 +2,16 @@ import { z } from "zod";
 
 export const uuidSchema = z.string().uuid();
 
+/** Matches the slug length limit in the database. */
+export const SLUG_MAX_LENGTH = 120;
+
 export const slugSchema = z
 	.string()
 	.regex(
 		/^[a-z0-9]+(-[a-z0-9]+)*$/,
 		"slug must be lowercase alphanumerics separated by single hyphens",
 	)
-	.max(120);
+	.max(SLUG_MAX_LENGTH);
 
 export const localeSchema = z.enum(["bs", "en"]);
 
