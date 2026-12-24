@@ -49,6 +49,16 @@ export default function NotificationSettings({
 
 	if (!translations) return null;
 	const t = translations;
+	const dirty =
+		draft.enabled !== data.enabled ||
+		draft.logins !== data.logins ||
+		draft.updates !== data.updates ||
+		draft.marketing !== data.marketing ||
+		draft.mentions !== data.mentions ||
+		draft.universities !== data.universities ||
+		draft.quiet !== data.quiet ||
+		draft.from !== data.from ||
+		draft.until !== data.until;
 
 	function change(patch: Partial<SettingsNotifications>) {
 		setDraft((current) => ({ ...current, ...patch }));
@@ -163,7 +173,11 @@ export default function NotificationSettings({
 					</div>
 				</Panel>
 			</div>
-			<Save saved={saved} disabled={mutation.isPending} error={error} />
+			<Save
+				saved={saved}
+				disabled={!dirty || mutation.isPending}
+				error={error}
+			/>
 		</form>
 	);
 }
