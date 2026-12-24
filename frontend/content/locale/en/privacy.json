@@ -26,8 +26,8 @@
 			"id": "usage",
 			"heading": "How we use information",
 			"paragraphs": [
-				"Your browser uses your entries to display your profile, remember choices, calculate recommendations and prepare a contact message.",
-				"We use registration details to create your account, verify your email when required and sign you in. The survey is a local preview."
+				"Your browser uses your entries to display your profile, remember choices, calculate your quiz scores and prepare a contact message. Our server works out the recommended occupations and programs.",
+				"The registration form checks fields on your device without creating a real account. Signing in opens a sample account. The survey preview checks your answers without collecting submissions."
 			]
 		},
 		{
@@ -55,7 +55,7 @@
 			"id": "quiz",
 			"heading": "Quiz and recommendations",
 			"paragraphs": [
-				"Your browser compares your answers and preferences with sample programs. The result stays in the browser.",
+				"Your individual answers stay in your browser, which turns them into six scores by interest type. When you open your results, your browser sends those six numbers and your preferences for subjects, university type, language and budget to our server. The server uses them only to find occupations and study programs and does not store them. Guests and each profile have separate progress. High school student profiles also show the latest completed result.",
 				"When you choose to share, your device may offer a list of apps. If sharing is unavailable or fails, we try to copy the text to your clipboard. If that fails too, you can copy it manually. Be mindful of what stays on a shared device’s clipboard.",
 				"Your browser creates PDF and PNG files on your device. PDFs for signed-in high school and university students include the first and last name on their profile. The image and shared text leave out your name. Downloaded files stay on your device. You choose who receives them."
 			]

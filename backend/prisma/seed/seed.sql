@@ -121,19 +121,20 @@ VALUES
     ('35000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000003', 2026, 'part_time', 'scholarship', 12, 0.00, 0.00, '50000000-0000-4000-8000-000000000003')
 ON CONFLICT DO NOTHING;
 
+-- Same slugs, scores and names as prisma/catalog/import-occupations.sql, so either file can run first.
 INSERT INTO occupations (id, slug, onet_code, source, r, i, a, s, e, c) VALUES
-    ('40000000-0000-4000-8000-000000000001', 'software-developer', '15-1252.00', 'manual', 40, 85, 70, 45, 65, 75),
-    ('40000000-0000-4000-8000-000000000002', 'data-analyst', '15-2051.00', 'manual', 45, 90, 55, 50, 60, 80),
-    ('40000000-0000-4000-8000-000000000003', 'graphic-designer', '27-1024.00', 'manual', 35, 55, 95, 65, 55, 50)
+    ('40000000-0000-4000-8000-000000000001', 'software-developers', '15-1252.00', 'onet', 43.5, 84.2, 22.8, 13.5, 14.5, 77.0),
+    ('40000000-0000-4000-8000-000000000002', 'data-scientists', '15-2051.00', 'onet', 19.5, 99.7, 26.8, 11.0, 11.8, 73.2),
+    ('40000000-0000-4000-8000-000000000003', 'graphic-designers', '27-1024.00', 'onet', 39.7, 31.0, 100.0, 19.3, 40.5, 48.7)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO occupation_translations (occupation_id, locale, name, description) VALUES
-    ('40000000-0000-4000-8000-000000000001', 'bs', 'Softverski developer', 'Dizajnira, razvija i održava softverske sisteme.'),
-    ('40000000-0000-4000-8000-000000000001', 'en', 'Software Developer', 'Designs, builds, and maintains software systems.'),
-    ('40000000-0000-4000-8000-000000000002', 'bs', 'Analitičar podataka', 'Tumači podatke i priprema jasne poslovne uvide.'),
-    ('40000000-0000-4000-8000-000000000002', 'en', 'Data Analyst', 'Interprets data and prepares clear business insights.'),
-    ('40000000-0000-4000-8000-000000000003', 'bs', 'Grafički dizajner', 'Kreira vizuelne identitete i digitalne materijale.'),
-    ('40000000-0000-4000-8000-000000000003', 'en', 'Graphic Designer', 'Creates visual identities and digital assets.')
+    ((SELECT id FROM occupations WHERE onet_code = '15-1252.00'), 'bs', 'Softverski developeri', 'Dizajnira, razvija i održava softverske sisteme.'),
+    ((SELECT id FROM occupations WHERE onet_code = '15-1252.00'), 'en', 'Software Developers', 'Designs, builds, and maintains software systems.'),
+    ((SELECT id FROM occupations WHERE onet_code = '15-2051.00'), 'bs', 'Naučnici za podatke', 'Tumači podatke i priprema jasne poslovne uvide.'),
+    ((SELECT id FROM occupations WHERE onet_code = '15-2051.00'), 'en', 'Data Scientists', 'Interprets data and prepares clear business insights.'),
+    ((SELECT id FROM occupations WHERE onet_code = '27-1024.00'), 'bs', 'Grafički dizajneri', 'Kreira vizuelne identitete i digitalne materijale.'),
+    ((SELECT id FROM occupations WHERE onet_code = '27-1024.00'), 'en', 'Graphic Designers', 'Creates visual identities and digital assets.')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO university_bookmarks (user_id, university_id) VALUES

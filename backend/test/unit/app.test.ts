@@ -76,6 +76,8 @@ describe("deployment bootstrap", () => {
 			["GET", "/api/users/me/posts"],
 			["GET", "/api/users/me/replies"],
 			["GET", "/api/users/me/bookmarks"],
+			["POST", "/api/quiz/recommendations"],
+			["GET", "/api/catalog/programs/:uni/:faculty/:program"],
 		] as const)
 			expect(app.hasRoute({ method, url })).toBe(true);
 		expect(app.hasRoute({ method: "GET", url: "/api/users/users/me" })).toBe(
@@ -86,6 +88,15 @@ describe("deployment bootstrap", () => {
 		).toBe(false);
 		const response = await app.inject("/api/auth/me");
 		expect(response.statusCode).toBe(401);
+	});
+
+	it("accepts program slugs up to the database limit", async () => {
+		dependencies.query.mockResolvedValue([]);
+		app = await buildApp(env);
+		const url = (length: number) =>
+			`/api/catalog/programs/unsa/ff/${"a".repeat(length)}`;
+		expect((await app.inject(url(120))).statusCode).toBe(404);
+		expect((await app.inject(url(121))).statusCode).toBe(414);
 	});
 
 	it.each([

@@ -79,7 +79,7 @@
 			"id": "quiz",
 			"heading": "Quiz and recommendations",
 			"paragraphs": [
-				"The quiz uses your answers, practical preferences and sample program data. A match percentage describes how closely a program fits those answers. It cannot predict your chances of admission.",
+				"The quiz compares your scores and preferences with occupation data and shows study programs that can lead to those occupations. A match percentage describes how closely an occupation fits your answers. It cannot predict your chances of admission.",
 				"Results carry no guarantee of admission, academic success or employment. Consider your goals, costs and personal circumstances. Talk through your options with a teacher, adviser or current students."
 			]
 		},

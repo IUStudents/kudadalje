@@ -33,16 +33,6 @@ export type Preferences = {
 	budget: BudgetPreference;
 };
 
-export type QuizProgram = {
-	slug: string;
-	/** Three-letter Holland code, strongest letter first, e.g. "IRC". */
-	riasec: string;
-	subjects: Subject[];
-	type: "public" | "private";
-	language: "bs" | "en";
-	tuitionKm: number;
-};
-
 export type Scores = Record<RiasecType, number>;
 
 export type Profile = {
@@ -53,14 +43,3 @@ export type Profile = {
 };
 
 export type FilterMiss = "institutionType" | "language" | "budget";
-
-export type ProgramMatch = {
-	program: QuizProgram;
-	/** 0–99 */
-	percent: number;
-	/** Program letter that contributes most to the match. */
-	strongestType: RiasecType;
-	matchedSubjects: Subject[];
-	/** Filters this program fails; empty when it passes all of them. */
-	misses: FilterMiss[];
-};

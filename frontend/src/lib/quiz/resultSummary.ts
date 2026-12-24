@@ -1,8 +1,9 @@
 import type { PublicProfile } from "../../data/profiles";
-import type { Translations } from "../locale";
-import { formatMessage } from "./format";
-import { rankTypes } from "./scoring";
-import type { Profile, ProgramMatch, Scores } from "./types";
+import type { RecommendedOccupation } from "../api";
+import type { Locale, Translations } from "../locale";
+import { formatMessage, formatTuition } from "./format";
+import { hollandCode, rankTypes } from "./scoring";
+import type { Profile, Scores } from "./types";
 
 export type QuizCopy = Translations<"quiz">["quiz"];
 
@@ -17,12 +18,14 @@ export function buildQuizResultSummary(
 	t: QuizCopy,
 	scores: Scores,
 	profile: Profile,
-	matches: readonly ProgramMatch[],
+	occupations: readonly RecommendedOccupation[],
+	locale: Locale,
 ) {
 	const { results } = t;
 	return {
 		profile: {
 			title: profile.top.map((type) => t.types[type].name).join(" + "),
+			code: hollandCode(scores),
 			descriptions: profile.top.map((type) => t.types[type].description),
 			flatMessage: profile.flat ? results.flat : undefined,
 		},
@@ -31,14 +34,8 @@ export function buildQuizResultSummary(
 			label: t.types[type].name,
 			value: scores[type],
 		})),
-		programs: matches.map(
-			({
-				program: { slug },
-				percent,
-				strongestType,
-				matchedSubjects,
-				misses,
-			}) => {
+		occupations: occupations.map(
+			({ slug, name, percent, strongestType, matchedSubjects, programs }) => {
 				const reasons = [
 					formatMessage(results.reasonType, {
 						type: t.types[strongestType].name,
@@ -55,27 +52,43 @@ export function buildQuizResultSummary(
 					);
 				return {
 					slug,
-					name: t.programs[slug as keyof typeof t.programs] ?? slug,
+					name,
 					percent,
 					matchLabel: formatMessage(results.match, { percent }),
 					reason: reasons.join(" "),
-					filterWarning: misses.length
-						? formatMessage(results.filterMiss, {
-								filters: misses.map((miss) => results.filters[miss]).join(", "),
-							})
-						: undefined,
+					programs: programs.map((program) => ({
+						uni: program.universitySlug,
+						faculty: program.facultySlug,
+						program: program.slug,
+						name: program.name,
+						shortLabel: `${program.name} (${program.universityCode})`,
+						place: `${program.facultyName} · ${program.universityName}`,
+						facts: [
+							results.languages[program.teachingLanguage],
+							formatTuition(results.tuition, program, locale) ??
+								results.tuition.unknown,
+						].join(" · "),
+						filterWarning: program.misses.length
+							? formatMessage(results.filterMiss, {
+									filters: program.misses
+										.map((miss) => results.filters[miss])
+										.join(", "),
+								})
+							: undefined,
+					})),
 				};
 			},
 		),
 	};
 }
 export type QuizResultSummary = ReturnType<typeof buildQuizResultSummary>;
+export type OccupationSummary = QuizResultSummary["occupations"][number];
 
 export function shareText(summary: QuizResultSummary) {
 	return [
 		summary.profile.title,
-		...summary.programs.map(
-			({ name, matchLabel }) => `${name} · ${matchLabel}`,
+		...summary.occupations.map(({ name, matchLabel, programs }) =>
+			[name, matchLabel, programs[0]?.shortLabel].filter(Boolean).join(" · "),
 		),
 	].join("\n");
 }

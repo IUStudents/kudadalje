@@ -1,9 +1,11 @@
 import Fastify from "fastify";
 import { loadEnv } from "./config/env.js";
+import { SLUG_MAX_LENGTH } from "./contracts/common.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { catalogRoutes } from "./modules/catalog/catalog.routes.js";
 import { compareRoutes } from "./modules/compare/compare.routes.js";
 import { forumRoutes } from "./modules/forum/forum.routes.js";
+import { quizRoutes } from "./modules/quiz/quiz.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 import { authGuardsPlugin } from "./plugins/auth-guards.js";
 import { corsPlugin } from "./plugins/cors.js";
@@ -19,6 +21,8 @@ import { swaggerPlugin } from "./plugins/swagger.js";
 export async function buildApp(source: NodeJS.ProcessEnv = process.env) {
 	const env = loadEnv(source);
 	const app = Fastify({
+		// The router's default of 100 rejects the longest program slugs.
+		routerOptions: { maxParamLength: SLUG_MAX_LENGTH },
 		logger:
 			env.NODE_ENV === "test"
 				? false
@@ -62,6 +66,7 @@ export async function buildApp(source: NodeJS.ProcessEnv = process.env) {
 		await app.register(catalogRoutes, { prefix: "/api/catalog" });
 		await app.register(compareRoutes, { prefix: "/api/compare" });
 		await app.register(forumRoutes, { prefix: "/api/forum" });
+		await app.register(quizRoutes, { prefix: "/api/quiz" });
 		await app.register(usersRoutes, { prefix: "/api/users" });
 
 		await app.ready();

@@ -115,6 +115,7 @@ model Program {
   updatedAt           DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deleted             Boolean              @default(false)
   programBookmarks    ProgramBookmark[]
+  programOccupations  ProgramOccupation[]
   programOfferings    ProgramOffering[]
   programTranslations ProgramTranslation[]
   faculty             Faculty              @relation(fields: [facultyId], references: [id], onUpdate: NoAction)
@@ -324,8 +325,21 @@ model Occupation {
   e                      Int                     @db.SmallInt
   c                      Int                     @db.SmallInt
   occupationTranslations OccupationTranslation[]
+  programOccupations     ProgramOccupation[]
 
   @@map("occupations")
+}
+
+/// Study programs that can lead to an occupation.
+model ProgramOccupation {
+  occupationId String     @map("occupation_id") @db.Uuid
+  programId    String     @map("program_id") @db.Uuid
+  occupation   Occupation @relation(fields: [occupationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  program      Program    @relation(fields: [programId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([occupationId, programId])
+  @@index([programId])
+  @@map("program_occupations")
 }
 
 model OccupationTranslation {

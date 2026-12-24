@@ -15,6 +15,6 @@ export const Route = createFileRoute("/{-$locale}/terms")({
 
 function Terms() {
 	return (
-		<LegalPageLayout document={Route.useLoaderData()} revision="2026-12-20" />
+		<LegalPageLayout document={Route.useLoaderData()} revision="2026-12-24" />
 	);
 }
