@@ -1,12 +1,8 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { type University, universitiesData } from "../../data/universities";
 import BaseLayout from "../../layouts/BaseLayout";
-import {
-	getTranslations,
-	type Locale,
-	type Translations,
-} from "../../lib/locale.ts";
+import type { Locale, Translations } from "../../lib/locale.ts";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
@@ -123,39 +119,16 @@ function UniversityCard({
 
 export default function UniversityDirectory({
 	openForum,
+	copy,
 }: {
 	openForum: boolean;
+	copy: Copy;
 }) {
 	const { locale } = localeRoute.useRouteContext();
 	const { common } = localeRoute.useLoaderData().t;
-	const [loaded, setLoaded] = useState<{
-		locale: Locale;
-		t: Translations<"universityDirectory">;
-	} | null>(null);
-
-	useEffect(() => {
-		let active = true;
-		void getTranslations(locale, ["universityDirectory"])
-			.then((t) => {
-				if (active) setLoaded({ locale, t });
-			})
-			.catch((error: unknown) => {
-				if (active)
-					console.error(
-						"Failed to load university directory translations",
-						error,
-					);
-			});
-		return () => {
-			active = false;
-		};
-	}, [locale]);
-
 	const heading = useRouteHeadingFocus();
 	const [filter, setFilter] = useState<Filter>("all");
 	const [expanded, setExpanded] = useState<University["slug"] | null>(null);
-	if (loaded?.locale !== locale) return null;
-	const copy = loaded.t.universityDirectory;
 	const visible = universitiesData.filter(
 		(university) => filter === "all" || university.type === filter,
 	);

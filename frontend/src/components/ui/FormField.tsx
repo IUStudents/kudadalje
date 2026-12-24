@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useParams } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Universal form-field styling, error display and shake-on-error behaviour.
@@ -102,6 +103,25 @@ export function useFieldValidation<T extends string>(
 ) {
 	const [errors, setErrors] = useState<Partial<Record<T, string>>>({});
 	const [shaking, setShaking] = useState<Partial<Record<T, boolean>>>({});
+	const locale = useParams({
+		strict: false,
+		select: (params) => params.locale,
+	});
+
+	// Refresh only messages already shown. Leave untouched fields and drafts alone.
+	const previousLocale = useRef(locale);
+	useEffect(() => {
+		if (previousLocale.current === locale) return;
+		previousLocale.current = locale;
+		const fields = Object.keys(errors) as T[];
+		if (!fields.length) return;
+		const fresh = validate();
+		const next: Partial<Record<T, string>> = {};
+		for (const field of fields) {
+			if (fresh[field]) next[field] = fresh[field];
+		}
+		setErrors(next);
+	}, [locale, errors, validate]);
 
 	const stopShake = useCallback((name: T) => {
 		setShaking((state) => (state[name] ? { ...state, [name]: false } : state));

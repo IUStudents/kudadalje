@@ -18,10 +18,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 		component: Root,
 		shellComponent: RootDocument,
 		notFoundComponent: NotFound,
-		loader: async ({ location }) => {
-			const locale =
-				location.pathname.split("/")[1] === "en" ? "en" : defaultLocale;
-			return { locale, t: await getTranslations(locale, ["common"]) };
+		// The root match stays mounted when only the child locale changes.
+		shouldReload: true,
+		loader: {
+			staleReloadMode: "blocking",
+			handler: async ({ location }) => {
+				const locale =
+					location.pathname.split("/")[1] === "en" ? "en" : defaultLocale;
+				return { locale, t: await getTranslations(locale, ["common"]) };
+			},
 		},
 		head: () => ({
 			meta: [{ title: "KudaDalje.info" }],

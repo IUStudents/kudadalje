@@ -42,7 +42,11 @@ export default function ComparePage({
 	}));
 	const [second, setSecond] = useState<SelectorState>({ selection: {} });
 	const [category, setCategory] = useState<ComparisonCategory>("overview");
-	const [announcement, announce] = useState("");
+	const [announcement, setAnnouncement] = useState<{
+		locale: Locale;
+		message: string;
+	}>();
+	const announce = (message: string) => setAnnouncement({ locale, message });
 	const a = resolveSelection(first.selection, locale);
 	const b = resolveSelection(second.selection, locale);
 	const shared = { desktop, locale, copy, announce };
@@ -79,7 +83,8 @@ export default function ComparePage({
 					</div>
 					<div aria-live="polite" aria-atomic="true">
 						<span className="sr-only">
-							{announcement} {a && b ? copy.ready : null}
+							{announcement?.locale === locale ? announcement.message : null}{" "}
+							{a && b ? copy.ready : null}
 						</span>
 						{Boolean(a) !== Boolean(b) && (
 							<p className="mt-6 text-center font-bold text-muted">

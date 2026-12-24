@@ -3,7 +3,7 @@ import AuthPage from "../../components/auth/AuthPage.tsx";
 import { getTranslations } from "../../lib/locale.ts";
 
 export const Route = createFileRoute("/{-$locale}/login")({
-	component: () => <AuthPage mode="login" />,
+	component: () => <AuthPage mode="login" t={Route.useLoaderData().t} />,
 	loader: async ({ context }) => ({
 		locale: context.locale,
 		t: await getTranslations(context.locale, ["auth"]),
