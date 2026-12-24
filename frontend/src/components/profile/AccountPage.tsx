@@ -79,7 +79,7 @@ export default function AccountPage({
 		};
 	}, [locale]);
 
-	const { user, verified } = useAuth();
+	const { user, status } = useAuth();
 
 	const authHrefs = getAuthHrefs(locale);
 
@@ -88,11 +88,11 @@ export default function AccountPage({
 	return (
 		<AccountLayout
 			title={title}
-			actions={verified && user ? actions : undefined}
+			actions={status === "authenticated" && user ? actions : undefined}
 		>
 			{publicView ? (
 				children
-			) : !verified ? (
+			) : status === "loading" ? (
 				<p role="status" className="text-lg text-muted">
 					{t.dashboard.loading}
 				</p>

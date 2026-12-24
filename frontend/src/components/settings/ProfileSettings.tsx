@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import { profileUrl } from "../../data/profiles";
 import {
 	ApiNetworkError,
@@ -32,7 +32,9 @@ const localeRoute = getRouteApi("/{-$locale}");
 
 async function resizePhoto(file: File) {
 	if (
-		!["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+		!["image/avif", "image/webp", "image/jpeg", "image/png"].includes(
+			file.type,
+		) ||
 		file.size > 5 * 1024 * 1024
 	)
 		throw Error();
@@ -133,6 +135,27 @@ export default function ProfileSettings({
 	if (!loaded || loaded.locale !== locale) return null;
 	const { profile, settings: t } = loaded.t;
 	const eligible = data.role === "eif" || data.role === "alumni";
+	const dirty =
+		draft.first !== data.firstName ||
+		draft.last !== data.lastName ||
+		draft.bio !== (data.bio ?? "") ||
+		draft.job !== (data.job ?? "") ||
+		draft.workplace !== (data.workplace ?? "") ||
+		draft.title !== (data.title ?? "") ||
+		draft.prefix !== (data.prefix ?? "") ||
+		draft.language !== data.locale ||
+		draft.zone !== (data.timeZone ?? "UTC") ||
+		draft.avatarUrl !== data.avatarUrl ||
+		links.length !== data.links.length ||
+		links.some((link, index) => {
+			const original = data.links[index];
+			return (
+				!original ||
+				link.position !== original.position ||
+				link.serviceKey !== original.serviceKey ||
+				link.href !== original.href
+			);
+		});
 
 	function change(patch: Partial<Draft>) {
 		setDraft((current) => ({ ...current, ...patch }));
@@ -150,7 +173,7 @@ export default function ProfileSettings({
 			setBusyPhoto(false);
 		}
 	}
-	function save(event: FormEvent<HTMLFormElement>) {
+	function save(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const issues: Partial<Record<Field, string>> = {};
 		if (!draft.first.trim()) issues.first = t.required;
@@ -185,6 +208,7 @@ export default function ProfileSettings({
 			{
 				onSuccess: (next) => {
 					onSaved(next);
+					setDraft(createDraft(next));
 					setLinks(next.links);
 					setSaved(true);
 				},
@@ -258,7 +282,7 @@ export default function ProfileSettings({
 								type="file"
 								ref={photoInput}
 								hidden
-								accept="image/jpeg,image/png,image/webp"
+								accept="image/avif,image/jpeg,image/png,image/webp"
 								onChange={(event) => {
 									const file = event.target.files?.[0];
 									if (file) void choosePhoto(file);
@@ -269,7 +293,7 @@ export default function ProfileSettings({
 					</div>
 					<dialog
 						ref={photoDialog}
-						className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-xs overflow-y-auto rounded-[8px_24px] border-[1.5px] border-sage bg-surface p-5 text-text shadow-xl backdrop:bg-menu-backdrop"
+						className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-xs overflow-y-auto rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text shadow-xl backdrop:bg-menu-backdrop"
 					>
 						<h2 className="mb-5 text-center font-display text-2xl font-semibold">
 							{t.profilePhoto}
@@ -352,7 +376,7 @@ export default function ProfileSettings({
 									<option value="asst_prof">asst prof</option>
 								</SettingsSelect>
 							)}
-							<label className={`${caption} min-w-0 grow-[3] basis-44`}>
+							<label className={`${caption} min-w-0 grow-3 basis-44`}>
 								{t.job}
 								<input
 									maxLength={100}
@@ -508,7 +532,7 @@ export default function ProfileSettings({
 			</div>
 			<Save
 				saved={saved}
-				disabled={busyPhoto || mutation.isPending}
+				disabled={busyPhoto || mutation.isPending || !dirty}
 				error={error}
 			/>
 		</form>
