@@ -121,6 +121,18 @@ export default function AccountMenu({
 					<Icon name="user-v1" className="size-5" />
 					{profile.mine}
 				</Link>
+				<Link
+					to="/{-$locale}/settings"
+					params={(prev) => ({ ...prev })}
+					className={rowClass}
+					onClick={() => {
+						setOpen(false);
+						trigger.current?.focus();
+					}}
+				>
+					<Icon name="settings" className="size-5" />
+					{profile.settings}
+				</Link>
 				{logoutError && (
 					<p role="alert" className="px-3 py-2 text-sm text-danger">
 						{profile.dashboard.logoutError}

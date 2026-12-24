@@ -44,6 +44,7 @@ export const loginBodySchema = z.object({
 	identifier: z.string().min(3).max(254),
 	password: z.string().min(8).max(128),
 	rememberMe: z.boolean().default(false),
+	locale: localeSchema.optional(),
 });
 
 export type LoginBody = z.infer<typeof loginBodySchema>;
@@ -89,6 +90,14 @@ export type RegisterResponse = z.infer<typeof registerResponseSchema>;
 
 export const meResponseSchema = z.object({
 	user: sessionUserSchema,
+});
+
+export const localeCookieBodySchema = z.object({
+	locale: localeSchema,
+});
+
+export const localeCookieResponseSchema = z.object({
+	locale: localeSchema.nullable(),
 });
 
 export type MeResponse = z.infer<typeof meResponseSchema>;

@@ -29,6 +29,7 @@ export interface LoginRequest {
 	identifier: string;
 	password: string;
 	rememberMe?: boolean;
+	locale?: "bs" | "en";
 }
 
 export const TERMS_VERSION = "1";
@@ -431,6 +432,21 @@ export async function getCurrentUser(
 	);
 }
 
+export async function getLocalePreference(): Promise<{
+	locale: "bs" | "en" | null;
+}> {
+	return requestJson("/api/auth/locale");
+}
+
+export async function setLocalePreference(
+	locale: "bs" | "en",
+): Promise<{ locale: "bs" | "en" }> {
+	return requestJson("/api/auth/locale", {
+		method: "POST",
+		body: JSON.stringify({ locale }),
+	});
+}
+
 export async function verifyEmail(token: string): Promise<{ verified: true }> {
 	return requestJson("/api/auth/verify-email", {
 		method: "POST",
@@ -617,7 +633,7 @@ export function dashboardQuery(userId: string) {
 }
 
 export const settingsKey = ["settings"] as const;
-export const SETTINGS_CACHE_TTL_MS = 5_000;
+export const SETTINGS_CACHE_TTL_MS = 15_000;
 
 function settingsPath(tab: SettingsTab) {
 	return `/api/users/me/settings/${tab}`;

@@ -146,11 +146,11 @@ export default function AuthPage({
 		if (!signup && verified && user) {
 			void navigate({
 				to: "/{-$locale}/dashboard",
-				params: { locale: user.locale === "en" ? "en" : undefined },
+				params: { locale: locale === "en" ? "en" : undefined },
 				replace: true,
 			});
 		}
-	}, [navigate, signup, user, verified]);
+	}, [locale, navigate, signup, user, verified]);
 
 	// A switch remounts the page, so focus the incoming form's first field on
 	// mount only when the previous page was the partner route.
@@ -178,7 +178,7 @@ export default function AuthPage({
 		setLoginError(null);
 		setLoginPending(true);
 		try {
-			await login(input);
+			await login({ ...input, locale });
 		} catch (error) {
 			setLoginError(
 				error instanceof ApiError && error.code === "account_pending"

@@ -4,10 +4,12 @@ import {
 	HeadContent,
 	Outlet,
 	Scripts,
+	useLocation,
 	useParams,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import NotFound from "../components/NotFound.tsx";
+import { getLocalePreference, setLocalePreference } from "../lib/api";
 import { AuthProvider } from "../lib/auth";
 import "../styles/global.css";
 import { DemoSessionProvider } from "../lib/demoSession.tsx";
@@ -54,11 +56,40 @@ function Root() {
 		<QueryClientProvider client={queryClient}>
 			<AuthProvider>
 				<DemoSessionProvider>
+					<LocaleCookieSync />
 					<Outlet />
 				</DemoSessionProvider>
 			</AuthProvider>
 		</QueryClientProvider>
 	);
+}
+
+function LocaleCookieSync() {
+	const pathname = useLocation({ select: (location) => location.pathname });
+	const search = useLocation({ select: (location) => location.searchStr });
+	const hash = useLocation({ select: (location) => location.hash });
+
+	useEffect(() => {
+		let active = true;
+		const routeLocale = /^\/en(?:\/|$)/.test(pathname) ? "en" : "bs";
+		void getLocalePreference()
+			.then(({ locale: savedLocale }) => {
+				if (!active) return;
+				if (routeLocale === "bs" && savedLocale === "en") {
+					const destination = `${pathname === "/" ? "/en" : `/en${pathname}`}${search}${hash}`;
+					window.location.replace(destination);
+					return;
+				}
+				if (savedLocale !== routeLocale)
+					void setLocalePreference(routeLocale).catch(() => undefined);
+			})
+			.catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [hash, pathname, search]);
+
+	return null;
 }
 
 function RootDocument({ children }: { children: ReactNode }) {

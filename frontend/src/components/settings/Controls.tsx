@@ -135,7 +135,7 @@ export function Save({
 			<button
 				type="submit"
 				disabled={disabled}
-				className={`${submitButton} disabled:opacity-50 lg:w-auto lg:min-w-48`}
+				className={`${submitButton} disabled:cursor-not-allowed disabled:bg-muted disabled:text-surface disabled:opacity-100 disabled:hover:brightness-100 lg:w-auto lg:min-w-48`}
 			>
 				{t.save}
 			</button>
