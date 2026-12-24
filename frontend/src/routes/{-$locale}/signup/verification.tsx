@@ -1,11 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import VerificationPage from "../../../components/auth/VerificationPage.tsx";
 import { getTranslations } from "../../../lib/locale.ts";
 
 export const Route = createFileRoute("/{-$locale}/signup/verification")({
 	component: () => {
 		const { locale, t } = Route.useLoaderData();
-		return <VerificationPage locale={locale} t={t} />;
+		const registrationNotice = useLocation({
+			select: (location) => location.state.registrationNotice,
+		});
+		return (
+			<VerificationPage
+				locale={locale}
+				t={t}
+				registrationNotice={registrationNotice}
+			/>
+		);
 	},
 	loader: async ({ context }) => ({
 		locale: context.locale,

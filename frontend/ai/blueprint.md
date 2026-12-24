@@ -30,13 +30,15 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `/privacy` | [Privacy Policy](LegalPages.md#task-7--privacy-policy) for the demo with 13 sections, stable section IDs and manual Cookie Settings |
 | `/terms` | [Terms of Use](LegalPages.md#task-8--terms-of-use) for the demo with 15 sections and the shared responsive contents navigation |
 | `/contact` | Validates the fields and opens an email draft |
-| `/login`, `/signup` | Login uses the API session and redirects signed-in visitors to My profile. Signup remains a local form preview. |
+| `/login`, `/signup`, `/signup/verification` | Login uses the API session and redirects signed-in visitors to My profile. Signup registers through the API and can lead to email verification. |
 | `/dashboard` | My profile and saved quiz summaries from `/api/users/me`. Guests go to the localized Login page. Posts, Replies and Bookmarks await their API integration. |
 | `/profile/$username` | Public profile or restricted state based on demo visibility. Unknown usernames return 404. |
 | `/settings` | Profile, Account, Security and Notifications. Local JSON export and simulated account actions. Password and two-factor setup are previews. |
 | `/survey` | Local preview of the beta feedback form |
 
-Page components compose the header and footer explicitly. The homepage passes `showSearch={false}` in both languages. Its header, menu and footer logos scroll back to the hero without changing browser history. Reduced motion skips the animation. Elsewhere the logos link to the localized homepage. Its hero search field provides a localized clear button and supports Escape. Search results are still pending. Use the [homepage](../src/routes/%7B-$locale%7D/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
+Page components compose the header and footer explicitly. The homepage passes `showSearch={false}` in both languages. Its header, menu and footer logos scroll back to the hero without changing browser history. Reduced motion skips the animation. Elsewhere the logos link to the localized homepage. Use the [homepage](../src/routes/%7B-$locale%7D/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
+
+From 1024px, the [header search](../src/components/header/HeaderSearch.tsx) expands left toward the quiz link and focuses the shared homepage [search pill](../src/components/ui/SearchPill.tsx). The field uses the shorter localized search label in narrow spaces. Clear or Escape empties the query. Escape on an empty header field closes it and restores focus to the trigger. Clicking outside, leaving with the keyboard, navigating or shrinking below desktop width dismisses the header search and discards its draft. Both search fields support typing and clearing only. Enter leaves the page unchanged.
 
 For signed-in navigation, public profiles, the dashboard and settings, read the [dashboard handoff](Dashboard.md). It links the Penpot boards and records where the current UI takes precedence. Follow the [university selector](../src/components/universities/FacultyPrograms.tsx) for both account pages, with a dropdown below 1024px and tabs from 1024px.
 
@@ -46,7 +48,7 @@ The [campus map](GoogleMapsIntegration.md) reads a separate reviewed site invent
 
 ### MVP targets
 
-A language switcher remains a product target. The following table includes planned pages and extensions to existing screens.
+The following table includes planned pages and extensions to existing screens.
 
 | Page | First version |
 | --- | --- |
@@ -70,6 +72,8 @@ A language switcher remains a product target. The following table includes plann
 
 ### Route locale and navigation
 
+The [header language switcher](../src/components/header/LanguageSwitch.tsx) shows the destination language beside the theme button on desktop and mobile. **EN** adds the English prefix and **BS** removes it. The URL alone determines the interface language, including after refresh and browser history navigation. Switching keeps the current page, query parameters, anchor and scroll position. Email verification tokens are omitted. The switcher leaves account preferences and the theme unchanged.
+
 The [optional locale route](../src/routes/%7B-$locale%7D/route.tsx) sets `context.locale` for its children. For example, `/universities/ius` uses `bs` and `/en/universities/ius` uses `en`. An explicit `/bs` prefix is invalid. The [root document](../src/routes/__root.tsx) sets `<html lang>` and loads `common` for shared UI. The locale route also loads `common` for cookie preferences.
 
 Preserve the locale on internal links. For typed routes under `/{-$locale}`, pass `locale: locale === "en" ? "en" : undefined` in `params`. Use [programLink](../src/data/navigation.ts) for program detail links or `localizeHref(href, locale)` for unprefixed internal paths. Keep slugs, faculty IDs, anchors and bookmark keys the same in both languages.
@@ -80,7 +84,7 @@ The project's [TypeScript helper](../src/lib/locale.ts) loads JSON lazily with V
 
 | File in each language directory | Text it owns |
 | --- | --- |
-| `common.json` | Header, footer, mobile navigation, search clearing, shared bookmark actions, cookie preferences, shared legal labels and missing pages |
+| `common.json` | Header, footer, mobile navigation, search placeholder and clear button, shared bookmark actions, cookie preferences, shared legal labels and missing pages |
 | `about.json` | About page title and body |
 | `academicLabels.json` | Name prefixes, degrees, professional titles and their abbreviations |
 | `auth.json` | Login, signup, role choices and form errors |
@@ -117,7 +121,7 @@ loader: async ({ context }) => ({
 
 With this loader, read `t.programDetail.back` from `Route.useLoaderData()`. Build the title in `head` from localized `loaderData`. See the [homepage loader](../src/routes/%7B-$locale%7D/index.tsx) and the [program route](../src/routes/%7B-$locale%7D/programs/$uni.$faculty.$program.tsx), which also resolves the localized program name.
 
-Some components load text after mounting. Follow [UniversityDirectory](../src/components/universities/UniversityDirectory.tsx) when that is necessary. Depend on the active locale, handle load errors, ignore late responses after effect cleanup and render the loaded text only while its locale matches the route.
+Some components load text after mounting. Follow [AccountMenu](../src/components/header/AccountMenu.tsx) when that is necessary. Depend on the active locale, handle load errors, ignore late responses after effect cleanup and render the loaded text only while its locale matches the route.
 
 ### Content outside UI dictionaries
 

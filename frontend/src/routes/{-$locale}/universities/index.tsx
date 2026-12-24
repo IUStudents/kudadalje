@@ -1,15 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { destinationTitle } from "../../../components/pages/DestinationPage.tsx";
 import UniversityDirectory from "../../../components/universities/UniversityDirectory.tsx";
+import { getTranslations } from "../../../lib/locale";
 
 export const Route = createFileRoute("/{-$locale}/universities/")({
 	validateSearch: (search: Record<string, unknown>): { view?: "forum" } =>
 		search.view === "forum" ? { view: "forum" } : {},
 	component: UniversityDirectoryRoute,
-	head: () => ({ meta: [{ title: destinationTitle("universities") }] }),
+	loader: ({ context }) =>
+		getTranslations(context.locale, ["common", "universityDirectory"]),
+	head: ({ loaderData }) => ({
+		meta: loaderData
+			? [{ title: `${loaderData.common.header.universities} · KudaDalje.info` }]
+			: [],
+	}),
 });
 
 function UniversityDirectoryRoute() {
 	const { view } = Route.useSearch();
-	return <UniversityDirectory openForum={view === "forum"} />;
+	return (
+		<UniversityDirectory
+			copy={Route.useLoaderData().universityDirectory}
+			openForum={view === "forum"}
+		/>
+	);
 }

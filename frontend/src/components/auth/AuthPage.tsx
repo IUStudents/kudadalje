@@ -16,11 +16,7 @@ import {
 import { useAuth } from "../../lib/auth";
 import { resolveBookmarkIntent } from "../../lib/bookmarkIntent";
 import { resolveForumIntent } from "../../lib/forum/intent";
-import {
-	getTranslations,
-	type Locale,
-	type Translations,
-} from "../../lib/locale.ts";
+import type { Translations } from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
@@ -68,31 +64,6 @@ const takePendingFocus = () => {
 	return was;
 };
 
-export default function AuthPage({ mode }: { mode: Mode }) {
-	const { locale } = localeRoute.useRouteContext();
-	const [loaded, setLoaded] = useState<{
-		locale: Locale;
-		t: Translations<"auth">;
-	} | null>(null);
-
-	useEffect(() => {
-		let active = true;
-		void getTranslations(locale, ["auth"])
-			.then((t) => {
-				if (active) setLoaded({ locale, t });
-			})
-			.catch((error: unknown) => {
-				if (active) console.error("Failed to load auth translations", error);
-			});
-		return () => {
-			active = false;
-		};
-	}, [locale]);
-
-	if (loaded?.locale !== locale) return null;
-	return <AuthPageContent key={`${locale}-${mode}`} mode={mode} t={loaded.t} />;
-}
-
 function registerFieldFromBackend(
 	field: string | undefined,
 ): RegisterField | null {
@@ -129,7 +100,7 @@ function registerFieldMessage(
 	return t.signup.validationError;
 }
 
-function AuthPageContent({
+export default function AuthPage({
 	mode,
 	t: { auth: t },
 }: {
@@ -155,7 +126,7 @@ function AuthPageContent({
 	const signup = mode === "signup";
 	const copy = t[mode];
 	const nextMode: Mode = signup ? "login" : "signup";
-	const authChecking = !signup && (!verified || !!user);
+	const authChecking = !signup && (status === "loading" || !!user);
 	const [loginPending, setLoginPending] = useState(false);
 	const [loginError, setLoginError] = useState<LoginError | null>(null);
 	const [registerPending, setRegisterPending] = useState(false);

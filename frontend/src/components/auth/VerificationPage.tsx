@@ -1,4 +1,4 @@
-import { useLocation } from "@tanstack/react-router";
+import type { HistoryState } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { localizeHref } from "../../data/navigation";
 import BaseLayout from "../../layouts/BaseLayout";
@@ -13,17 +13,16 @@ type State = "loading" | "success" | "invalid" | "service" | "no-token";
 
 export default function VerificationPage({
 	locale,
+	registrationNotice,
 	t: {
 		auth: { verification: copy },
 	},
 }: {
 	locale: Locale;
+	registrationNotice?: HistoryState["registrationNotice"];
 	t: Translations<"auth">;
 }) {
 	const heading = useRouteHeadingFocus();
-	const registrationNotice = useLocation({
-		select: (location) => location.state.registrationNotice,
-	});
 	const submitted = useRef(false);
 	const verifyPending = useRef(false);
 	const resendPendingRef = useRef(false);
