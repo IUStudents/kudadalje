@@ -1,6 +1,6 @@
 import type { QuizCopy, QuizResultSummary } from "../resultSummary";
 import { canvasFont, type Face, installCanvasFont } from "./fonts";
-import { colors as c, wrap } from "./layout";
+import { colors as c, drawFavicon, wrap } from "./layout";
 
 function encodePng(canvas: HTMLCanvasElement) {
 	return new Promise<Blob>((resolve, reject) =>
@@ -94,8 +94,10 @@ function drawCard(
 		return `${label.slice(0, end).trimEnd()}…`;
 	}
 	box(0, 0, 1080, 1350, c.cream);
-	const brandWidth = text("KudaDalje", left, 112, 54, "display");
-	text(".info", left + brandWidth + 3, 112, 32, "regular", c.wine);
+	drawFavicon(ctx, left, 70, 48);
+	const brandX = left + 62;
+	const brandWidth = text("KudaDalje", brandX, 112, 54, "display");
+	text(".info", brandX + brandWidth + 3, 112, 32, "regular", c.wine);
 	// A small three-leaf mark echoes the site's asymmetric corners.
 	for (const [index, color] of [c.sage, c.gold, c.coral].entries()) {
 		box(

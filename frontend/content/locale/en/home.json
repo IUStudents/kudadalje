@@ -16,7 +16,7 @@
 			{
 				"number": "1",
 				"title": "Take the quiz",
-				"body": "Answer 5 quick questions and get 3 occupations and the programs that lead to them."
+				"body": "Rate 24 activities and answer 4 quick questions to get 3 occupations and matching programs."
 			},
 			{
 				"number": "2",
@@ -25,8 +25,8 @@
 			},
 			{
 				"number": "3",
-				"title": "Ask verified students",
-				"body": "Get honest answers from current students and alumni."
+				"title": "Join the forum",
+				"body": "Ask questions and get honest answers from verified students and alumni."
 			}
 		]
 	},

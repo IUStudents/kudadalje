@@ -5,7 +5,7 @@ import { formatMessage } from "../format";
 import type { QuizCopy, QuizResultSummary } from "../resultSummary";
 import { UnsupportedNameError } from "./download";
 import { canvasFont, type Face, installCanvasFont, loadFont } from "./fonts";
-import { colors, wrap } from "./layout";
+import { colors, renderFaviconPng, wrap } from "./layout";
 
 function color(hex: string) {
 	const value = Number.parseInt(hex.slice(1), 16);
@@ -70,10 +70,11 @@ export async function generateQuizPdf(
 			subset: true,
 			features: { liga: false, clig: false },
 		});
-	const [display, regular, bold] = await Promise.all([
+	const [display, regular, bold, favicon] = await Promise.all([
 		embed("display"),
 		embed("regular"),
 		embed("bold"),
+		doc.embedPng(renderFaviconPng(256)),
 	]);
 
 	let page = doc.addPage(PageSizes.A4);
@@ -121,10 +122,18 @@ export async function generateQuizPdf(
 	);
 	const limit = height - left - footer.length * 13 - 24;
 	function drawHeader() {
-		label("KudaDalje", left, 62, display, 20);
+		const iconSize = 22;
+		const brandX = left + iconSize + 7;
+		page.drawImage(favicon, {
+			x: left,
+			y: height - 66,
+			width: iconSize,
+			height: iconSize,
+		});
+		label("KudaDalje", brandX, 62, display, 20);
 		label(
 			".info",
-			left + display.widthOfTextAtSize("KudaDalje", 20) + 1,
+			brandX + display.widthOfTextAtSize("KudaDalje", 20) + 1,
 			62,
 			regular,
 			12,

@@ -66,9 +66,9 @@ function Picker({
 					onChange={(e) =>
 						onChange(e.target.value, e.target.selectedOptions[0]?.label ?? "")
 					}
-					className="absolute inset-0 h-full w-full min-w-0 cursor-pointer scroll-mt-24 opacity-0 disabled:cursor-default"
+					className="absolute inset-0 h-full w-full min-w-0 cursor-pointer scroll-mt-24 bg-bg text-text opacity-0 disabled:cursor-default"
 				>
-					<option disabled value="">
+					<option disabled value="" className="bg-bg text-muted">
 						{prompt}
 					</option>
 					{options?.map((option) => (
@@ -76,6 +76,7 @@ function Picker({
 							key={option.value}
 							value={option.value}
 							disabled={option.disabled}
+							className="bg-bg text-text disabled:text-muted"
 						>
 							{option.label}
 						</option>

@@ -61,6 +61,7 @@
  * `:root.dark` to out-rank it. Components stay free of `dark:` variants.
  */
 :root.dark {
+  color-scheme: dark;
   --color-campus-photo: #c9cba3;
   --color-bg: #472d30;
   --color-text: #ffe1a8;
@@ -106,6 +107,20 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  /* Match native select popups to the active theme palette, including dark burgundy. */
+  option {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  option:disabled {
+    color: var(--color-muted);
+  }
+
   /* Keep screen-reader announcement focus without showing a browser outline. */
   [data-focus-announcement]:focus {
     outline: none !important;
