@@ -487,6 +487,24 @@ export async function verifyEmail(token: string): Promise<{ verified: true }> {
 	});
 }
 
+export async function verifyEmailChange(
+	token: string,
+): Promise<{ verified: true; email: string }> {
+	const result = await requestJson<{ verified?: unknown; email?: unknown }>(
+		"/api/auth/verify-email-change",
+		{
+			method: "POST",
+			body: JSON.stringify({ token }),
+		},
+	);
+	if (result?.verified !== true || typeof result.email !== "string") {
+		throw new ApiProtocolError(
+			new Error("Invalid email change verification response"),
+		);
+	}
+	return { verified: true, email: result.email };
+}
+
 export async function resendVerification(
 	email: string,
 ): Promise<{ accepted: true }> {

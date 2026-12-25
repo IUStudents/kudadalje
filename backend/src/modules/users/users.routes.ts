@@ -51,7 +51,7 @@ function createUsersService(req: FastifyRequest, withEmailDelivery = false) {
 		{
 			...(env.APP_PUBLIC_URL ? { publicUrl: env.APP_PUBLIC_URL } : {}),
 			sendEmailChangeVerification: (message) =>
-				mail.sendVerificationEmail(message),
+				mail.sendEmailChangeVerification(message),
 			logMailFailure: () =>
 				req.log.warn(
 					{ event: "email_change_verification_failed" },

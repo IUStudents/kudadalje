@@ -10,9 +10,9 @@ Use the [local Docker site](Dashboard.md#current-sign-in-and-dashboard) at `http
 
 | Student task | Implemented | Remaining work |
 | --- | --- | --- |
-| Register, verify and sign in | Registration, verification page, resend, login, session checks and logout | Confirm live email delivery, expired links and session handling on staging |
+| Register, verify and sign in | Registration with a verification dialog, verification page with success confirmation, resend, login, session checks and logout | Confirm live email delivery, expired links and session handling on staging |
 | Review My profile | Profile, paginated Posts, Replies and Bookmarks, saved quiz summaries and URL-selected tabs | Complete [dashboard acceptance checks](DashboardTabPlan.md) |
-| Manage settings | Profile, Account, Security and Notifications use the API, including password changes, session controls and CSV export | Add the missing email-change confirmation page and verify the flow. Two-factor authentication is unavailable. |
+| Manage settings | Profile, Account, Security and Notifications use the API, including password changes, session controls and CSV export | Add live email-change delivery verification on staging (the confirmation page at `/settings/account/verify-email` is implemented). Two-factor authentication is unavailable. |
 | Find a program | Four local university pages, program details, search inputs and draft SQL imports | Verify data and visibility, connect the program directory and implement [bilingual search](../../backend/ai/kudadalje-agent-docs/progress/feat/catalog-search-plan/catalog-search-plan.md) |
 | Compare programs | Two local selections with responsive results | Connect reviewed catalog data and reconcile the comparison contract |
 | Save a program | Catalog buttons use demo state. Dashboard reads API bookmarks. | Add authenticated save and remove operations, then verify persistence and account isolation |
@@ -51,7 +51,7 @@ The [draft SQL files](../../backend/prisma/catalog/README.md) contain 232 progra
 
 ### Settings
 
-The [settings tabs](Dashboard.md#current-sign-in-and-dashboard) use dedicated API endpoints. Email-change links still need a frontend destination. Confirm password, session and account operations with test accounts before release.
+The [settings tabs](Dashboard.md#current-sign-in-and-dashboard) use dedicated API endpoints. Email-change links open the public [confirmation page](../src/components/settings/VerifyEmailChangePage.tsx); verify live delivery on staging. Confirm password, session and account operations with test accounts before release.
 
 ### Defer until after the deadline
 
