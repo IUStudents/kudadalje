@@ -9,11 +9,11 @@ import {
 } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import NotFound from "../components/NotFound.tsx";
-import { getLocalePreference, setLocalePreference } from "../lib/api";
 import { AuthProvider } from "../lib/auth";
 import "../styles/global.css";
 import { DemoSessionProvider } from "../lib/demoSession.tsx";
 import { defaultLocale, getTranslations } from "../lib/locale.ts";
+import { readLocaleCookie } from "../lib/localeCookie";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	{
@@ -70,23 +70,10 @@ function LocaleCookieSync() {
 	const hash = useLocation({ select: (location) => location.hash });
 
 	useEffect(() => {
-		let active = true;
 		const routeLocale = /^\/en(?:\/|$)/.test(pathname) ? "en" : "bs";
-		void getLocalePreference()
-			.then(({ locale: savedLocale }) => {
-				if (!active) return;
-				if (routeLocale === "bs" && savedLocale === "en") {
-					const destination = `${pathname === "/" ? "/en" : `/en${pathname}`}${search}${hash}`;
-					window.location.replace(destination);
-					return;
-				}
-				if (savedLocale !== routeLocale)
-					void setLocalePreference(routeLocale).catch(() => undefined);
-			})
-			.catch(() => undefined);
-		return () => {
-			active = false;
-		};
+		if (routeLocale !== "bs" || readLocaleCookie() !== "en") return;
+		const destination = `${pathname === "/" ? "/en" : `/en${pathname}`}${search}${hash}`;
+		window.location.replace(destination);
 	}, [hash, pathname, search]);
 
 	return null;

@@ -1,5 +1,6 @@
 import {
 	type InfiniteData,
+	useInfiniteQuery,
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
@@ -39,6 +40,11 @@ export default function DashboardPage() {
 	const queryClient = useQueryClient();
 	const selectedTab = route.useSearch().tab ?? "posts";
 	const userId = verified ? user?.id : undefined;
+	const activeDashboardTab = selectedTab === "results" ? "posts" : selectedTab;
+	const dashboardTabQuery = useInfiniteQuery({
+		...dashboardTabOptions(userId ?? "", activeDashboardTab, locale),
+		enabled: !!userId && selectedTab !== "results",
+	});
 	const { data, error, refetch } = useQuery({
 		...dashboardQuery(userId ?? ""),
 		enabled: !!userId,
@@ -92,7 +98,7 @@ export default function DashboardPage() {
 		(tab: DashboardTab) => {
 			if (!userId || !canPrefetch(tab)) return;
 			void queryClient
-				.infiniteQuery(dashboardTabOptions(userId, tab, locale))
+				.prefetchInfiniteQuery(dashboardTabOptions(userId, tab, locale))
 				.catch(() => undefined);
 		},
 		[canPrefetch, locale, queryClient, userId],
@@ -328,11 +334,10 @@ export default function DashboardPage() {
 						)
 					) : (
 						<DashboardContent
-							key={`${userId}-${locale}-${tab}`}
 							tab={tab}
-							userId={user.id}
 							locale={locale}
 							t={t}
+							query={dashboardTabQuery}
 							onAuthFailure={onAuthFailure}
 						/>
 					)
