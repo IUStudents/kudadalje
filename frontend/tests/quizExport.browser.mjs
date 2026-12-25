@@ -295,7 +295,7 @@ test("sharing cancellation, clipboard denial, failure recovery and pending expor
 		await page.route("**/*.ttf", (route) => route.abort(), { times: 1 });
 		await button(format).click();
 		await dialog.getByRole("alert").waitFor();
-		assert.equal(await dialog.getByRole("alert").innerText(), s.failed);
+		assert.equal(await dialog.getByRole("alert").textContent(), s.failed);
 		assert.equal(count, 0);
 	}
 	await download(ctx, "en", "pdf", "retry");

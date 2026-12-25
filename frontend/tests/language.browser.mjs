@@ -40,7 +40,7 @@ async function checkLanguage(page, lang) {
 	await page
 		.locator(`html[lang="${lang}"] header a[hreflang]`)
 		.waitFor({ timeout: 1500 });
-	assert.equal(await switcher(page).innerText(), copy.header.languageCode);
+	assert.equal(await switcher(page).textContent(), copy.header.languageCode);
 	assert.equal(
 		await switcher(page).getAttribute("aria-label"),
 		copy.header.switchLanguage,
@@ -72,7 +72,7 @@ test("language follows the URL through keyboard navigation, history and refresh"
 	await change(page, "/en");
 	assert.equal(await page.evaluate(() => performance.timeOrigin), start);
 	assert.equal(
-		await page.locator("h1").innerText(),
+		await page.locator("h1").textContent(),
 		"Where to study in Sarajevo?",
 	);
 	await page.locator('footer a[href="/en/universities"]').first().waitFor();

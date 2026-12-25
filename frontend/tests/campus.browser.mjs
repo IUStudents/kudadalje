@@ -299,7 +299,7 @@ test("campus maps require activation, reuse one viewer, and recover without live
 		await page.waitForFunction(() => window.stats?.markers.length);
 		await page.clock.fastForward(10100);
 		await page.getByText(copy.retry).waitFor();
-		assert.equal(await status.innerText(), copy.error);
+		assert.equal(await status.textContent(), copy.error);
 		assert.ok(await link.isVisible());
 		await page.close();
 	}
