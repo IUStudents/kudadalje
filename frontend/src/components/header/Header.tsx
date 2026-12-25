@@ -7,6 +7,8 @@ import Container from "../ui/Container";
 import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 import AccountMenu from "./AccountMenu";
+import HeaderSearch from "./HeaderSearch";
+import LanguageSwitch from "./LanguageSwitch";
 import Logo from "./Logo";
 import MenuButton from "./MenuButton";
 
@@ -15,7 +17,6 @@ type HeaderProps = {
 	onMenuClick?: () => void;
 	onAccountClick?: () => void;
 	showSearch?: boolean;
-	onSearchClick?: () => void;
 	className?: string;
 };
 
@@ -26,7 +27,6 @@ export default function Header({
 	onMenuClick = () => {},
 	onAccountClick,
 	showSearch = true,
-	onSearchClick = () => {},
 	className = "",
 }: HeaderProps) {
 	const { locale, t: translations } = rootRoute.useLoaderData();
@@ -65,13 +65,16 @@ export default function Header({
 			<Container className="flex h-16 items-center justify-between lg:h-18">
 				<Logo />
 
-				<nav aria-label={t.primaryNavLabel} className="hidden lg:block">
-					<ul className="flex items-center gap-2.5">
+				<nav
+					aria-label={t.primaryNavLabel}
+					className={`header-nav hidden lg:block ${showSearch ? "lg:ml-3 lg:grow lg:shrink-0" : ""}`}
+				>
+					<ul className="flex items-center justify-end">
 						{nav.map((link) => (
 							<li key={link.href}>
 								<Link
 									to={link.href}
-									className="flex h-11 items-center rounded-lg px-3 font-sans text-[15px] leading-normal font-bold text-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+									className="flex h-11 items-center rounded-lg font-sans text-[15px] leading-normal font-bold text-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 								>
 									{link.label}
 								</Link>
@@ -80,21 +83,11 @@ export default function Header({
 					</ul>
 				</nav>
 
-				<div className="flex items-center gap-2">
-					{showSearch && (
-						<div className="hidden items-center gap-2 lg:flex">
-							<IconButton
-								aria-label={t.search}
-								variant="plain"
-								onClick={onSearchClick}
-							>
-								<Icon
-									name="search"
-									className="size-6 lg:transition-transform lg:hover:scale-105 lg:duration-300 ease-in active:scale-95"
-								/>
-							</IconButton>
-						</div>
-					)}
+				{showSearch && (
+					<HeaderSearch common={translations.common} locale={locale} />
+				)}
+				<div className="flex shrink-0 items-center gap-1 sm:gap-2">
+					<LanguageSwitch />
 					{themeButton}
 					{user ? (
 						<AccountMenu

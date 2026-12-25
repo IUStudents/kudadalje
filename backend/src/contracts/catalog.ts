@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATALOG_SEARCH } from "../config/constants.js";
 import {
 	localeSchema,
 	pageParamsSchema,
@@ -115,3 +116,67 @@ export const compareItemSchema = programSummarySchema.extend({
 });
 
 export type CompareItem = z.infer<typeof compareItemSchema>;
+
+const normalizedSearchQuerySchema = z
+	.string()
+	.trim()
+	.transform((value) => value.replace(/\s+/g, " "))
+	.pipe(
+		z
+			.string()
+			.min(CATALOG_SEARCH.MIN_QUERY_LENGTH)
+			.max(CATALOG_SEARCH.MAX_QUERY_LENGTH),
+	);
+
+export const catalogSearchQuerySchema = z.object({
+	q: normalizedSearchQuerySchema,
+	locale: localeSchema.optional(),
+	limit: z.coerce
+		.number()
+		.int()
+		.min(CATALOG_SEARCH.MIN_LIMIT)
+		.max(CATALOG_SEARCH.MAX_LIMIT)
+		.default(CATALOG_SEARCH.DEFAULT_LIMIT),
+});
+
+export type CatalogSearchQuery = z.infer<typeof catalogSearchQuerySchema>;
+
+export const catalogSearchUniversityItemSchema = z.object({
+	type: z.literal("university"),
+	id: uuidSchema,
+	slug: slugSchema,
+	name: z.string(),
+});
+
+export type CatalogSearchUniversityItem = z.infer<
+	typeof catalogSearchUniversityItemSchema
+>;
+
+export const catalogSearchProgramItemSchema = z.object({
+	type: z.literal("program"),
+	id: uuidSchema,
+	slug: slugSchema,
+	name: z.string(),
+	universitySlug: slugSchema,
+	facultySlug: slugSchema,
+	universityName: z.string(),
+});
+
+export type CatalogSearchProgramItem = z.infer<
+	typeof catalogSearchProgramItemSchema
+>;
+
+export const catalogSearchItemSchema = z.discriminatedUnion("type", [
+	catalogSearchUniversityItemSchema,
+	catalogSearchProgramItemSchema,
+]);
+
+export type CatalogSearchItem = z.infer<typeof catalogSearchItemSchema>;
+
+export const catalogSearchResponseSchema = z.object({
+	query: z.string(),
+	locale: localeSchema,
+	items: z.array(catalogSearchItemSchema),
+});
+
+export type CatalogSearchResponse = z.infer<typeof catalogSearchResponseSchema>;

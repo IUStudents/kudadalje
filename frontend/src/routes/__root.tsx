@@ -4,24 +4,31 @@ import {
 	HeadContent,
 	Outlet,
 	Scripts,
+	useLocation,
 	useParams,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import NotFound from "../components/NotFound.tsx";
 import { AuthProvider } from "../lib/auth";
 import "../styles/global.css";
 import { DemoSessionProvider } from "../lib/demoSession.tsx";
 import { defaultLocale, getTranslations } from "../lib/locale.ts";
+import { readLocaleCookie } from "../lib/localeCookie";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	{
 		component: Root,
 		shellComponent: RootDocument,
 		notFoundComponent: NotFound,
-		loader: async ({ location }) => {
-			const locale =
-				location.pathname.split("/")[1] === "en" ? "en" : defaultLocale;
-			return { locale, t: await getTranslations(locale, ["common"]) };
+		// The root match stays mounted when only the child locale changes.
+		shouldReload: true,
+		loader: {
+			staleReloadMode: "blocking",
+			handler: async ({ location }) => {
+				const locale =
+					location.pathname.split("/")[1] === "en" ? "en" : defaultLocale;
+				return { locale, t: await getTranslations(locale, ["common"]) };
+			},
 		},
 		head: () => ({
 			meta: [{ title: "KudaDalje.info" }],
@@ -49,11 +56,27 @@ function Root() {
 		<QueryClientProvider client={queryClient}>
 			<AuthProvider>
 				<DemoSessionProvider>
+					<LocaleCookieSync />
 					<Outlet />
 				</DemoSessionProvider>
 			</AuthProvider>
 		</QueryClientProvider>
 	);
+}
+
+function LocaleCookieSync() {
+	const pathname = useLocation({ select: (location) => location.pathname });
+	const search = useLocation({ select: (location) => location.searchStr });
+	const hash = useLocation({ select: (location) => location.hash });
+
+	useEffect(() => {
+		const routeLocale = /^\/en(?:\/|$)/.test(pathname) ? "en" : "bs";
+		if (routeLocale !== "bs" || readLocaleCookie() !== "en") return;
+		const destination = `${pathname === "/" ? "/en" : `/en${pathname}`}${search}${hash}`;
+		window.location.replace(destination);
+	}, [hash, pathname, search]);
+
+	return null;
 }
 
 function RootDocument({ children }: { children: ReactNode }) {

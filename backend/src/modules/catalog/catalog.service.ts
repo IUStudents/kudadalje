@@ -1,14 +1,18 @@
 import type {
+	CatalogSearchQuery,
+	CatalogSearchResponse,
 	ProgramDetail,
 	ProgramDetailParams,
 	ProgramListQuery,
 	UniversityDetail,
 	UniversityListQuery,
 } from "../../contracts/catalog.js";
+import { localeSchema } from "../../contracts/common.js";
 import { NotFoundError } from "../../lib/errors.js";
 import type { Paginated } from "../../lib/pagination.js";
 import { toPage } from "../../lib/pagination.js";
 import {
+	toCatalogSearchItem,
 	toProgramSummary,
 	toUniversityDetail,
 	toUniversitySummaryFromRow,
@@ -18,6 +22,25 @@ import type { CatalogRepository } from "./catalog.repository.js";
 /** Business rules for the catalog. Takes/returns contract types only. */
 export class CatalogService {
 	constructor(private repo: CatalogRepository) {}
+
+	async searchCatalog(
+		query: CatalogSearchQuery,
+		localeCookie?: string,
+	): Promise<CatalogSearchResponse> {
+		const normalizedQuery = query.q.trim().replace(/\s+/g, " ");
+		const locale =
+			query.locale ?? localeSchema.safeParse(localeCookie).data ?? "bs";
+		const rows = await this.repo.searchCatalog(
+			{ ...query, q: normalizedQuery },
+			locale,
+		);
+
+		return {
+			query: normalizedQuery,
+			locale,
+			items: rows.map(toCatalogSearchItem),
+		};
+	}
 
 	async listUniversities(
 		query: UniversityListQuery,

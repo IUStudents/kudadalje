@@ -1,8 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	type PointerEvent as ReactPointerEvent,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import {
 	clearSettingsCache,
+	SETTINGS_CACHE_TTL_MS,
 	type SettingsAccount,
 	type SettingsNotifications,
 	type SettingsProfile,
@@ -37,7 +44,7 @@ export default function SettingsPage() {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const { status, verified, user, expireSession } = useAuth();
-	const userId = verified && status === "authenticated" ? user.id : undefined;
+	const userId = status === "authenticated" ? user.id : undefined;
 	const selectedTab = route.useSearch().tab ?? "profile";
 	const [loaded, setLoaded] = useState<{
 		locale: Locale;
@@ -62,7 +69,7 @@ export default function SettingsPage() {
 
 	const settingsQuery = useQuery({
 		...settingsTabOptions(userId ?? "", selectedTab),
-		enabled: !!userId && verified && status === "authenticated",
+		enabled: !!userId && status === "authenticated",
 	});
 
 	const goToLogin = useCallback(() => {
@@ -86,32 +93,59 @@ export default function SettingsPage() {
 		};
 	}, []);
 
+	const cancelIntent = useCallback(() => {
+		if (intent.current) clearTimeout(intent.current);
+		intent.current = undefined;
+	}, []);
+	const canPrefetch = useCallback(
+		(tab: SettingsTab) => {
+			if (tab === selectedTab || status !== "authenticated" || !userId)
+				return false;
+			const options = settingsTabOptions(userId, tab);
+			const state = queryClient.getQueryState(options.queryKey);
+			if (state?.fetchStatus === "fetching") return false;
+			return (
+				!state?.dataUpdatedAt ||
+				Date.now() - state.dataUpdatedAt > SETTINGS_CACHE_TTL_MS
+			);
+		},
+		[queryClient, selectedTab, status, userId],
+	);
 	const prefetch = useCallback(
 		(tab: SettingsTab) => {
-			if (!userId || tab === selectedTab) return;
-			void queryClient.prefetchQuery(settingsTabOptions(userId, tab));
+			if (!userId || !canPrefetch(tab)) return;
+			void queryClient
+				.prefetchQuery(settingsTabOptions(userId, tab))
+				.catch(() => undefined);
 		},
-		[queryClient, selectedTab, userId],
+		[canPrefetch, queryClient, userId],
 	);
 	const prefetchAfterHover = useCallback(
-		(tab: SettingsTab) => {
-			if (intent.current) clearTimeout(intent.current);
-			if (tab === selectedTab) return;
-			intent.current = setTimeout(() => prefetch(tab), 150);
+		(tab: SettingsTab, event: ReactPointerEvent<HTMLButtonElement>) => {
+			cancelIntent();
+			if (event.pointerType === "touch" || !canPrefetch(tab)) return;
+			intent.current = setTimeout(() => {
+				intent.current = undefined;
+				prefetch(tab);
+			}, 150);
 		},
-		[prefetch, selectedTab],
+		[canPrefetch, cancelIntent, prefetch],
 	);
 	const selectTab = useCallback(
 		(tab: SettingsTab) => {
-			if (intent.current) clearTimeout(intent.current);
+			cancelIntent();
+			if (tab === selectedTab) return;
 			void navigate({
 				to: "/{-$locale}/settings",
 				params: { locale: locale === "en" ? "en" : undefined },
-				search: { tab: tab === "profile" ? undefined : tab },
+				search: (prev) => ({
+					...prev,
+					tab: tab === "profile" ? undefined : tab,
+				}),
 				resetScroll: false,
 			});
 		},
-		[locale, navigate],
+		[cancelIntent, locale, navigate, selectedTab],
 	);
 	const replaceTab = useCallback(
 		(
@@ -220,6 +254,8 @@ export default function SettingsPage() {
 				labels={settings}
 				onChange={selectTab}
 				onPointerEnter={prefetchAfterHover}
+				onPointerLeave={(_tab) => cancelIntent()}
+				onPointerCancel={(_tab) => cancelIntent()}
 				onFocus={prefetch}
 			>
 				{activePanel}

@@ -1,16 +1,116 @@
 import type {
+	CatalogSearchQuery,
+	CatalogSearchResponse,
 	ProgramDetail,
 	ProgramDetailParams,
 	ProgramListQuery,
 	UniversityListQuery,
 } from "../../contracts/catalog.js";
 import type { PrismaClient } from "../../generated/prisma/client.js";
-import type { ProgramRow, UniversityRow } from "./catalog.mapper.js";
+import type {
+	CatalogSearchRow,
+	ProgramRow,
+	UniversityRow,
+} from "./catalog.mapper.js";
 import { programCostJoin } from "./program-cost.js";
 
 /** The only place that touches Prisma for the catalog module. */
 export class CatalogRepository {
 	constructor(private prisma: PrismaClient) {}
+
+	async searchCatalog(
+		query: CatalogSearchQuery,
+		locale: CatalogSearchResponse["locale"],
+	): Promise<CatalogSearchRow[]> {
+		return this.prisma.$queryRaw<CatalogSearchRow[]>`
+      WITH normalized AS (
+        SELECT norm_text(${query.q}) AS value
+      ), candidates AS (
+        SELECT
+          'university'::text AS type,
+          u.id,
+          u.slug,
+          display.name,
+          NULL::text AS university_slug,
+          NULL::text AS faculty_slug,
+          NULL::text AS university_name,
+          CASE
+            WHEN u.slug = normalized.value THEN 0
+            WHEN u.slug ILIKE normalized.value || '%' THEN 1
+            WHEN display.name_search = normalized.value THEN 0
+            WHEN display.name_search ILIKE normalized.value || '%' THEN 1
+            ELSE 2
+          END AS match_rank,
+          similarity(display.name_search, normalized.value) AS similarity
+        FROM universities u
+        JOIN university_translations display
+          ON display.university_id = u.id AND display.locale = ${locale}
+        CROSS JOIN normalized
+        WHERE u.status = 'published'
+          AND u.deleted = false
+          AND (
+            u.slug ILIKE '%' || normalized.value || '%'
+            OR EXISTS (
+              SELECT 1
+              FROM university_translations matching
+              WHERE matching.university_id = u.id
+                AND matching.locale IN ('bs', 'en')
+                AND matching.name_search ILIKE '%' || normalized.value || '%'
+            )
+          )
+
+        UNION ALL
+
+        SELECT
+          'program'::text AS type,
+          p.id,
+          p.slug,
+          display.name,
+          u.slug AS university_slug,
+          fa.slug AS faculty_slug,
+          university_display.name AS university_name,
+          CASE
+            WHEN norm_text(p.short_code) = normalized.value THEN 0
+            WHEN norm_text(p.short_code) ILIKE normalized.value || '%' THEN 1
+            WHEN display.name_search = normalized.value THEN 0
+            WHEN display.name_search ILIKE normalized.value || '%' THEN 1
+            ELSE 2
+          END AS match_rank,
+          similarity(display.name_search, normalized.value) AS similarity
+        FROM programs p
+        JOIN faculties fa
+          ON fa.id = p.faculty_id
+        JOIN universities u
+          ON u.id = fa.university_id
+        JOIN program_translations display
+          ON display.program_id = p.id AND display.locale = ${locale}
+        JOIN university_translations university_display
+          ON university_display.university_id = u.id
+         AND university_display.locale = ${locale}
+        CROSS JOIN normalized
+        WHERE p.status = 'published'
+          AND p.deleted = false
+          AND fa.status = 'published'
+          AND fa.deleted = false
+          AND u.status = 'published'
+          AND u.deleted = false
+          AND (
+            norm_text(p.short_code) ILIKE '%' || normalized.value || '%'
+            OR EXISTS (
+              SELECT 1
+              FROM program_translations matching
+              WHERE matching.program_id = p.id
+                AND matching.locale IN ('bs', 'en')
+                AND matching.name_search ILIKE '%' || normalized.value || '%'
+            )
+          )
+      )
+      SELECT type, id, slug, name, university_slug, faculty_slug, university_name
+      FROM candidates
+      ORDER BY match_rank, similarity DESC, name, id
+      LIMIT ${query.limit}
+    `;
+	}
 
 	async searchUniversities(
 		query: UniversityListQuery,

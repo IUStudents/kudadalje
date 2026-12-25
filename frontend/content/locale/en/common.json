@@ -6,7 +6,15 @@
 		"added": "Saved “{name}”.",
 		"removed": "Removed “{name}” from bookmarks."
 	},
+	"searchPlaceholder": "Search a program or university",
 	"clearSearch": "Clear search",
+	"catalogSearch": {
+		"universityResults": "Universities",
+		"programResults": "Programs",
+		"loading": "Searching…",
+		"noResults": "No results found.",
+		"error": "Search is temporarily unavailable. Try again."
+	},
 	"mobileNavigation": {
 		"destinations": {
 			"about": "About",
@@ -55,6 +63,8 @@
 		"account": "Open account",
 		"menu": "Open menu",
 		"theme": "Toggle theme",
+		"languageCode": "BS",
+		"switchLanguage": "Switch to Bosnian",
 		"checking": "Checking your session…",
 		"sessionError": "We couldn’t verify your session.",
 		"retry": "Try again",

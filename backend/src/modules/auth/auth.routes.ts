@@ -67,7 +67,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	typed.post(
 		"/verify-email",
 		{
-			config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+			config: { rateLimit: { max: 1, timeWindow: "1 minute" } },
 			schema: {
 				body: verifyEmailBodySchema,
 				response: { 200: verifyEmailResponseSchema },
@@ -85,7 +85,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	typed.post(
 		"/verify-email-change",
 		{
-			config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+			config: { rateLimit: { max: 1, timeWindow: "1 minute" } },
 			schema: {
 				body: verifyEmailChangeBodySchema,
 				response: { 200: verifyEmailChangeResponseSchema },
@@ -100,7 +100,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 	typed.post(
 		"/resend-verification",
 		{
-			config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+			config: { rateLimit: { max: 1, timeWindow: "1 minute" } },
 			schema: {
 				body: resendVerificationBodySchema,
 				response: { 202: resendVerificationResponseSchema },
@@ -154,16 +154,6 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 					: {}),
 			});
 			reply.setSessionCookie(result.sessionToken, result.sessionMaxAgeS);
-			reply.setCookie(req.server.env.LOCALE_COOKIE_NAME, result.user.locale, {
-				httpOnly: true,
-				secure:
-					req.server.env.SESSION_COOKIE_SECURE === undefined
-						? req.server.env.NODE_ENV === "production"
-						: req.server.env.SESSION_COOKIE_SECURE === "true",
-				sameSite: "lax",
-				path: "/",
-				maxAge: 31_536_000,
-			});
 			reply.setCookie("auth_token", result.sessionAuthToken, {
 				httpOnly: true,
 				secure:

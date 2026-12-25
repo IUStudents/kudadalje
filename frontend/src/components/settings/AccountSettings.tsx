@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import {
 	ApiError,
 	ApiNetworkError,
@@ -97,6 +97,8 @@ export default function AccountSettings({
 
 	if (!loaded || loaded.locale !== locale) return null;
 	const { settings: t, auth } = loaded.t;
+	const dirty =
+		visibility !== data.visibility || email.trim().toLowerCase() !== data.email;
 	const mutationError = (cause: unknown) =>
 		cause instanceof ApiError && cause.status === 409
 			? t.emailConflict
@@ -104,7 +106,7 @@ export default function AccountSettings({
 				? t.networkError
 				: t.saveError;
 
-	function save(event: React.FormEvent<HTMLFormElement>) {
+	function save(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const field =
 			event.currentTarget.querySelector<HTMLInputElement>("input[type=email]");
@@ -178,7 +180,7 @@ export default function AccountSettings({
 		});
 	}
 
-	function submitPassword(event: React.FormEvent<HTMLFormElement>) {
+	function submitPassword(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (newPassword !== confirmPassword) {
 			setPasswordError(t.passwordMismatch);
@@ -343,7 +345,7 @@ export default function AccountSettings({
 				</div>
 				<Save
 					saved={saved}
-					disabled={accountMutation.isPending}
+					disabled={!dirty || accountMutation.isPending}
 					error={error}
 				/>
 			</form>
@@ -353,7 +355,7 @@ export default function AccountSettings({
 			{passwordOpen && (
 				<dialog
 					ref={passwordDialog}
-					className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-md rounded-[8px_24px] border-[1.5px] border-sage bg-surface p-5 text-text shadow-xl backdrop:bg-menu-backdrop lg:p-8"
+					className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-40px)] max-w-md rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text shadow-xl backdrop:bg-menu-backdrop lg:p-8"
 					onClose={() => setPasswordOpen(false)}
 				>
 					<form onSubmit={submitPassword}>

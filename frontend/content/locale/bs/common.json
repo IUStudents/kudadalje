@@ -6,7 +6,15 @@
 		"added": "Sačuvano je „{name}“.",
 		"removed": "„{name}“ je uklonjeno iz sačuvanih."
 	},
+	"searchPlaceholder": "Pretraži program ili univerzitet",
 	"clearSearch": "Obriši pretragu",
+	"catalogSearch": {
+		"universityResults": "Univerziteti",
+		"programResults": "Studijski programi",
+		"loading": "Pretraga je u toku…",
+		"noResults": "Nema rezultata za ovu pretragu.",
+		"error": "Pretraga trenutno nije dostupna. Pokušajte ponovo."
+	},
 	"mobileNavigation": {
 		"destinations": {
 			"about": "O nama",
@@ -55,6 +63,8 @@
 		"account": "Otvori račun",
 		"menu": "Otvori meni",
 		"theme": "Promijeni temu",
+		"languageCode": "EN",
+		"switchLanguage": "Prebaci na engleski",
 		"checking": "Provjeravamo prijavu…",
 		"sessionError": "Ne možemo provjeriti prijavu.",
 		"retry": "Pokušaj ponovo",

@@ -36,6 +36,7 @@ export interface LoginRequest {
 	identifier: string;
 	password: string;
 	rememberMe?: boolean;
+	locale?: "bs" | "en";
 }
 
 export const TERMS_VERSION = "1";
@@ -75,6 +76,34 @@ export interface SavedQuizResult {
 	createdAt: string;
 	hollandCode: string;
 	quizVersion: number;
+}
+
+export type CatalogSearchLocale = "bs" | "en";
+
+export interface CatalogSearchUniversityItem {
+	type: "university";
+	id: string;
+	slug: string;
+	name: string;
+}
+
+export interface CatalogSearchProgramItem {
+	type: "program";
+	id: string;
+	slug: string;
+	name: string;
+	universitySlug: string;
+	facultySlug: string;
+	universityName: string;
+}
+
+export type CatalogSearchItem =
+	CatalogSearchUniversityItem | CatalogSearchProgramItem;
+
+export interface CatalogSearchResponse {
+	query: string;
+	locale: CatalogSearchLocale;
+	items: CatalogSearchItem[];
 }
 
 /** GET /api/users/me response: profile plus saved quiz state. */
@@ -478,6 +507,23 @@ export async function getCurrentUser(
 	);
 }
 
+export async function searchCatalog(
+	query: string,
+	locale: CatalogSearchLocale,
+	limit: number,
+	signal?: AbortSignal,
+): Promise<CatalogSearchResponse> {
+	const params = new URLSearchParams({
+		q: query,
+		locale,
+		limit: String(limit),
+	});
+	return requestJson<CatalogSearchResponse>(
+		`/api/catalog/search?${params.toString()}`,
+		{ signal },
+	);
+}
+
 export async function verifyEmail(token: string): Promise<{ verified: true }> {
 	return requestJson("/api/auth/verify-email", {
 		method: "POST",
@@ -664,7 +710,7 @@ export function dashboardQuery(userId: string) {
 }
 
 export const settingsKey = ["settings"] as const;
-export const SETTINGS_CACHE_TTL_MS = 5_000;
+export const SETTINGS_CACHE_TTL_MS = 15_000;
 
 function settingsPath(tab: SettingsTab) {
 	return `/api/users/me/settings/${tab}`;

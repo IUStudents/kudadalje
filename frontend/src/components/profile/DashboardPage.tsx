@@ -1,5 +1,6 @@
 import {
 	type InfiniteData,
+	useInfiniteQuery,
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
@@ -39,11 +40,14 @@ export default function DashboardPage() {
 	const queryClient = useQueryClient();
 	const selectedTab = route.useSearch().tab ?? "posts";
 	const userId = verified ? user?.id : undefined;
-	const localeMismatch =
-		verified && status === "authenticated" && !!user && user.locale !== locale;
+	const activeDashboardTab = selectedTab === "results" ? "posts" : selectedTab;
+	const dashboardTabQuery = useInfiniteQuery({
+		...dashboardTabOptions(userId ?? "", activeDashboardTab, locale),
+		enabled: !!userId && selectedTab !== "results",
+	});
 	const { data, error, refetch } = useQuery({
 		...dashboardQuery(userId ?? ""),
-		enabled: !!userId && !localeMismatch,
+		enabled: !!userId,
 	});
 	const sections = [
 		"posts",
@@ -94,7 +98,7 @@ export default function DashboardPage() {
 		(tab: DashboardTab) => {
 			if (!userId || !canPrefetch(tab)) return;
 			void queryClient
-				.infiniteQuery(dashboardTabOptions(userId, tab, locale))
+				.prefetchInfiniteQuery(dashboardTabOptions(userId, tab, locale))
 				.catch(() => undefined);
 		},
 		[canPrefetch, locale, queryClient, userId],
@@ -188,15 +192,6 @@ export default function DashboardPage() {
 		});
 	}, [expireSession, navigate, queryClient, userId]);
 	useEffect(() => {
-		if (!verified || status !== "authenticated" || !user) return;
-		if (user.locale === locale) return;
-		void navigate({
-			to: "/{-$locale}/dashboard",
-			params: { locale: user.locale === "en" ? "en" : undefined },
-			replace: true,
-		});
-	}, [locale, navigate, status, user, verified]);
-	useEffect(() => {
 		if (verified && status === "guest") {
 			void navigate({
 				to: "/{-$locale}/login",
@@ -237,15 +232,6 @@ export default function DashboardPage() {
 			</AccountLayout>
 		);
 	}
-
-	if (localeMismatch)
-		return (
-			<AccountLayout title={t.mine}>
-				<p role="status" className="text-lg text-muted">
-					{t.dashboard.loading}
-				</p>
-			</AccountLayout>
-		);
 
 	if (!verified || !user || !data || data.profile.id !== user.id)
 		return (
@@ -348,11 +334,10 @@ export default function DashboardPage() {
 						)
 					) : (
 						<DashboardContent
-							key={`${userId}-${locale}-${tab}`}
 							tab={tab}
-							userId={user.id}
 							locale={locale}
 							t={t}
+							query={dashboardTabQuery}
 							onAuthFailure={onAuthFailure}
 						/>
 					)

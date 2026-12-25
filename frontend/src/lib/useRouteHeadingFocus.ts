@@ -1,6 +1,12 @@
 import { useEffect, useRef } from "react";
 import { useIsInitialPageLoad } from "./navigationHistory";
 
+export function focusForAnnouncement(element: HTMLElement | null) {
+	if (!element) return;
+	element.dataset.focusAnnouncement = "";
+	element.focus({ preventScroll: true });
+}
+
 /**
  * Focuses a page heading after a client-side route change so screen readers
  * announce the new page. Skipped on the initial load, where nothing has been
@@ -14,7 +20,7 @@ export default function useRouteHeadingFocus<
 
 	useEffect(() => {
 		if (isInitialPageLoad) return;
-		heading.current?.focus({ preventScroll: true });
+		focusForAnnouncement(heading.current);
 	}, [isInitialPageLoad]);
 
 	return heading;
