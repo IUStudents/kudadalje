@@ -485,8 +485,8 @@ test("credentials and private responses are not persisted or shared-cached", () 
 	])
 		assert.doesNotMatch(source, /localStorage|sessionStorage|document\.cookie/);
 	assert.doesNotMatch(apiSource, /console\./);
-	assert.equal((apiSource.match(/credentials: "include"/g) ?? []).length, 2);
-	assert.equal((apiSource.match(/cache: "no-store"/g) ?? []).length, 2);
+	assert.equal((apiSource.match(/credentials: "include"/g) ?? []).length, 3);
+	assert.equal((apiSource.match(/cache: "no-store"/g) ?? []).length, 3);
 	for (const caddy of caddySources) {
 		assert.doesNotMatch(caddy, /^\s*cache\b/im);
 		assert.doesNotMatch(caddy, /Cache-Control/i);
@@ -589,8 +589,10 @@ test("dashboard content source includes bilingual states, status labels, linking
 	const contentSource = readText(
 		"../src/components/profile/DashboardContent.tsx",
 	);
-	assert.match(contentSource, /useInfiniteQuery/);
-	assert.match(contentSource, /dashboardTabOptions/);
+	const pageSource = readText("../src/components/profile/DashboardPage.tsx");
+	assert.match(pageSource, /useInfiniteQuery/);
+	assert.match(pageSource, /dashboardTabOptions/);
+	assert.match(contentSource, /reply-/);
 	assert.match(contentSource, /loadMore/);
 	assert.match(contentSource, /mergeItems/);
 	assert.match(contentSource, /hasNextPage/);

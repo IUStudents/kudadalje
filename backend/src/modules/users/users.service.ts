@@ -48,6 +48,17 @@ export class UsersService {
 		private options: UsersServiceOptions = {},
 	) {}
 
+	async getPublicProfile(username: string, member: boolean) {
+		const user = await this.repo.findPublicProfile(username);
+		if (!user) throw new NotFoundError("Profile unavailable");
+		const { profileVisibility, role, ...profile } = user;
+		if (profileVisibility === "members" && !member)
+			return { membersOnly: true as const };
+		return {
+			membersOnly: false as const,
+			profile: { ...profile, role: role as Profile["role"] },
+		};
+	}
 	async getSettingsAggregate(
 		userId: string,
 		currentSessionId?: string,

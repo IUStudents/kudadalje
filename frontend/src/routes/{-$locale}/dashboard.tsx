@@ -21,7 +21,7 @@ export const Route = createFileRoute("/{-$locale}/dashboard")({
 		tab: isDashboardTab(search.tab) ? search.tab : undefined,
 	}),
 	loader: async ({ context }) => ({
-		t: await getTranslations(context.locale, ["profile"]),
+		t: await getTranslations(context.locale, ["profile", "universityDetail"]),
 	}),
 	head: ({ loaderData }) => ({
 		meta: loaderData

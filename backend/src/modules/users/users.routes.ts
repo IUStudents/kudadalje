@@ -8,7 +8,9 @@ import {
 	dashboardPostsResponseSchema,
 	dashboardQuerySchema,
 	dashboardRepliesResponseSchema,
+	profileParamsSchema,
 	profileSchema,
+	publicProfileSchema,
 	revokeAllSessionsResponseSchema,
 	revokeSessionParamsSchema,
 	revokeSessionResponseSchema,
@@ -66,6 +68,23 @@ function clearAuthCookies(req: FastifyRequest, reply: FastifyReply) {
 
 export const usersRoutes: FastifyPluginAsync = async (app) => {
 	const typed = app.withTypeProvider<ZodTypeProvider>();
+	typed.get(
+		"/profile/:username",
+		{
+			schema: {
+				params: profileParamsSchema,
+				response: { 200: publicProfileSchema },
+			},
+		},
+		async (req, reply) => {
+			reply.header("Cache-Control", "private, no-store");
+			if (req.session) await app.requireAuth(req, reply);
+			return createUsersService(req).getPublicProfile(
+				req.params.username,
+				!!req.principal,
+			);
+		},
+	);
 
 	typed.get(
 		"/me/settings",

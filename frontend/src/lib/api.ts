@@ -221,6 +221,8 @@ export interface DashboardAuthor {
 }
 
 export interface DashboardPost {
+	revision: number;
+	editedAt: string | null;
 	id: string;
 	universityId: string;
 	universitySlug: string;
@@ -247,6 +249,7 @@ export interface DashboardReply {
 	author: DashboardAuthor;
 	createdAt: string;
 	question: {
+		deletedAt: string | null;
 		id: string;
 		title: string;
 		universitySlug: string;
@@ -341,7 +344,7 @@ function isProblemDetails(value: unknown): value is ProblemDetails {
 	return typeof value === "object" && value !== null;
 }
 
-async function requestJson<T>(
+export async function requestJson<T>(
 	path: string,
 	init: RequestInit = {},
 ): Promise<T> {

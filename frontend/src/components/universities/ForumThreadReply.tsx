@@ -1,89 +1,228 @@
-import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import type { ForumReply } from "../../data/universities";
+import { useQueryClient } from "@tanstack/react-query";
 import {
-	getTranslations,
-	type Locale,
-	type Translations,
-} from "../../lib/locale.ts";
+	type FormEvent,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+import { ApiError, UnauthenticatedError } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
+import {
+	postReply,
+	type Question,
+	type Reply,
+	reconcile,
+	refreshForum,
+} from "../../lib/forum/api";
+import type { ReplyNode } from "../../lib/forum/replies";
+import type { Locale } from "../../lib/locale";
 import { formatMessage } from "../../lib/quiz/format";
-import { Icon } from "../ui/Icon";
-import ForumAuthor from "./ForumAuthor";
+import { outline } from "../ui/ConfirmationDialog";
+import { focus, submitButton } from "../ui/FormField";
+import ForumAuthor, { type ForumCopy } from "./ForumAuthor";
+import { QuestionDate, type QuestionManager } from "./QuestionManagement";
 
-const localeRoute = getRouteApi("/{-$locale}");
-
-type ForumThreadReplyProps = {
+export default function ForumThreadReply({
+	node,
+	renderReply,
+	uni,
+	t,
+	locale,
+}: {
+	node: ReplyNode;
+	renderReply: (reply: Reply) => ReactNode;
 	uni: string;
-	reply: ForumReply;
-};
-
-function ForumThreadReply({ reply, uni }: ForumThreadReplyProps) {
-	const { locale } = localeRoute.useRouteContext();
-	const [loaded, setLoaded] = useState<{
-		locale: Locale;
-		t: Translations<"profile">;
-	} | null>(null);
-
-	useEffect(() => {
-		let active = true;
-		void getTranslations(locale, ["profile"])
-			.then((t) => {
-				if (active) setLoaded({ locale, t });
-			})
-			.catch((error: unknown) => {
-				if (active)
-					console.error("Failed to load forum reply translations", error);
-			});
-		return () => {
-			active = false;
-		};
-	}, [locale]);
-
-	const [expanded, setExpanded] = useState(false);
-	const hasNested = reply.nestedReplies && reply.nestedReplies.length > 0;
-
-	if (loaded?.locale !== locale) return null;
-	const t = loaded.t.profile;
-
+	t: ForumCopy;
+	locale: Locale;
+}): ReactNode {
+	const { reply, children } = node;
 	return (
-		<li className="forum-reply">
-			<div className="flex flex-col gap-1">
-				<span className="font-sans text-sm leading-5 font-bold text-muted">
-					<ForumAuthor uni={uni} item={reply} />
+		<li
+			id={`reply-${reply.id}`}
+			tabIndex={-1}
+			className="scroll-mt-28 border-t border-sage py-3 wrap-anywhere focus-visible:outline-2"
+		>
+			<div className="flex flex-wrap items-center gap-x-3 text-sm font-bold text-muted">
+				<ForumAuthor
+					author={reply.author}
+					question={reply.questionId}
+					reply={reply.id}
+					uni={uni}
+					t={t}
+					locale={locale}
+				/>
+				<span className="ml-auto text-right">
+					<QuestionDate
+						date={reply.createdAt}
+						locale={locale}
+						copy={t.universityDetail.forum.question}
+					/>
 				</span>
-				<p className="font-sans text-base text-text">{reply.content[locale]}</p>
-
-				{hasNested && (
-					<button
-						type="button"
-						aria-expanded={expanded}
-						onClick={() => setExpanded(!expanded)}
-						className="mt-2 flex min-h-11 items-center gap-1 font-sans text-xs font-bold text-muted hover:underline"
-					>
-						<Icon
-							name="arrow-right"
-							width={12}
-							height={12}
-							className={expanded ? "-rotate-90" : "rotate-90"}
-						/>
-						{expanded
-							? t.hide
-							: formatMessage(t.more, {
-									count: reply.nestedReplies?.length ?? 0,
-								})}
-					</button>
-				)}
-
-				{expanded && hasNested && (
-					<ul>
-						{reply.nestedReplies?.map((nested) => (
-							<ForumThreadReply uni={uni} key={nested.id} reply={nested} />
-						))}
-					</ul>
-				)}
 			</div>
+			{renderReply(reply)}
+			{children.length > 0 && (
+				<ul className="mt-2 border-l border-sage pl-2 sm:pl-5 lg:pl-7">
+					{children.map((child) => (
+						<ForumThreadReply
+							key={child.reply.id}
+							node={child}
+							uni={uni}
+							t={t}
+							locale={locale}
+							renderReply={renderReply}
+						/>
+					))}
+				</ul>
+			)}
 		</li>
 	);
 }
 
-export default ForumThreadReply;
+export function ReplyComposer({
+	thread,
+	unavailable = false,
+	manager,
+	t,
+	posted,
+}: {
+	thread: Question;
+	unavailable?: boolean;
+	manager: QuestionManager;
+	t: ForumCopy;
+	posted: (id: string) => void;
+}) {
+	const { user, expireSession } = useAuth();
+	const client = useQueryClient();
+	const { forum } = t.universityDetail;
+	const [value, setValue] = useState(() => manager.replyDraft.current);
+	const [failed, setFailed] = useState(false);
+	const input = useRef<HTMLTextAreaElement>(null);
+	const sending = useRef(false);
+	const { pending, form } = manager;
+	const valid =
+		!unavailable &&
+		!!value.trim() &&
+		value.length <= 2000 &&
+		manager.canWrite &&
+		!pending;
+	useEffect(() => {
+		input.current?.focus();
+	}, []);
+	async function send(event: FormEvent) {
+		event.preventDefault();
+		if (!valid || !user || sending.current) return;
+		sending.current = true;
+		form.onPending(true);
+		setFailed(false);
+		try {
+			const reply = await postReply(thread.id, value, manager.parentId);
+			if (!input.current) return;
+			await reconcile(client, user.id, thread, "reply", reply);
+			if (!input.current) return;
+			manager.finishReply();
+			manager.setMessage(forum.posted);
+			posted(reply.id);
+		} catch (error) {
+			if (!input.current) return;
+			if (error instanceof UnauthenticatedError) expireSession();
+			else if (
+				manager.parentId &&
+				error instanceof ApiError &&
+				error.status === 400
+			) {
+				setFailed(true);
+				refreshForum(client, thread.universitySlug, thread.id, user.id);
+			} else if (
+				error instanceof ApiError &&
+				[404, 409, 403].includes(error.status)
+			) {
+				manager.finishReply();
+				manager.setMessage(forum.closed);
+				refreshForum(client, thread.universitySlug, thread.id, user.id);
+			} else setFailed(true);
+		} finally {
+			sending.current = false;
+			form.onPending(false);
+		}
+	}
+	return (
+		<form className="mt-4 grid gap-2" onSubmit={send} aria-busy={pending}>
+			<label className="font-bold" htmlFor="forum-reply">
+				{forum.yourReply}
+			</label>
+			<textarea
+				id="forum-reply"
+				ref={input}
+				rows={3}
+				required
+				value={value}
+				readOnly={pending || unavailable}
+				aria-describedby="reply-count"
+				aria-invalid={value.length > 2000}
+				placeholder={forum.placeholder}
+				className={`w-full scroll-mt-28 resize-y rounded-leaf border border-muted bg-bg px-4 py-3 text-text ${focus}`}
+				onChange={(e) => {
+					const el = e.currentTarget;
+					manager.replyDraft.current = el.value;
+					setValue(el.value);
+					form.onDirty(!!el.value);
+					setFailed(false);
+					el.style.height = "auto";
+					el.style.height = `${Math.min(320, el.scrollHeight + 2)}px`;
+				}}
+				onKeyDown={(e) => {
+					if (e.nativeEvent.isComposing) return;
+					if (e.key === "Escape" && !pending) {
+						e.preventDefault();
+						form.onCancel();
+					}
+					if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+						e.preventDefault();
+						e.currentTarget.form?.requestSubmit();
+					}
+				}}
+			/>
+			<div className="flex flex-wrap justify-between gap-2 text-sm text-muted">
+				<span>{forum.question.publicNotice}</span>
+				<span
+					id="reply-count"
+					className={value.length > 2000 ? "text-danger" : ""}
+				>
+					{formatMessage(forum.question.counter, {
+						count: value.length,
+						limit: 2000,
+					})}
+				</span>
+			</div>
+			{unavailable ? (
+				<p role="alert" className="text-danger">
+					{forum.parentUnavailable}
+				</p>
+			) : (
+				failed && (
+					<p role="alert" className="text-danger">
+						{forum.replyError}
+					</p>
+				)
+			)}
+			<div className="flex flex-wrap justify-end gap-3">
+				<button
+					type="button"
+					className={outline}
+					disabled={pending}
+					onClick={form.onCancel}
+				>
+					{forum.question.cancel}
+				</button>
+				<button
+					type="submit"
+					disabled={!valid}
+					className={`${submitButton} sm:w-auto disabled:opacity-60`}
+				>
+					{pending ? forum.question.pending : forum.post}
+				</button>
+			</div>
+		</form>
+	);
+}

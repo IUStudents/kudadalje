@@ -1,5 +1,7 @@
 # Task 12 · University forum questions
 
+> **Task 13 · 25 December 2026.** [Forum integration](ForumReplies.md) supersedes the demo workflow below. Questions persist in PostgreSQL. Authors manage open questions in the forum and Dashboard → Posts. Edits check the content revision. Deletion clears the question and keeps existing replies in a closed discussion. The previous test record documents the tab-local prototype.
+
 ## Student experience
 
 All four signed-in roles can open **Ask a question** above the threads on a university page. Guests follow the sign-in prompt. Opening a demo profile returns them to the same university, language and valid faculty selection with the title focused. Ordinary login and bookmark returns keep their own destinations.

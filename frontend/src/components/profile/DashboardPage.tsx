@@ -33,7 +33,7 @@ type DashboardSection = DashboardTab | "results";
 export default function DashboardPage() {
 	const { locale } = route.useRouteContext();
 	const {
-		t: { profile: t },
+		t: { profile: t, universityDetail },
 	} = route.useLoaderData();
 	const navigate = useNavigate();
 	const { user, status, verified, refreshSession, expireSession } = useAuth();
@@ -334,6 +334,8 @@ export default function DashboardPage() {
 						)
 					) : (
 						<DashboardContent
+							key={`${user.id}:${tab}`}
+							universityDetail={universityDetail}
 							tab={tab}
 							locale={locale}
 							t={t}

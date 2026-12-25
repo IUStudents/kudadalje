@@ -48,6 +48,8 @@ export function toDashboardPost(
 ): DashboardPost {
 	return {
 		id: post.id,
+		revision: post.revision,
+		editedAt: post.editedAt?.toISOString() ?? null,
 		universityId: post.universityId,
 		universitySlug: post.university.slug,
 		title: post.title,
@@ -67,6 +69,8 @@ export function toDashboardPost(
 }
 
 type DashboardPostRow = {
+	revision: number;
+	editedAt: Date | null;
 	id: string;
 	universityId: string;
 	university: { slug: string };
@@ -103,6 +107,7 @@ export function toDashboardReply(
 		createdAt: reply.createdAt.toISOString(),
 		question: {
 			id: reply.question.id,
+			deletedAt: reply.question.deletedAt?.toISOString() ?? null,
 			title: reply.question.title,
 			universitySlug: reply.question.university.slug,
 		},
@@ -119,7 +124,12 @@ type DashboardReplyRow = {
 	score: number;
 	author: { id: string; role: string } | null;
 	createdAt: Date;
-	question: { id: string; title: string; university: { slug: string } };
+	question: {
+		deletedAt: Date | null;
+		id: string;
+		title: string;
+		university: { slug: string };
+	};
 };
 function toReplyDashboard(reply: DashboardReplyRow): DashboardReplyRow {
 	return reply;

@@ -30,8 +30,9 @@ export const CATALOG_SEARCH = {
 
 export const FORUM = {
 	MAX_DEPTH: 5,
-	TITLE_MAX_LEN: 100,
-	BODY_MAX_LEN: 2000,
+	TITLE_MAX_LEN: 150,
+	QUESTION_MAX_LEN: 3000,
+	REPLY_MAX_LEN: 2000,
 } as const;
 
 export const SURVEY = {
