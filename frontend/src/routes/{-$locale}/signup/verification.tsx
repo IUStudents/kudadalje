@@ -13,6 +13,7 @@ export const Route = createFileRoute("/{-$locale}/signup/verification")({
 				locale={locale}
 				t={t}
 				registrationNotice={registrationNotice}
+				forumIntent={useLocation({ select: (l) => l.state.forumIntent })}
 			/>
 		);
 	},

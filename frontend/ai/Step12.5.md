@@ -1,5 +1,7 @@
 # Step 12.5 · Edit and delete forum questions
 
+> **Task 13 · 25 December 2026.** [Forum integration](ForumReplies.md) supersedes the demo workflow below. Questions persist in PostgreSQL. Authors manage open questions in the forum and Dashboard → Posts. Edits check the content revision. Deletion clears the question and keeps existing replies in a closed discussion. The previous test record documents the tab-local prototype.
+
 **Implemented 2026-12-21 · 🟡 P2 · Frontend · `fix/P2-task12.5`**
 
 Build on [Task 12 · Forum question submission](ForumQuestions.md) before [Task 13 · Forum comments and replies](FrontendPriorityQueue.md#13-forum-comments-and-replies). The planning branch is `fix/P2-task12`.
@@ -129,7 +131,7 @@ Extend [ForumQuestionForm](../src/components/universities/ForumQuestionForm.tsx)
 | Discard prompt | Entered text | Unsaved changes |
 | Placement | Standalone form above threads | Inside the selected card |
 
-Share the author actions and delete dialog between [ForumThreadCard](../src/components/universities/ForumThreadCard.tsx) and [ProfileDiscussions](../src/components/profile/ProfileDiscussions.tsx). Keep page-level state for the active editor, pending action and focus destination. Preserve each surface's existing layout. Keep the alert or status region mounted when a card disappears.
+Share the author actions and delete dialog between [ForumThreadCard](../src/components/universities/ForumThreadCard.tsx) and [DashboardContent](../src/components/profile/DashboardContent.tsx). Keep page-level state for the active editor, pending action and focus destination. Preserve each surface's existing layout. Keep the alert or status region mounted when a card disappears.
 
 ### Later integration
 

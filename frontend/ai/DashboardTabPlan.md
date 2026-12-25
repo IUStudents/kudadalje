@@ -1,5 +1,7 @@
 # Dashboard tabs: implementation and verification plan
 
+**Staging review · 25 December 2026.** The [dashboard](../src/components/profile/DashboardPage.tsx) has URL-selected tabs, paginated queries, active-panel rendering and intent prefetch. [Session verification](UniversalAuthentication.md#2-how-the-session-check-works) carries over for search-only changes on the verified dashboard path. The profile and active tab queries can start together after verification. The table below lists request paths, without implying an order. Unchecked items still need their stated evidence, including browser history, recovery, keyboard and account-isolation checks.
+
 **Goal:** A user opens a bookmarked university, presses Back, and lands on Bookmarks again. Direct links, refresh, Back and Forward should all select the correct tab without a document reload on tab changes. Fetch private data in the browser, only for the selected tab or a deliberate preview.
 
 **How to use this plan:** Work in task order. Change a subtask from `[ ]` to `[x]` **only after implementing it and passing its verification**. For review-only steps, record the finding. Add evidence by subtask ID to the branch tracker; one test may cover several IDs. If a check fails or cannot run, leave the item unchecked, record the blocker and revisit it. Reopen any item invalidated by a later change. Do not mark the feature complete until the final checks pass.
@@ -8,7 +10,7 @@
 
 Keep one `/{-$locale}/dashboard` route. Use an optional `tab` search parameter, not nested routes, storage, or a remembered last tab. A new Dashboard link without a tab intentionally opens Posts; browser Back restores the historical URL. Use stable English identifiers in both locales. Prefix English URLs with `/en` only on the frontend.
 
-| Bosnian URL (also test with `/en` prefix) | Selected section | Additional request on cold load after authenticated `/api/users/me` |
+| Bosnian URL (also test with `/en` prefix) | Selected section | Activity request on a verified cold load |
 | --- | --- | --- |
 | `/dashboard` | Posts | `/api/users/me/posts?page=1&pageSize=20` |
 | `/dashboard?tab=replies` | Replies | `/api/users/me/replies?page=1&pageSize=20` |

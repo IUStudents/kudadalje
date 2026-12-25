@@ -157,6 +157,13 @@ export default function SettingsPage() {
 				| SettingsNotifications,
 		) => {
 			if (!userId) return;
+			if (tab === "profile" || tab === "account") {
+				queryClient.removeQueries({
+					queryKey: ["member-profile"],
+					type: "inactive",
+				});
+				void queryClient.invalidateQueries({ queryKey: ["forum"] });
+			}
 			queryClient.setQueryData(
 				[...settingsTabOptions(userId, tab).queryKey],
 				data,

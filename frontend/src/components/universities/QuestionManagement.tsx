@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { type Discussion, discussionDate } from "../../lib/activity";
-import { useDemoSession } from "../../lib/demoSession";
-import { type DemoQuestion, ownedQuestion } from "../../lib/forum/questions";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { discussionDate } from "../../lib/activity";
+import { type DashboardPost, UnauthenticatedError } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
+import {
+	deleteQuestion,
+	type Question,
+	reconcile,
+	refreshForum,
+} from "../../lib/forum/api";
 import type { Locale, Translations } from "../../lib/locale";
 import { formatMessage } from "../../lib/quiz/format";
 import { ConfirmationDialog } from "../ui/ConfirmationDialog";
@@ -10,24 +17,43 @@ import { Icon } from "../ui/Icon";
 
 type Copy =
 	Translations<"universityDetail">["universityDetail"]["forum"]["question"];
-type Editor = "create" | DemoQuestion;
+export type Editable = Pick<
+	DashboardPost,
+	"id" | "title" | "body" | "universitySlug" | "revision"
+>;
+type Editor = "create" | Editable | { reply: string; parentId?: string };
 type Destination =
-	{ id: string; action?: "edit" | "delete" | "created" } | "start";
+	{ id: string; action?: "edit" | "delete" | "created" | "reply" } | "start";
 export type QuestionManager = ReturnType<typeof useQuestionManager>;
 
 export function useQuestionManager(
-	threads: Discussion[],
+	threads: {
+		id: string;
+		lockedAt?: string | null;
+		deletedAt?: string | null;
+	}[],
 	copy: Copy,
 	onDeleted?: (id: string) => void,
 ) {
-	const { account, deleteQuestion } = useDemoSession();
+	const { user, verified, expireSession } = useAuth();
+	const client = useQueryClient();
+	const alive = useRef(false);
+	useEffect(() => {
+		alive.current = true;
+		return () => {
+			alive.current = false;
+		};
+	}, []);
+	const canWrite = !!user && verified;
+	const account = canWrite ? user : null;
 	const [editor, setEditor] = useState<Editor>();
 	const [discard, setDiscard] = useState<{ next?: Editor }>();
-	const [removing, setRemoving] = useState<DemoQuestion>();
+	const [removing, setRemoving] = useState<Editable>();
 	const [failed, setFailed] = useState(false);
 	const [pending, setPending] = useState(false);
 	const [message, setMessage] = useState("");
 	const dirty = useRef(false);
+	const replyDraft = useRef("");
 	const deleting = useRef(false);
 	const start = useRef<HTMLElement | null>(null);
 	const [destination, setDestination] = useState<Destination>();
@@ -35,13 +61,21 @@ export function useQuestionManager(
 	useEffect(() => {
 		if (!destination) return;
 		if (destination === "start") {
-			(start.current ?? document.getElementById("question-title"))?.focus();
+			(
+				start.current ??
+				document.getElementById("question-title") ??
+				document.querySelector<HTMLElement>(
+					'[role="tab"][aria-selected="true"], [data-account-sections-select]',
+				)
+			)?.focus();
 		} else {
 			const { id, action } = destination;
 			const selector =
 				action === "edit" || action === "delete"
-					? `[data-action="${action}"]`
-					: "h2,h3[tabindex],input";
+					? `[data-action="manage"], [data-action="${action}"]`
+					: action === "reply"
+						? '[data-action="reply"]'
+						: "h2,h3[tabindex],input";
 			const element = document
 				.getElementById(id)
 				?.querySelector<HTMLElement>(selector);
@@ -57,15 +91,23 @@ export function useQuestionManager(
 
 	function switchTo(next?: Editor) {
 		dirty.current = false;
+		replyDraft.current = "";
 		setMessage("");
 		setEditor(next);
 		if (!next && editor)
 			setDestination(
-				editor === "create" ? "start" : { id: editor.id, action: "edit" },
+				editor === "create"
+					? "start"
+					: "reply" in editor
+						? {
+								id: editor.parentId ? `reply-${editor.parentId}` : editor.reply,
+								action: "reply",
+							}
+						: { id: editor.id, action: "edit" },
 			);
 	}
 	function request(next?: Editor) {
-		if (pending) return;
+		if (pending || !canWrite) return;
 		if (dirty.current) setDiscard({ next });
 		else switchTo(next);
 	}
@@ -76,20 +118,33 @@ export function useQuestionManager(
 		setDestination(editor === "create" ? { id, action: "created" } : { id });
 	}
 
-	async function confirmDelete(question: DemoQuestion) {
-		if (deleting.current) return;
+	async function changed(q: Question, kind: "create" | "edit" | "delete") {
+		if (!alive.current || !user) return;
+		await reconcile(client, user.id, q, kind);
+		if (!alive.current) return;
+		if (kind !== "delete") saved(q.id);
+	}
+	async function confirmDelete(question: Editable) {
+		if (deleting.current || !canWrite) return;
 		deleting.current = true;
 		setPending(true);
 		setFailed(false);
 		const index = threads.findIndex((thread) => thread.id === question.id);
 		const neighbor = threads[index + 1] ?? threads[index - 1];
 		try {
-			await deleteQuestion(question.id);
+			const q = await deleteQuestion(question.id);
+			await changed(q, "delete");
+			if (!alive.current) return;
+			if (replying === question.id) switchTo();
 			setRemoving(undefined);
 			setMessage(copy.deleted);
 			setDestination(neighbor ? { id: neighbor.id } : "start");
 			onDeleted?.(question.id);
-		} catch {
+		} catch (error) {
+			if (!alive.current) return;
+			if (error instanceof UnauthenticatedError) expireSession();
+			if (user)
+				refreshForum(client, question.universitySlug, question.id, user.id);
 			setFailed(true);
 		} finally {
 			deleting.current = false;
@@ -97,14 +152,35 @@ export function useQuestionManager(
 		}
 	}
 
-	const editing = editor && editor !== "create" ? editor : undefined;
+	const editing =
+		editor && editor !== "create" && !("reply" in editor) ? editor : undefined;
+	const replying =
+		editor && editor !== "create" && "reply" in editor
+			? editor.reply
+			: undefined;
+	const editorId = editing?.id ?? replying;
+	const selected = threads.find((q) => q.id === editorId);
+	const closed =
+		!!editorId && (!selected || !!selected.lockedAt || !!selected.deletedAt);
+	useEffect(() => {
+		if (!closed || pending) return;
+		dirty.current = false;
+		replyDraft.current = "";
+		setEditor(undefined);
+		setDiscard(undefined);
+		setMessage(copy.unavailable);
+	}, [closed, pending, copy.unavailable]);
 	const dialog = discard ? (
 		<ConfirmationDialog
 			dismiss={editing ? copy.keepEditing : copy.keep}
 			onClose={() => setDiscard(undefined)}
 			options={{
-				title: editing ? copy.discardEditTitle : copy.discardTitle,
-				body: editing ? copy.discardEditBody : copy.discardBody,
+				title: replying
+					? copy.discardReply
+					: editing
+						? copy.discardEditTitle
+						: copy.discardTitle,
+				body: editing || replying ? copy.discardEditBody : copy.discardBody,
 				destructive: true,
 				confirm: editing ? copy.discardChanges : copy.discard,
 				onConfirm: () => switchTo(discard.next),
@@ -138,7 +214,20 @@ export function useQuestionManager(
 	) : null;
 	return {
 		copy,
+		viewerId: user?.id,
 		account,
+		canWrite,
+		replying,
+		replyDraft,
+		parentId:
+			editor && editor !== "create" && "reply" in editor
+				? editor.parentId
+				: undefined,
+		finishReply() {
+			dirty.current = false;
+			replyDraft.current = "";
+			setEditor(undefined);
+		},
 		editor,
 		editing,
 		request,
@@ -147,14 +236,15 @@ export function useQuestionManager(
 		start,
 		message,
 		setMessage,
-		remove(question: DemoQuestion) {
+		remove(question: Editable) {
 			setFailed(false);
 			setMessage("");
 			setRemoving(question);
 		},
 		form: {
 			onCancel: () => request(),
-			onSaved: saved,
+			onSaved: changed,
+			canWrite,
 			onDirty: (value: boolean) => {
 				dirty.current = value;
 			},
@@ -170,7 +260,7 @@ export function QuestionDate({
 	copy,
 }: {
 	date: string;
-	updatedAt?: string;
+	updatedAt?: string | null;
 	locale: Locale;
 	copy: Copy;
 }) {
@@ -195,45 +285,116 @@ export function QuestionDate({
 	);
 }
 
-const action = `inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-leaf px-2 hover:bg-alt active:brightness-75 disabled:opacity-60 ${focus}`;
-export function QuestionFooter({
-	thread,
-	manager,
-	count,
-	t,
-	className,
-}: {
-	thread: Omit<Discussion, "replies">;
+type ActionProps = {
+	question: Editable;
 	manager: QuestionManager;
-	count: number;
-	t: Translations<"profile" | "universityDetail">;
-	className: string;
-}) {
-	const { forum } = t.universityDetail;
-	const question = ownedQuestion(manager.account, thread);
-	const { copy, pending } = manager;
+};
+
+export function QuestionActionMenu({ question, manager }: ActionProps) {
+	const id = useId();
+	const root = useRef<HTMLDivElement>(null);
+	const trigger = useRef<HTMLButtonElement>(null);
+	const [open, setOpen] = useState(false);
+
+	const dismiss = useCallback(() => {
+		setOpen(false);
+		trigger.current?.focus({ preventScroll: true });
+	}, []);
+
+	useEffect(() => {
+		if (!open) return;
+		function outside(event: Event) {
+			if (event.target instanceof Node && !root.current?.contains(event.target))
+				setOpen(false);
+		}
+		function closeOnEscape(event: KeyboardEvent) {
+			if (event.key === "Escape") dismiss();
+		}
+		document.addEventListener("pointerdown", outside);
+		document.addEventListener("focusin", outside);
+		document.addEventListener("keydown", closeOnEscape);
+		return () => {
+			document.removeEventListener("pointerdown", outside);
+			document.removeEventListener("focusin", outside);
+			document.removeEventListener("keydown", closeOnEscape);
+		};
+	}, [open, dismiss]);
+
 	return (
-		<div
-			className={`@container flex flex-wrap items-center justify-between gap-x-3 text-sm font-bold text-muted ${className}`}
-		>
-			<span>
-				{count === 0
-					? forum.noReplies
-					: count === 1
-						? t.profile.oneReply
-						: formatMessage(forum.replies, { count })}
-			</span>
-			{question && manager.editing?.id !== thread.id && (
-				<div className="flex w-full flex-wrap gap-1 @xs:w-auto">
+		<div ref={root} className="relative shrink-0">
+			<button
+				ref={trigger}
+				type="button"
+				data-action="manage"
+				aria-label={formatMessage(manager.copy.actionsLabel, {
+					title: question.title,
+				})}
+				aria-expanded={open}
+				aria-controls={id}
+				disabled={manager.pending}
+				className={`inline-flex size-11 cursor-pointer items-center justify-center rounded-leaf text-muted hover:bg-alt aria-expanded:bg-alt disabled:opacity-60 ${focus}`}
+				onClick={() => {
+					trigger.current?.focus({ preventScroll: true });
+					setOpen(!open);
+				}}
+			>
+				<svg
+					aria-hidden="true"
+					width="24"
+					height="24"
+					viewBox="0 0 24 24"
+					fill="currentColor"
+				>
+					<circle cx="5" cy="12" r="2" />
+					<circle cx="12" cy="12" r="2" />
+					<circle cx="19" cy="12" r="2" />
+				</svg>
+			</button>
+			<div
+				id={id}
+				hidden={!open}
+				className="absolute top-full right-0 z-10 mt-1 w-44 rounded-leaf border border-sage bg-surface p-1 text-sm font-bold shadow-lg"
+			>
+				<QuestionActions
+					question={question}
+					manager={manager}
+					onSelect={dismiss}
+				/>
+			</div>
+		</div>
+	);
+}
+
+const action = `inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-leaf px-2 hover:bg-alt active:brightness-75 disabled:opacity-60 ${focus}`;
+export function QuestionActions({
+	question,
+	manager,
+	onSelect,
+}: ActionProps & { onSelect?: () => void }) {
+	const { copy, pending } = manager;
+	const button = onSelect
+		? `${action} w-full justify-start`
+		: `${action} justify-center`;
+	return (
+		<>
+			{manager.account && manager.editing?.id !== question.id && (
+				<div
+					className={
+						onSelect ? "grid gap-1" : "flex w-full flex-wrap gap-1 @xs:w-auto"
+					}
+				>
 					<button
 						type="button"
 						data-action="edit"
-						className={`${action} text-muted scroll-mt-28`}
+						className={`${button} text-muted scroll-mt-28`}
 						disabled={pending}
 						aria-label={formatMessage(copy.editLabel, {
 							title: question.title,
 						})}
-						onClick={() => manager.request(question)}
+						onClick={() => {
+							onSelect?.();
+							manager.request(question);
+						}}
 					>
 						<Icon name="pen" className="size-4" />
 						{copy.edit}
@@ -241,18 +402,21 @@ export function QuestionFooter({
 					<button
 						type="button"
 						data-action="delete"
-						className={`${action} text-danger scroll-mt-28`}
-						disabled={pending}
+						className={`${button} text-danger scroll-mt-28`}
+						disabled={pending || !!manager.editor}
 						aria-label={formatMessage(copy.deleteLabel, {
 							title: question.title,
 						})}
-						onClick={() => manager.remove(question)}
+						onClick={() => {
+							onSelect?.();
+							manager.remove(question);
+						}}
 					>
 						<Icon name="trash" className="size-4" />
 						{copy.delete}
 					</button>
 				</div>
 			)}
-		</div>
+		</>
 	);
 }

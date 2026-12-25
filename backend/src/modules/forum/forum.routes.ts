@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
 	createQuestionBodySchema,
 	createReplyBodySchema,
+	editQuestionBodySchema,
 	moderationActionSchema,
 	questionIdParamsSchema,
 	questionSchema,
@@ -12,6 +13,7 @@ import {
 	reportBodySchema,
 	universitySlugParamsSchema,
 	voteBodySchema,
+	voteResultSchema,
 } from "../../contracts/forum.js";
 import { UnauthorizedError } from "../../lib/errors.js";
 import { ForumRepository } from "./forum.repository.js";
@@ -29,6 +31,59 @@ function actorOf(req: {
 
 export const forumRoutes: FastifyPluginAsync = async (app) => {
 	const typed = app.withTypeProvider<ZodTypeProvider>();
+	// Forum reads include the signed-in member's vote. Guests can still read.
+	app.addHook("preHandler", async (req, reply) => {
+		reply.header("Cache-Control", "private, no-store");
+		if ((req.method === "GET" || req.method === "HEAD") && req.session)
+			await app.requireAuth(req, reply);
+	});
+	typed.get(
+		"/questions/:id",
+		{
+			schema: {
+				params: questionIdParamsSchema,
+				response: { 200: questionSchema },
+			},
+		},
+		async (req) =>
+			new ForumService(new ForumRepository(req.server.prisma)).getQuestion(
+				req.params.id,
+				req.principal?.userId,
+			),
+	);
+	typed.patch(
+		"/questions/:id",
+		{
+			preHandler: [app.requireAuth],
+			schema: {
+				params: questionIdParamsSchema,
+				body: editQuestionBodySchema,
+				response: { 200: questionSchema },
+			},
+		},
+		async (req) =>
+			new ForumService(new ForumRepository(req.server.prisma)).manageQuestion(
+				req.params.id,
+				actorOf(req),
+				req.body,
+			),
+	);
+	typed.delete(
+		"/questions/:id",
+		{
+			preHandler: [app.requireAuth],
+			schema: {
+				params: questionIdParamsSchema,
+				response: { 200: questionSchema },
+			},
+		},
+		async (req) =>
+			new ForumService(new ForumRepository(req.server.prisma)).manageQuestion(
+				req.params.id,
+				actorOf(req),
+				null,
+			),
+	);
 	const paginatedQuestions = z.object({
 		items: z.array(questionSchema),
 		page: z.number().int(),
@@ -47,7 +102,11 @@ export const forumRoutes: FastifyPluginAsync = async (app) => {
 		},
 		async (req) => {
 			const svc = new ForumService(new ForumRepository(req.server.prisma));
-			return svc.listQuestions(req.params.slug, req.query);
+			return svc.listQuestions(
+				req.params.slug,
+				req.query,
+				req.principal?.userId,
+			);
 		},
 	);
 
@@ -82,7 +141,7 @@ export const forumRoutes: FastifyPluginAsync = async (app) => {
 		},
 		async (req) => {
 			const svc = new ForumService(new ForumRepository(req.server.prisma));
-			return svc.listReplies(req.params.id);
+			return svc.listReplies(req.params.id, req.principal?.userId);
 		},
 	);
 
@@ -107,31 +166,31 @@ export const forumRoutes: FastifyPluginAsync = async (app) => {
 		},
 	);
 
-	typed.post(
-		"/questions/:id/votes",
-		{
-			schema: { params: questionIdParamsSchema, body: voteBodySchema },
-			preHandler: [app.requireAuth],
-		},
-		async (req, reply) => {
-			const svc = new ForumService(new ForumRepository(req.server.prisma));
-			await svc.voteQuestion(actorOf(req), req.params.id, req.body.voteValue);
-			return reply.code(204).send();
-		},
-	);
-
-	typed.post(
-		"/replies/:id/votes",
-		{
-			schema: { params: questionIdParamsSchema, body: voteBodySchema },
-			preHandler: [app.requireAuth],
-		},
-		async (req, reply) => {
-			const svc = new ForumService(new ForumRepository(req.server.prisma));
-			await svc.voteReply(actorOf(req), req.params.id, req.body.voteValue);
-			return reply.code(204).send();
-		},
-	);
+	for (const kind of ["questions", "replies"] as const) {
+		const path = `/${kind}/:id/votes`;
+		const schema = {
+			params: questionIdParamsSchema,
+			response: { 200: voteResultSchema },
+		};
+		const service = new ForumService(new ForumRepository(app.prisma));
+		typed.post(
+			path,
+			{
+				schema: { ...schema, body: voteBodySchema },
+				preHandler: [app.requireAuth],
+			},
+			async (req) =>
+				service.vote(actorOf(req), kind, req.params.id, req.body.voteValue),
+		);
+		typed.delete(
+			path,
+			{
+				schema,
+				preHandler: [app.requireAuth],
+			},
+			async (req) => service.vote(actorOf(req), kind, req.params.id, null),
+		);
+	}
 
 	typed.post(
 		"/questions/:id/reports",

@@ -52,3 +52,7 @@ Scores come from the O*NET Database (USDOL/ETA, CC BY 4.0), which requires the a
 - Review of the occupation–program links and the subject mapping
 - Server persistence for signed-in users (blueprint: dashboard and `GET /me`)
 - No locale switcher yet. The route selects Bosnian at `/quiz` and English at `/en/quiz`.
+- Real program catalogue and reviewed RIASEC codes per program (content-seed / Catalog API)
+- Submit completed results for signed-in users and refresh the dashboard’s saved summaries.
+
+The [language switcher](blueprint.md#route-locale-and-navigation) changes between `/quiz` and `/en/quiz`. Keep question IDs and scoring stable across languages.

@@ -1073,8 +1073,31 @@ export class UsersRepository {
 		});
 	}
 
+	async findPublicProfile(username: string) {
+		return this.prisma.user.findUnique({
+			where: {
+				username,
+				isDeactivated: false,
+				status: { in: ["active", "pending"] },
+			},
+			select: {
+				profileVisibility: true,
+				username: true,
+				firstName: true,
+				lastName: true,
+				role: true,
+				avatarUrl: true,
+				bio: true,
+			},
+		});
+	}
 	async findMyPosts(userId: string, query: DashboardQuery) {
-		const where = { authorId: userId, status: { in: ["visible", "pending"] } };
+		const where = {
+			authorId: userId,
+			deletedAt: null,
+			university: { status: "published", deleted: false },
+			status: { in: ["visible", "pending"] },
+		};
 		const [items, total] = await this.prisma.$transaction([
 			this.prisma.question.findMany({
 				where,
@@ -1095,7 +1118,10 @@ export class UsersRepository {
 		const where = {
 			authorId: userId,
 			status: { in: ["visible", "pending"] },
-			question: { status: { in: ["visible", "pending"] } },
+			question: {
+				university: { status: "published", deleted: false },
+				status: { in: ["visible", "pending"] },
+			},
 		};
 		const [items, total] = await this.prisma.$transaction([
 			this.prisma.reply.findMany({
@@ -1106,6 +1132,7 @@ export class UsersRepository {
 						select: {
 							id: true,
 							title: true,
+							deletedAt: true,
 							university: { select: { slug: true } },
 						},
 					},

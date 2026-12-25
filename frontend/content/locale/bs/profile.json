@@ -93,5 +93,6 @@
 		"replyCount": "Odgovori",
 		"score": "Bodovi",
 		"savedAt": "Sačuvano"
-	}
+	},
+	"deletedQuestion": "Autor je izbrisao ovo pitanje."
 }

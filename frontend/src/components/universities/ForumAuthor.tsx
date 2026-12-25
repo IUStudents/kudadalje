@@ -1,67 +1,44 @@
-import { getRouteApi, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import type { ForumReply } from "../../data/universities";
-import { canSeeProfile } from "../../lib/demoAccounts";
-import { useDemoSession } from "../../lib/demoSession";
-import {
-	getTranslations,
-	type Locale,
-	type Translations,
-} from "../../lib/locale.ts";
+import { Link, useSearch } from "@tanstack/react-router";
+import type { Author } from "../../lib/forum/api";
+import type { Locale, Translations } from "../../lib/locale";
 
-const localeRoute = getRouteApi("/{-$locale}");
+export type ForumCopy = Translations<"profile" | "universityDetail">;
 
 export default function ForumAuthor({
-	item,
+	author,
+	question,
+	reply,
 	uni,
+	t,
+	locale,
 }: {
+	author: Author;
+	question: string;
+	reply?: string;
 	uni: string;
-	item: Pick<ForumReply, "username" | "author" | "role">;
+	t: ForumCopy;
+	locale: Locale;
 }) {
-	const { locale } = localeRoute.useRouteContext();
-	const [loaded, setLoaded] = useState<{
-		locale: Locale;
-		t: Translations<"profile">;
-	} | null>(null);
-	useEffect(() => {
-		let active = true;
-		void getTranslations(locale, ["profile"])
-			.then((t) => {
-				if (active) setLoaded({ locale, t });
-			})
-			.catch((error: unknown) => {
-				if (active)
-					console.error("Failed to load forum author translations", error);
-			});
-		return () => {
-			active = false;
-		};
-	}, [locale]);
-	const { accounts, viewer } = useDemoSession();
-	if (loaded?.locale !== locale) return null;
-	const t = loaded.t.profile;
-	const account = accounts.find((a) => a.profile.username === item.username);
-	if (!account || account.inactive)
-		return (
-			<span>
-				{item.author} · {t.roles[item.role]}
-			</span>
-		);
-	const p = account.profile;
-	const author = canSeeProfile(account, viewer)
-		? `${p.firstName} ${p.lastName.charAt(0)}.`
-		: item.author;
+	const faculty = useSearch({
+		from: "/{-$locale}/universities/$uni",
+		select: (s) => s.faculty,
+	});
+	if (!author.username || !author.role)
+		return <span>{t.universityDetail.forum.deletedUser}</span>;
 	return (
-		<Link
-			to="/{-$locale}/profile/$username"
-			params={{
-				locale: locale === "en" ? "en" : undefined,
-				username: p.username,
-			}}
-			search={{ from: uni }}
-			className="inline-flex min-h-11 items-center rounded-sm font-bold text-muted hover:underline focus-visible:outline-2"
-		>
-			{author} · {t.roles[p.role]}
-		</Link>
+		<span className="wrap-anywhere">
+			<Link
+				to="/{-$locale}/profile/$username"
+				params={{
+					locale: locale === "en" ? "en" : undefined,
+					username: author.username,
+				}}
+				search={{ from: uni, faculty, question, reply }}
+				className="inline-flex min-h-11 items-center hover:underline focus-visible:outline-2"
+			>
+				{author.displayName}
+			</Link>{" "}
+			· {t.profile.dashboard.roles[author.role]}
+		</span>
 	);
 }

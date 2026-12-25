@@ -2,7 +2,7 @@
 
 ## What students can do
 
-From a completed quiz or the high school student's latest result in My profile, open Share. The same native dialog opens as a bottom sheet below 640px and a centered panel above. It follows the site theme. The downloaded files use a fixed light palette.
+Open Share from a completed quiz. The current [dashboard](Dashboard.md#current-sign-in-and-dashboard) lists saved summaries without the Share action. The same native dialog opens as a bottom sheet below 640px and a centered panel above. It follows the site theme. The downloaded files use a fixed light palette.
 
 | Action | Contents and behavior |
 | --- | --- |
@@ -11,13 +11,13 @@ From a completed quiz or the high school student's latest result in My profile, 
 | Download as PDF | A4 report with selectable text, interest descriptions, six ranked scores, three occupations with one study program each, reasons, matching subjects, preference warnings and attribution. Long reports continue on another page. |
 | Download as PNG | Anonymous 1080 × 1350px card with six scores and three occupations with one study program each. Balanced interests get a short notice. |
 
-The dialog identifies named reports before download. Only a signed-in high school or university student's first and last name appear on the PDF. Guests, alumni and experts receive anonymous reports. Filenames, metadata, images and shared text omit account details. Downloads remain on the device until removed by its owner. No public link, server export endpoint, analytics or new storage key is involved.
+The dialog identifies named reports before download. The PDF can include the name of a high school or university student from the demo session. API login alone does not supply that identity. Guests, alumni and experts receive anonymous reports. Filenames, metadata, images and shared text omit account details. Downloads remain on the device until removed by its owner. No public link, server export endpoint, analytics or new storage key is involved.
 
 ## Data flow
 
-[QuizResults](../src/components/quiz/QuizResults.tsx) reads the current completion. [ProfileQuizResults](../src/components/profile/ProfileQuizResults.tsx) uses the saved completion even during a retake. Both feed the existing scoring output into the [localized summary](../src/lib/quiz/resultSummary.ts). The student name travels separately to the PDF renderer. Occupations come from the API, so Share appears once they load.
+[QuizResults](../src/components/quiz/QuizResults.tsx) reads the current completion. The legacy demo component [ProfileQuizResults](../src/components/profile/ProfileQuizResults.tsx) uses the saved completion even during a retake. Both feed the existing scoring output into the [localized summary](../src/lib/quiz/resultSummary.ts). The student name travels separately to the PDF renderer. Keep the quiz sample and the university catalog distinct.
 
-[ShareResults](../src/components/quiz/ShareResults.tsx) opens the native dialog, restores focus and ignores pending file generation after close. It retains a temporary download link for browsers needing a second tap. Closing or replacing the link releases the object URL. Both routes use the current URL locale and the paired `quiz.json` dictionaries, independent of account preferences.
+[ShareResults](../src/components/quiz/ShareResults.tsx) opens the native dialog, restores focus and ignores pending file generation after close. It retains a temporary download link for browsers needing a second tap. Closing or replacing the link releases the object URL. Both components use the current URL locale and the paired `quiz.json` dictionaries, independent of account preferences.
 
 - [PDF](../src/lib/quiz/export/pdf.ts) dynamically loads `pdf-lib` and `@pdf-lib/fontkit`, embeds font subsets and measures each block. A name outside the font repertoire uses browser rendering for its row. A detected missing glyph produces a localized error.
 - [PNG](../src/lib/quiz/export/png.ts) draws the summary directly on a canvas. Check the longest occupation names in both languages when editing the occupations.

@@ -93,5 +93,6 @@
 		"replyCount": "Replies",
 		"score": "Score",
 		"savedAt": "Saved"
-	}
+	},
+	"deletedQuestion": "This question was deleted by its author."
 }

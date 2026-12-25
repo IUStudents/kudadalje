@@ -7,15 +7,14 @@
 			"id": "introduction",
 			"heading": "Introduction",
 			"paragraphs": [
-				"KudaDalje helps students and families explore study options in Sarajevo. This policy covers the current demo, whether you browse as a guest or open a sample profile.",
-				"Use fictional details when trying features. On a shared device, someone who opens the same tab may see your changes."
+				"KudaDalje helps students explore study options. This policy covers guests and registered members."
 			]
 		},
 		{
 			"id": "information",
 			"heading": "Information we use",
 			"paragraphs": [
-				"The names on sample profiles and the posts in example discussions are fictional. What you enter depends on the features you use."
+				"The information you provide depends on which features you use."
 			],
 			"items": [
 				"Forms and profiles can include a name, username, email address, role, photo and links.",
@@ -39,8 +38,8 @@
 			],
 			"items": [
 				"Your theme and cookie choices can last across visits until you change them or clear site data.",
-				"The tab remembers the active profile until you sign out or the session ends. Each demo account in that tab has separate edits, bookmarks and quiz progress. These survive refresh and sign-out, usually until you close the tab. Guest progress stays separate.",
-				"Comparison selections reset when you refresh or leave the page. Registration and survey entries stay in their forms.",
+				"We store your account, questions, replies and votes on the server. Everyone can see the net score. Your individual vote is visible only to you on the forum. Signing out ends your session and leaves your posts in place.",
+				"The browser stores quiz progress and demo bookmarks locally. Comparison selections reset when you leave the page.",
 				"If your browser blocks storage, changes may last only in memory and disappear when you refresh."
 			]
 		},
@@ -48,7 +47,7 @@
 			"id": "cookies",
 			"heading": "Cookies and preferences",
 			"paragraphs": [
-				"Essential features such as resuming the quiz use browser storage. We also use it to remember your theme and cookie choices. The analytics and marketing options are for possible future services. The demo currently loads neither type of tool.",
+				"Cookies keep you signed in and remember your language. Browser storage keeps your theme and cookie preferences.",
 				"You can read both documents before deciding. Reading them gives no consent. Reopen Cookie Settings here or in the footer to review your choices."
 			]
 		},
@@ -56,7 +55,7 @@
 			"id": "quiz",
 			"heading": "Quiz and recommendations",
 			"paragraphs": [
-				"Your individual answers stay in your browser, which turns them into six scores by interest type. When you open your results, your browser sends those six numbers and your preferences for subjects, university type, language and budget to our server. The server uses them only to find occupations and study programs and does not store them. Guests and each profile have separate progress. High school student profiles also show the latest completed result.",
+				"Your browser compares your answers and preferences with sample programs. The result stays in the browser.",
 				"When you choose to share, your device may offer a list of apps. If sharing is unavailable or fails, we try to copy the text to your clipboard. If that fails too, you can copy it manually. Be mindful of what stays on a shared device’s clipboard.",
 				"Your browser creates PDF and PNG files on your device. PDFs for signed-in high school and university students include the first and last name on their profile. The image and shared text leave out your name. Downloaded files stay on your device. You choose who receives them."
 			]
@@ -65,15 +64,14 @@
 			"id": "profiles",
 			"heading": "Profiles and bookmarks",
 			"paragraphs": [
-				"You can edit a sample profile and bookmark universities, faculties and programs. Your browser processes the photo you select on your device and saves a smaller copy with the profile.",
-				"Visibility settings change the profile preview in the demo. Anyone using the same tab can select a sample account, so try a fictional name and a picture that does not identify you."
+				"Your profile can show your name, username, role, photo and biography. Choose publicly visible or members only in Settings."
 			]
 		},
 		{
 			"id": "content",
 			"heading": "User-generated content",
 			"paragraphs": [
-				"Text and links you add to a profile may appear in its preview. Questions you post in a forum are stored in this browser tab and may remain after you refresh or sign out. Anyone using the same tab can read them. Leave out sensitive information."
+				"Anyone can read your forum questions and replies, including your first name, last initial, role and profile link, even if only members can open the profile. Avoid sensitive details."
 			]
 		},
 		{
@@ -94,9 +92,9 @@
 				"You can review and change information on the device you used."
 			],
 			"items": [
-				"In Settings, edit your profile, change its visibility or download a JSON copy of your account data. Keep the downloaded file safe.",
-				"You can edit or permanently delete individual questions on the university forum or in your posts. Changes apply in this tab and to future exports. Copies you already downloaded stay unchanged.",
-				"Select a bookmark again to remove it. Deactivating or deleting an account affects only the demo in the current tab.",
+				"Use Settings to edit your profile or download a CSV copy of your data. Keep the file safe.",
+				"You can edit or delete your questions in open discussions. Deleting a question removes its text and closes the discussion. Existing replies remain.",
+				"Deleting your account removes your name and profile link from posts. The text of questions and replies remains and may identify you if you included personal information.",
 				"Clear this site’s data in your browser and close its tabs to remove local preferences and end the session. Manage downloaded files and sent messages separately."
 			]
 		},

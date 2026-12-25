@@ -9,7 +9,7 @@
 		"start": "node server/index.mjs",
 		"preview": "npm run build && npm run start",
 		"check": "tsr generate && tsc --noEmit",
-		"test": "vitest run --environment jsdom"
+		"test": "vitest run --environment jsdom --exclude \"tests/*.test.mjs\" && node --test tests/*.test.mjs"
 	},
 	"description": "",
 	"main": "index.js",

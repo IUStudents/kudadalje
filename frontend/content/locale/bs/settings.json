@@ -66,7 +66,7 @@
 	"deactivate": "Deaktiviraj račun",
 	"deactivateText": "Profil će biti skriven do naredne prijave. Sačuvane stavke će vas čekati.",
 	"delete": "Obriši račun",
-	"deleteText": "Profil, objave, odgovori i sačuvane stavke bit će trajno uklonjeni. Ova radnja je nepovratna.",
+	"deleteText": "Tvoj profil i sačuvane stavke bit će izbrisani. Pitanja i odgovori ostaju bez imena i linka na tvoj profil. Ovu radnju ne možeš poništiti.",
 	"cancel": "Odustani",
 	"close": "Zatvori",
 	"previewOnly": "Ova opcija nije dostupna.",

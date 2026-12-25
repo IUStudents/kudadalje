@@ -29,7 +29,7 @@ QueryClientProvider
 ## 2. How the session check works
 
 1. **Initialize.** During server rendering the session starts as `{ status: "loading", user: null }`. The browser API client runs after hydration. Keep private requests out of server-rendered route loaders that use this browser client.
-2. **Trigger a check.** The provider checks on mount, on each completed navigation through the router's `onResolved` event, and when the window regains focus. A retry button can call `refreshSession()`. Reading `useAuth()` or re-rendering a component creates no extra request.
+2. **Trigger a check.** The provider checks on mount, on resolved navigation and when the window regains focus. When only the search string changes on the same previously verified dashboard or settings path, it carries verification to the new location key without another session request. A retry button can call `refreshSession()`. Reading `useAuth()` or re-rendering a component creates no extra request.
 3. **Identify the navigation.** The provider combines the history entry's `__TSR_key` and the URL. It records which location received the latest accepted result.
 4. **Fetch the session.** TanStack Query shares concurrent requests under `["auth", "me"]`. The provider passes an abort signal to `getCurrentUser()`.
 5. **Send cookies.** The browser requests `GET /api/auth/me` with `credentials: "include"` and `cache: "no-store"`. The server checks the session cookies. The client validates the returned `user` object.
@@ -69,7 +69,7 @@ The next check treats a completed result as stale. Inactive session queries are 
 
 1. [AuthPage](../src/components/auth/AuthPage.tsx) reads `login`, `user`, `status` and `verified` from the provider. On the login route it waits for verification and redirects a verified signed-in user to the localized dashboard.
 2. A guest sees the form. A session service failure leaves the form available with a warning.
-3. [LoginForm](../src/components/auth/LoginForm.tsx) validates the input and passes `{ identifier, password, rememberMe }` to `handleSubmit()`.
+3. [LoginForm](../src/components/auth/LoginForm.tsx) accepts an email address or username in one field. It trims the identifier, preserves the password exactly and passes `{ identifier, password, rememberMe }` to `handleSubmit()`.
 4. The provider cancels pending checks and sends `POST /api/auth/login`. On success it applies the returned user immediately. The form handles invalid credentials, pending or suspended accounts, validation failures and service errors.
 5. The login page navigates with `replace: true`, preserving the locale. The completed dashboard navigation triggers another session check. Only then can the private dashboard query run.
 
@@ -79,7 +79,7 @@ Signup calls `POST /api/auth/register`. When `verificationRequired` is true, the
 
 ### Logout
 
-[AccountMenu](../src/components/header/AccountMenu.tsx) and the dashboard call the shared `logout()`. The provider cancels pending checks, posts to `/api/auth/logout` and treats success or a `401` as a signed-out session. It clears the profile cache and redirects to login. On the dashboard, the page handles the guest redirect itself.
+[AccountMenu](../src/components/header/AccountMenu.tsx) calls the shared `logout()`. The provider cancels pending checks, posts to `/api/auth/logout` and treats success or a `401` as a signed-out session. It clears the profile cache and redirects to login. On the dashboard, the page handles the guest redirect itself.
 
 Other failures preserve the session and set `logoutError`. Use `loggingOut` to disable repeated submissions. Checks requested during login or logout are deferred. If the operation fails, the provider replays a skipped check.
 
@@ -92,7 +92,7 @@ Other failures preserve the session and set `logoutError`. Use `loggingOut` to d
 | Public | Home, About, Contact | Render immediately. The shared header already reads auth state. |
 | Public with member actions | Universities, Programs, Quiz | Keep browsing available. Gate saving, posting and other member actions individually. |
 | Guest-only | Login | Redirect verified signed-in visitors to the dashboard. |
-| Protected | Dashboard, future API-backed Settings | Wait for verification, redirect guests and show retry UI on errors. |
+| Protected | Dashboard and Settings | Wait for verification, redirect guests and show retry UI on errors. |
 | Role-protected | Future admin pages | Require a verified user, then check the required permissions. Enforce permissions on every restricted server endpoint. |
 
 ### Step 2 — Read the shared context
@@ -131,7 +131,7 @@ function BookmarkAction() {
 }
 ```
 
-Preserve the existing locale and bookmark or forum intent when linking to login. Real login currently opens the dashboard. It does not automatically replay a pending demo action.
+A validated forum intent returns the signed-in visitor to the localized university and composer. A bookmark intent takes precedence. Ordinary login opens the dashboard.
 
 ### Step 4 — Reuse a guard for a whole private page
 
@@ -174,7 +174,7 @@ export default function RequireAuth({
 }
 ```
 
-Example for a future API-backed Settings page. The user ID key resets component state when accounts change.
+This proposed guard illustrates how to reset component state by user ID. The [current Settings page](../src/components/settings/SettingsPage.tsx) uses `useAuth()` directly and queries settings by user ID and tab.
 
 ```tsx
 function SettingsPage() {
@@ -230,9 +230,9 @@ useEffect(() => {
 ## 6. Suggested migration order
 
 1. Keep the existing provider, browser API client, login and registration flows. Extract the proposed guard from Dashboard and verify the existing behavior.
-2. Migrate [Settings](../src/components/settings/SettingsPage.tsx) and its child forms together. Replace the demo account checks and data operations with real account APIs. Use the shared layout without the legacy demo gate.
-3. Migrate [bookmarks](../src/components/ui/BookmarkButton.tsx) and [forum actions](../src/components/universities/UniversityForum.tsx). Keep browsing public. Verify write permissions and ownership on the server.
-4. Connect [quiz results](../src/components/quiz/QuizResults.tsx) to authenticated saving while preserving guest progress. Load [public profiles](../src/components/profile/ProfilePage.tsx) through an API that enforces visibility.
+2. Keep [Settings](../src/components/settings/SettingsPage.tsx) on the owner-scoped settings API. Complete email-change verification separately from signup verification.
+3. Migrate catalog bookmark writes. [Forum actions](ForumReplies.md) already require authenticated accounts and enforce author permissions on the server.
+4. Connect [quiz results](../src/components/quiz/QuizResults.tsx) to authenticated saving while preserving guest progress. The [public profile API](../src/components/profile/ProfilePage.tsx) now enforces visibility.
 5. Remove [DemoSessionProvider](../src/lib/demoSession.tsx) only after all consumers and local data dependencies have been migrated.
 
 Confirm each feature's API contract before replacing demo behavior. Real login and the tab-local demo account are independent. Keep new messages in the Bosnian and English translation files and preserve unprefixed Bosnian routes and the English `/en` prefix.
