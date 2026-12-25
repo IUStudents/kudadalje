@@ -25,17 +25,36 @@ export default function HeaderSearch({
 		const close = () => {
 			setOpen(false);
 			search.clear();
+		};
+		const closeAndFocusTrigger = () => {
+			setOpen(false);
+			search.clear();
 			trigger.current?.focus({ preventScroll: true });
+		};
+		const isInside = (event: Event) => {
+			const path =
+				typeof event.composedPath === "function" ? event.composedPath() : [];
+			return (
+				path.includes(element) ||
+				(event.target instanceof Node && element.contains(event.target))
+			);
+		};
+		const closeOutside = (event: Event) => {
+			if (!isInside(event)) close();
 		};
 		const observer = new ResizeObserver(([entry]) => {
 			if (!entry) return;
-			if (!entry.contentRect.width) close();
+			if (!entry.contentRect.width) closeAndFocusTrigger();
 			else setCompact(entry.contentRect.width < 280);
 		});
 		observer.observe(element);
+		document.addEventListener("click", closeOutside);
+		document.addEventListener("focusin", closeOutside);
 		const unsubscribe = router.subscribe("onBeforeNavigate", close);
 		return () => {
 			observer.disconnect();
+			document.removeEventListener("click", closeOutside);
+			document.removeEventListener("focusin", closeOutside);
 			unsubscribe();
 		};
 	}, [open, router, search.clear]);
@@ -54,7 +73,10 @@ export default function HeaderSearch({
 					aria-label={common.header.search}
 					aria-controls={id}
 					aria-expanded={open}
-					onClick={() => setOpen(!open)}
+					onClick={() => {
+						if (open) dismiss();
+						else setOpen(true);
+					}}
 					className="absolute top-1/2 left-0 z-10 -translate-y-1/2 motion-reduce:transition-none"
 				>
 					<Icon

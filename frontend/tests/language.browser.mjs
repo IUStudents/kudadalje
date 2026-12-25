@@ -180,9 +180,25 @@ test("the switch fits with guest and member controls in both themes", async (t) 
 				);
 				await theme.click();
 				const dark = await theme.getAttribute("aria-pressed");
+				let guestWidths = null;
+				if (!member && width >= 1024) {
+					guestWidths = await page
+						.locator('header a[href$="/login"], header a[href$="/signup"]')
+						.evaluateAll((els) =>
+							els.map((el) => Math.round(el.getBoundingClientRect().width)),
+						);
+				}
 				await link.click();
 				await checkLanguage(page, lang === "bs" ? "en" : "bs");
 				assert.equal(await theme.getAttribute("aria-pressed"), dark);
+				if (guestWidths) {
+					const afterWidths = await page
+						.locator('header a[href$="/login"], header a[href$="/signup"]')
+						.evaluateAll((els) =>
+							els.map((el) => Math.round(el.getBoundingClientRect().width)),
+						);
+					assert.deepEqual(afterWidths, guestWidths, `${width} ${lang}`);
+				}
 			}
 		}
 	}

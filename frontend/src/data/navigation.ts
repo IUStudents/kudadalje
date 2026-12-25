@@ -13,6 +13,16 @@ const NAV_HREFS = {
 	quiz: "/quiz",
 } as const;
 
+export const MOBILE_NAV_DESTINATIONS = [
+	"about",
+	"universities",
+	"compare",
+	"contact",
+	"quiz",
+] as const;
+
+export type MobileNavDestination = (typeof MOBILE_NAV_DESTINATIONS)[number];
+
 export function localizeHref(href: string, locale: Locale): string {
 	return locale === "en" ? `/en${href}` : href;
 }

@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HeaderSearch from "../src/components/header/HeaderSearch";
@@ -57,17 +63,23 @@ const common = {
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	searchState.value = "sof";
+	searchState.items = [];
 });
 
+function stubResizeObserver() {
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
+}
+
 describe("HeaderSearch", () => {
-	it("hides suggestions on an outside click and restores them in the input", async () => {
-		vi.stubGlobal(
-			"ResizeObserver",
-			class {
-				observe() {}
-				disconnect() {}
-			},
-		);
+	it("closes the pill, deletes text, and hides suggestions on an outside click", async () => {
+		stubResizeObserver();
 		const user = userEvent.setup();
 		render(<HeaderSearch common={common} locale="en" />);
 		const trigger = screen.getByRole("button", { name: "Search" });
@@ -76,10 +88,57 @@ describe("HeaderSearch", () => {
 		expect(screen.getByRole("listbox")).not.toBeNull();
 
 		fireEvent.click(document.body);
-		expect(trigger.getAttribute("aria-expanded")).toBe("true");
+		expect(trigger.getAttribute("aria-expanded")).toBe("false");
+		expect(searchState.clear).toHaveBeenCalled();
 		expect(screen.queryByRole("listbox")).toBeNull();
+	});
 
-		await user.click(screen.getByRole("combobox"));
-		expect(screen.getByRole("listbox")).not.toBeNull();
+	it("closes an empty opened header search pill when clicking outside", async () => {
+		stubResizeObserver();
+		searchState.value = "";
+		const user = userEvent.setup();
+		render(<HeaderSearch common={common} locale="en" />);
+		const trigger = screen.getByRole("button", { name: "Search" });
+		await user.click(trigger);
+		expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+		fireEvent.click(document.body);
+		expect(trigger.getAttribute("aria-expanded")).toBe("false");
+	});
+
+	it("keeps the header search pill open when clicking its internal clear button", async () => {
+		stubResizeObserver();
+		const user = userEvent.setup();
+		render(<HeaderSearch common={common} locale="en" />);
+		const trigger = screen.getByRole("button", { name: "Search" });
+		await user.click(trigger);
+
+		const clearButton = screen.getByRole("button", { name: "Clear search" });
+		await user.click(clearButton);
+		expect(searchState.clear).toHaveBeenCalledOnce();
+		expect(trigger.getAttribute("aria-expanded")).toBe("true");
+		expect(document.activeElement).toBe(screen.getByRole("combobox"));
+	});
+
+	it("closes and clears when focus moves outside without stealing focus back", async () => {
+		stubResizeObserver();
+		const user = userEvent.setup();
+		render(
+			<div>
+				<HeaderSearch common={common} locale="en" />
+				<button type="button">Outside target</button>
+			</div>,
+		);
+		const trigger = screen.getByRole("button", { name: "Search" });
+		const outside = screen.getByRole("button", { name: "Outside target" });
+		await user.click(trigger);
+		expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+		act(() => {
+			outside.focus();
+		});
+		expect(trigger.getAttribute("aria-expanded")).toBe("false");
+		expect(searchState.clear).toHaveBeenCalled();
+		expect(document.activeElement).toBe(outside);
 	});
 });
