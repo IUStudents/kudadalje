@@ -1,4 +1,5 @@
 import type {
+	CatalogSearchItem,
 	ProgramSummary,
 	UniversityDetail,
 	UniversitySummary,
@@ -84,6 +85,50 @@ export interface UniversityRow {
 	address: string;
 	website_url: string | null;
 	logo_url: string | null;
+}
+
+export interface CatalogSearchUniversityRow {
+	type: "university";
+	id: string;
+	slug: string;
+	name: string;
+	university_slug: null;
+	faculty_slug: null;
+	university_name: null;
+}
+
+export interface CatalogSearchProgramRow {
+	type: "program";
+	id: string;
+	slug: string;
+	name: string;
+	university_slug: string;
+	faculty_slug: string;
+	university_name: string;
+}
+
+export type CatalogSearchRow =
+	CatalogSearchUniversityRow | CatalogSearchProgramRow;
+
+export function toCatalogSearchItem(row: CatalogSearchRow): CatalogSearchItem {
+	if (row.type === "university") {
+		return {
+			type: "university",
+			id: row.id,
+			slug: row.slug,
+			name: row.name,
+		};
+	}
+
+	return {
+		type: "program",
+		id: row.id,
+		slug: row.slug,
+		name: row.name,
+		universitySlug: row.university_slug,
+		facultySlug: row.faculty_slug,
+		universityName: row.university_name,
+	};
 }
 
 export function toUniversitySummaryFromRow(

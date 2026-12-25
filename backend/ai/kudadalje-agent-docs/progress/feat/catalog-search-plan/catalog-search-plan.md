@@ -8,11 +8,11 @@ This is the source plan for bilingual autocomplete search over universities and 
 
 Each phase has a separate file:
 
-1. [Phase 1 - database readiness and contracts](./catalog-search-phase-1.md)
-2. [Phase 2 - backend search route](./catalog-search-phase-2.md)
-3. [Phase 3 - frontend request state](./catalog-search-phase-3.md)
-4. [Phase 4 - search UI and navigation](./catalog-search-phase-4.md)
-5. [Phase 5 - integrated verification and performance](./catalog-search-phase-5.md)
+1. [Phase 1 - database readiness and contracts](catalog-search-phase-1.md)
+2. [Phase 2 - backend search route](catalog-search-phase-2.md)
+3. [Phase 3 - frontend request state](catalog-search-phase-3.md)
+4. [Phase 4 - search UI and navigation](catalog-search-phase-4.md)
+5. [Phase 5 - integrated verification and performance](catalog-search-phase-5.md)
 
 ## Current Findings
 
@@ -102,21 +102,21 @@ Do not use a count query. Do not interpolate SQL identifiers or raw user input. 
 
 The implementation should stay in these files unless a test or generated migration requires an adjacent file:
 
-- Backend contracts: `backend/src/contracts/catalog.ts`
-- Backend route: `backend/src/modules/catalog/catalog.routes.ts`
-- Backend business logic: `backend/src/modules/catalog/catalog.service.ts`
-- Backend SQL and repository row type: `backend/src/modules/catalog/catalog.repository.ts`
-- Backend response mapping: `backend/src/modules/catalog/catalog.mapper.ts`
-- Backend constants, if needed: `backend/src/config/constants.ts`
+- Backend contracts: `../../../../../src/contracts/catalog.ts`
+- Backend route: `../../../../../src/modules/catalog/catalog.routes.ts`
+- Backend business logic: `../../../../../src/modules/catalog/catalog.service.ts`
+- Backend SQL and repository row type: `../../../../../src/modules/catalog/catalog.repository.ts`
+- Backend response mapping: `../../../../../src/modules/catalog/catalog.mapper.ts`
+- Backend constants, if needed: `../../../../../src/config/constants.ts`
 - Database normalization/index migration, only if Phase 1 proves it is needed: `backend/prisma/migrations/<timestamp>_catalog_search_normalization/migration.sql`
-- Prisma schema reflection, only if the migration changes generated columns/index metadata: `backend/prisma/schema.prisma`
-- Frontend API contract and fetch function: `frontend/src/lib/api.ts`
-- Shared request/state hook: `frontend/src/components/search/useCatalogSearch.ts`
-- Suggestion rendering: `frontend/src/components/search/SearchSuggestions.tsx`
-- Shared input/form behavior: `frontend/src/components/ui/SearchPill.tsx`
-- Header integration: `frontend/src/components/header/HeaderSearch.tsx` and `frontend/src/components/header/Header.tsx`
-- Home integration: `frontend/src/components/home/Hero.tsx`
-- Both locale dictionaries: `frontend/content/locale/bs/common.json` and `frontend/content/locale/en/common.json`
+- Prisma schema reflection, only if the migration changes generated columns/index metadata: `../../../../../prisma/schema.prisma`
+- Frontend API contract and fetch function: `../../../../../../frontend/src/lib/api.ts`
+- Shared request/state hook: `../../../../../../frontend/src/components/search/useCatalogSearch.ts`
+- Suggestion rendering: `../../../../../../frontend/src/components/search/SearchSuggestions.tsx`
+- Shared input/form behavior: `../../../../../../frontend/src/components/ui/SearchPill.tsx`
+- Header integration: `../../../../../../frontend/src/components/header/HeaderSearch.tsx` and `frontend/src/components/header/Header.tsx`
+- Home integration: `../../../../../../frontend/src/components/home/Hero.tsx`
+- Both locale dictionaries: `../../../../../../frontend/content/locale/bs/common.json` and `frontend/content/locale/en/common.json`
 
 Do not add a second catalog client, duplicate locale parser, or a new global state store.
 
@@ -128,17 +128,17 @@ Each numbered implementation task in the phase files should target roughly 50-10
 
 Every phase must leave the worktree in a verifiable state and record results in both branch trackers:
 
-- `backend/ai/kudadalje-agent-docs/progress/fix/settings-account-menu.md`
-- `frontend/ai/kudadalje-agent-docs/progress/fix/settings-account-menu.md`
+- `../../fix/settings-account-menu.md`
+- `../../../../../../frontend/ai/kudadalje-agent-docs/progress/fix/settings-account-menu.md`
 
-Backend checks, when the approved phase changes backend code, are run from `backend/`:
+Backend checks, when the approved phase changes backend code, are run from `../../../../..`:
 
 ```sh
 npm run typecheck
 npm run build
 ```
 
-Frontend checks, when the approved phase changes frontend code, are run from `frontend/`:
+Frontend checks, when the approved phase changes frontend code, are run from `../../../../../../frontend`:
 
 ```sh
 npx @biomejs/biome ci .
@@ -147,3 +147,11 @@ npm run build
 ```
 
 Run focused tests before broad checks. Keep output capped and report failed checks rather than hiding them. Do not commit or push.
+
+## Phase 5 Verification Notes
+
+- Backend search tests passed: 6 tests, including mapping, locale precedence, SQL shape, validation, accepted limits 10/20, rejected limits 9/21, concurrent rate limiting, and bounded successful results.
+- Frontend search tests passed: 13 tests covering debounce, minimum length, immediate submit, stale-response protection, locale changes, previous-result retention, keyboard/pointer selection, loading/empty/error states, Escape, and outside dismissal.
+- Backend typecheck/build and frontend Biome/check/build passed on December 25, 2026. The frontend build retains the existing large-client-chunk warning.
+- The configured PostgreSQL endpoint did not return a response to `psql` on December 25, 2026, so seeded bilingual row checks and `EXPLAIN (ANALYZE, BUFFERS)` plans could not be captured. The repository SQL-shape test confirms the intended tagged `UNION ALL`, bilingual `EXISTS` predicates, published/deleted filters, and one final limit, but it does not replace live planner evidence.
+- No Playwright package or Chromium binary is installed in the frontend workspace, so a real throttled browser run was unavailable. The jsdom hook/component tests cover the browser-state race and interaction requirements; a browser prerequisite remains for final visual/network verification.

@@ -19,6 +19,15 @@ export const RATE_LIMIT = {
 	AUTH_MAX: 10,
 } as const;
 
+export const CATALOG_SEARCH = {
+	MIN_QUERY_LENGTH: 3,
+	MAX_QUERY_LENGTH: 80,
+	DEFAULT_LIMIT: 10,
+	MIN_LIMIT: 10,
+	MAX_LIMIT: 20,
+	RATE_LIMIT_MAX: 60,
+} as const;
+
 export const FORUM = {
 	MAX_DEPTH: 5,
 	TITLE_MAX_LEN: 100,

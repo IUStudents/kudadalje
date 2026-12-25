@@ -11,7 +11,7 @@ ON CONFLICT (code) DO NOTHING;
 INSERT INTO universities
     (code, slug, sector, status, address, latitude, longitude, place_id, logo_url, backdrop_url, website_url, contact_email, contact_phone, deleted)
 VALUES
-    ('UNSA', 'unsa', 'public', 'draft', 'Obala Kulina bana 7/II, 71000 Sarajevo', 43.856571, 18.4181, NULL, 'https://www.unsa.ba/themes/unsa/logo.svg', 'https://international.unsa.ba/wp-content/uploads/2025/02/University_of_Sarajevo_Sarajevo_2023-07_PhotoByUNSA-1536x1024.jpg', 'https://www.unsa.ba/', 'javnost@unsa.ba', '+387 33 56 51 00', false)
+    ('UNSA', 'unsa', 'public', 'published', 'Obala Kulina bana 7/II, 71000 Sarajevo', 43.856571, 18.4181, NULL, 'https://www.unsa.ba/themes/unsa/logo.svg', 'https://international.unsa.ba/wp-content/uploads/2025/02/University_of_Sarajevo_Sarajevo_2023-07_PhotoByUNSA-1536x1024.jpg', 'https://www.unsa.ba/', 'javnost@unsa.ba', '+387 33 56 51 00', false)
 ON CONFLICT (code) DO NOTHING;
 
 -- unsa/university_translations.csv (2 rows)
@@ -34,107 +34,107 @@ INSERT INTO faculties
 VALUES
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'alu', 'draft', 43.856059, 18.417811, NULL, false
+        'alu', 'published', 43.856059, 18.417811, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'asu', 'draft', 43.8568149, 18.4225073, NULL, false
+        'asu', 'published', 43.8568149, 18.4225073, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'af', 'draft', 43.873835, 18.412075, NULL, false
+        'af', 'published', 43.873835, 18.412075, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'efsa', 'draft', 43.858589, 18.424719, NULL, false
+        'efsa', 'published', 43.858589, 18.424719, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'etf', 'draft', 43.856089, 18.398661, NULL, false
+        'etf', 'published', 43.856089, 18.398661, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fin', 'draft', 43.86141, 18.42939, NULL, false
+        'fin', 'published', 43.86141, 18.42939, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fkkss', 'draft', 43.856044, 18.398104, NULL, false
+        'fkkss', 'published', 43.856044, 18.398104, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fpn', 'draft', 43.854961, 18.418961, NULL, false
+        'fpn', 'published', 43.854961, 18.418961, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fasto', 'draft', 43.873875, 18.411042, NULL, false
+        'fasto', 'published', 43.873875, 18.411042, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fsk', 'draft', 43.856089, 18.398661, NULL, false
+        'fsk', 'published', 43.856089, 18.398661, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fzs', 'draft', 43.867906, 18.416544, NULL, false
+        'fzs', 'published', 43.867906, 18.416544, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'ffsa', 'draft', 43.856089, 18.398661, NULL, false
+        'ffsa', 'published', 43.856089, 18.398661, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'ff', 'draft', 43.8550842, 18.4044522, NULL, false
+        'ff', 'published', 43.8550842, 18.4044522, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'gf', 'draft', 43.873835, 18.412075, NULL, false
+        'gf', 'published', 43.873835, 18.412075, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'kbf', 'draft', 43.861074, 18.42543, NULL, false
+        'kbf', 'published', 43.861074, 18.42543, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'mef', 'draft', 43.853744, 18.396397, NULL, false
+        'mef', 'published', 43.853744, 18.396397, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'mf', 'draft', 43.8654058, 18.4139067, NULL, false
+        'mf', 'published', 43.8654058, 18.4139067, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'mas', 'draft', 43.8603739, 18.4248984, NULL, false
+        'mas', 'published', 43.8603739, 18.4248984, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'pf', 'draft', 43.854961, 18.418961, NULL, false
+        'pf', 'published', 43.854961, 18.418961, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'ppf', 'draft', 43.856089, 18.398661, NULL, false
+        'ppf', 'published', 43.856089, 18.398661, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'pravo', 'draft', 43.856571, 18.4181, NULL, false
+        'pravo', 'published', 43.856571, 18.4181, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'pmf', 'draft', 43.853777, 18.390653, NULL, false
+        'pmf', 'published', 43.853777, 18.390653, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'sf', 'draft', 43.864418, 18.413091, NULL, false
+        'sf', 'published', 43.864418, 18.413091, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'sumarstvo', 'draft', 43.850849, 18.401003, NULL, false
+        'sumarstvo', 'published', 43.850849, 18.401003, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'vf', 'draft', 43.852255, 18.38006, NULL, false
+        'vf', 'published', 43.852255, 18.38006, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fu', 'draft', 43.900357, 18.350124, NULL, false
+        'fu', 'published', 43.900357, 18.350124, NULL, false
     )
 ON CONFLICT (university_id, slug) DO NOTHING;
 
@@ -623,7 +623,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'alu'
         ),
-        'nastavnicki-odsjek', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'nastavnicki-odsjek', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -632,7 +632,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'alu'
         ),
-        'slikarstvo', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'slikarstvo', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -641,7 +641,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'alu'
         ),
-        'kiparstvo', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'kiparstvo', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -650,7 +650,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'alu'
         ),
-        'grafika', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'grafika', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -659,7 +659,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'alu'
         ),
-        'graficki-dizajn', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'graficki-dizajn', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -668,7 +668,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'alu'
         ),
-        'produkt-dizajn', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'produkt-dizajn', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -677,7 +677,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'alu'
         ),
-        'konzervacija-i-restauracija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'konzervacija-i-restauracija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -686,7 +686,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'asu'
         ),
-        'odsjek-za-glumu', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-glumu', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -695,7 +695,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'asu'
         ),
-        'odsjek-za-produkciju-i-menadzment-u-oblasti-scenskih-umjetnosti', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-produkciju-i-menadzment-u-oblasti-scenskih-umjetnosti', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -704,7 +704,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'asu'
         ),
-        'odsjek-za-reziju', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-reziju', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -713,7 +713,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'asu'
         ),
-        'odsjek-za-reziju-av-usmjerenje', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-reziju-av-usmjerenje', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -722,7 +722,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'asu'
         ),
-        'odsjek-za-dramaturgiju', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-dramaturgiju', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -731,7 +731,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'af'
         ),
-        'arhitektura', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'arhitektura', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -740,7 +740,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'efsa'
         ),
-        'ekonomija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'ekonomija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -749,7 +749,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'efsa'
         ),
-        'menadzment', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'menadzment', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -758,7 +758,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'efsa'
         ),
-        'menadzment-na-engleskom-jeziku', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'menadzment-na-engleskom-jeziku', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -767,7 +767,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'efsa'
         ),
-        'poslovno-upravljanje', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'poslovno-upravljanje', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -776,7 +776,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'efsa'
         ),
-        'sarajevo-business-school', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'sarajevo-business-school', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -785,7 +785,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'etf'
         ),
-        'automatika-i-elektronika', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'automatika-i-elektronika', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -794,7 +794,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'etf'
         ),
-        'elektroenergetika', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'elektroenergetika', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -803,7 +803,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'etf'
         ),
-        'racunarstvo-i-informatika', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'racunarstvo-i-informatika', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -812,7 +812,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'etf'
         ),
-        'telekomunikacije', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'telekomunikacije', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -821,7 +821,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'etf'
         ),
-        'nauka-o-podacima-i-umjetna-inteligencija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'nauka-o-podacima-i-umjetna-inteligencija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -830,7 +830,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fin'
         ),
-        'islamska-teologija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'islamska-teologija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -839,7 +839,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fin'
         ),
-        'islamska-vjeronauka-i-religijska-pedagogija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'islamska-vjeronauka-i-religijska-pedagogija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -848,7 +848,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fkkss'
         ),
-        'kriminalistika', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'kriminalistika', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -857,7 +857,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fkkss'
         ),
-        'kriminologija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'kriminologija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -866,7 +866,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fkkss'
         ),
-        'sigurnosne-studije', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'sigurnosne-studije', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -875,7 +875,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fkkss'
         ),
-        'upravljanje-u-kriznim-situacijama', 'integrated', 10, 300, NULL, 'bs', 'draft', false
+        'upravljanje-u-kriznim-situacijama', 'integrated', 10, 300, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -884,7 +884,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fpn'
         ),
-        'medunarodni-odnosi', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'medunarodni-odnosi', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -893,7 +893,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fpn'
         ),
-        'upravljanje-drzavom', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'upravljanje-drzavom', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -902,7 +902,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fpn'
         ),
-        'odsjek-sociologija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'odsjek-sociologija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -911,7 +911,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fpn'
         ),
-        'odsjek-zurnalistika-komunikologija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'odsjek-zurnalistika-komunikologija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -920,7 +920,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fpn'
         ),
-        'odsjek-sigurnosne-i-mirovne-studije-180-ects', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'odsjek-sigurnosne-i-mirovne-studije-180-ects', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -929,7 +929,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fpn'
         ),
-        'odsjek-socijalni-rad', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-socijalni-rad', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -938,7 +938,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fpn'
         ),
-        'odsjek-sigurnosne-i-mirovne-studije-240-ects', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-sigurnosne-i-mirovne-studije-240-ects', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -947,7 +947,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fasto'
         ),
-        'kinezioloska-edukacija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'kinezioloska-edukacija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -956,7 +956,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fasto'
         ),
-        'menadzment-u-sportu-sportski-turizam-i-sportska-rekreacija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'menadzment-u-sportu-sportski-turizam-i-sportska-rekreacija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -965,7 +965,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fasto'
         ),
-        'primijenjena-kineziologija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'primijenjena-kineziologija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -974,7 +974,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fsk'
         ),
-        'cestovni-saobracaj', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'cestovni-saobracaj', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -983,7 +983,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fsk'
         ),
-        'zeljeznicki-saobracaj', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'zeljeznicki-saobracaj', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -992,7 +992,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fsk'
         ),
-        'zrakoplovni-saobracaj', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'zrakoplovni-saobracaj', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1001,7 +1001,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fsk'
         ),
-        'komunikacijske-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'komunikacijske-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1010,7 +1010,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fsk'
         ),
-        'postansko-logisticke-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'postansko-logisticke-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1019,7 +1019,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fsk'
         ),
-        'kompjuterske-i-informacijske-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'kompjuterske-i-informacijske-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1028,7 +1028,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fzs'
         ),
-        'fizioterapija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'fizioterapija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1037,7 +1037,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fzs'
         ),
-        'laboratorijske-tehnologije', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'laboratorijske-tehnologije', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1046,7 +1046,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fzs'
         ),
-        'radioloske-tehnologije', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'radioloske-tehnologije', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1055,7 +1055,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fzs'
         ),
-        'sanitarno-inzinjerstvo', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'sanitarno-inzinjerstvo', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1064,7 +1064,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fzs'
         ),
-        'zdravstvena-njega', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'zdravstvena-njega', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1073,7 +1073,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fzs'
         ),
-        'zdravstveni-nutricionizam-i-dietetika', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'zdravstveni-nutricionizam-i-dietetika', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1082,7 +1082,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fzs'
         ),
-        'babicarstvo-primaljstvo', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'babicarstvo-primaljstvo', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1091,7 +1091,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ffsa'
         ),
-        'farmacija', 'integrated', 10, 300, NULL, 'bs', 'draft', false
+        'farmacija', 'integrated', 10, 300, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1100,7 +1100,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-engleski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-engleski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1109,7 +1109,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-engleski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-engleski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1118,7 +1118,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-druga-studijska-grupa-i-engleski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-druga-studijska-grupa-i-engleski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1127,7 +1127,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-bosanski-hrvatski-i-srpski-jezik-i-knjizevnosti-naroda-bosne-i-hercegovine', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-bosanski-hrvatski-i-srpski-jezik-i-knjizevnosti-naroda-bosne-i-hercegovine', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1136,7 +1136,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-bosanski-hrvatski-i-srpski-jezik-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-bosanski-hrvatski-i-srpski-jezik-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1145,7 +1145,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-filozofija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-filozofija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1154,7 +1154,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-filozofija-i-sociologija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-filozofija-i-sociologija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1163,7 +1163,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-filozofija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-filozofija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1172,7 +1172,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-sociologija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-sociologija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1181,7 +1181,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-sociologija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-sociologija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1190,7 +1190,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-njemacki-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-njemacki-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1199,7 +1199,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-njemacki-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-njemacki-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1208,7 +1208,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-historija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-historija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1217,7 +1217,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-historija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-historija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1226,7 +1226,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-historija-umjetnosti-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-historija-umjetnosti-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1235,7 +1235,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-druga-studijska-grupa-i-historija-umjetnosti', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-druga-studijska-grupa-i-historija-umjetnosti', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1244,7 +1244,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-arheologija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-arheologija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1253,7 +1253,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-arheologija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-arheologija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1262,7 +1262,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-knjizevnosti-naroda-bosne-i-hercegovine-i-bosanski-hrvatski-i-srpski-jezik-nastavnicki-smjer', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-knjizevnosti-naroda-bosne-i-hercegovine-i-bosanski-hrvatski-i-srpski-jezik-nastavnicki-smjer', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1271,7 +1271,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-knjizevnosti-naroda-bosne-i-hercegovine-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-knjizevnosti-naroda-bosne-i-hercegovine-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1280,7 +1280,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-komparativna-knjizevnost-i-informacijske-nauke-bibliotekarstvo', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-komparativna-knjizevnost-i-informacijske-nauke-bibliotekarstvo', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1289,7 +1289,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-komparativna-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-komparativna-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1298,7 +1298,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-informacijske-nauke-bibliotekarstvo-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-informacijske-nauke-bibliotekarstvo-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1307,7 +1307,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-komparativna-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-komparativna-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1316,7 +1316,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-arapski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-arapski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1325,7 +1325,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-turski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-turski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1334,7 +1334,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-perzijski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-perzijski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1343,7 +1343,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-arapski-i-perzijski-jezik-i-knjizevnost-oba-redoslijeda', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-arapski-i-perzijski-jezik-i-knjizevnost-oba-redoslijeda', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1352,7 +1352,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-arapski-i-turski-jezik-i-knjizevnost-oba-redoslijeda', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-arapski-i-turski-jezik-i-knjizevnost-oba-redoslijeda', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1361,7 +1361,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-turski-i-perzijski-jezik-i-knjizevnost-oba-redoslijeda', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-turski-i-perzijski-jezik-i-knjizevnost-oba-redoslijeda', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1370,7 +1370,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-arapski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-arapski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1379,7 +1379,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-turski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-turski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1388,7 +1388,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-perzijski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-perzijski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1397,7 +1397,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-pedagogija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-pedagogija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1406,7 +1406,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-pedagogija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-pedagogija-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1415,7 +1415,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-specijalna-pedagogija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-specijalna-pedagogija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1424,7 +1424,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-psihologija', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-psihologija', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1433,7 +1433,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-francuski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-francuski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1442,7 +1442,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-italijanski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-italijanski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1451,7 +1451,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-francuski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-francuski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1460,7 +1460,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-francuski-jezik-i-knjizevnost-i-italijanski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-francuski-jezik-i-knjizevnost-i-italijanski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1469,7 +1469,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-italijanski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-italijanski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1478,7 +1478,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-latinski-jezik-i-rimska-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-latinski-jezik-i-rimska-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1487,7 +1487,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'jednopredmetni-studij-ruski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'jednopredmetni-studij-ruski-jezik-i-knjizevnost', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1496,7 +1496,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ff'
         ),
-        'dvopredmetni-studij-ruski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dvopredmetni-studij-ruski-jezik-i-knjizevnost-i-druga-studijska-grupa', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1505,7 +1505,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'gf'
         ),
-        'gradevinarstvo', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'gradevinarstvo', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1514,7 +1514,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'gf'
         ),
-        'geodezija-i-geoinformatika', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'geodezija-i-geoinformatika', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1523,7 +1523,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'kbf'
         ),
-        'filozofsko-teoloski-studij', 'integrated', 10, 300, NULL, 'bs', 'draft', false
+        'filozofsko-teoloski-studij', 'integrated', 10, 300, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1532,7 +1532,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'masinski-proizvodni-inzinjering', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'masinski-proizvodni-inzinjering', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1541,7 +1541,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'industrijsko-inzinjerstvo-i-menadzment', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'industrijsko-inzinjerstvo-i-menadzment', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1550,7 +1550,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'energetika', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'energetika', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1559,7 +1559,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'procesno-i-okolinsko-inzinjerstvo', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'procesno-i-okolinsko-inzinjerstvo', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1568,7 +1568,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'klimatizacija-grijanje-i-hladenje', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'klimatizacija-grijanje-i-hladenje', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1577,7 +1577,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'tehnologije-drveta', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'tehnologije-drveta', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1586,7 +1586,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'motori-i-vozila', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'motori-i-vozila', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1595,7 +1595,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'odbrambene-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'odbrambene-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1604,7 +1604,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mef'
         ),
-        'masinske-konstrukcije', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'masinske-konstrukcije', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1613,7 +1613,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mf'
         ),
-        'medicina', 'integrated', 12, 360, NULL, 'bs', 'draft', false
+        'medicina', 'integrated', 12, 360, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1622,7 +1622,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mf'
         ),
-        'medunarodni-studij-medicine', 'integrated', 12, 360, NULL, 'bs', 'draft', false
+        'medunarodni-studij-medicine', 'integrated', 12, 360, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1631,7 +1631,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'odsjek-za-kompoziciju', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-kompoziciju', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1640,7 +1640,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'odsjek-za-dirigovanje', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-dirigovanje', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1649,7 +1649,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'odsjek-za-solo-pjevanje', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-solo-pjevanje', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1658,7 +1658,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'klavir', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'klavir', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1667,7 +1667,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'udaraljke', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'udaraljke', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1676,7 +1676,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'violina', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'violina', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1685,7 +1685,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'viola', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'viola', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1694,7 +1694,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'violoncelo', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'violoncelo', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1703,7 +1703,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'kontrabas', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'kontrabas', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1712,7 +1712,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'gitara', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'gitara', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1721,7 +1721,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'flauta', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'flauta', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1730,7 +1730,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'klarinet', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'klarinet', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1739,7 +1739,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'horna', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'horna', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1748,7 +1748,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'saksofon', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'saksofon', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1757,7 +1757,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'truba', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'truba', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1766,7 +1766,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'fagot', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'fagot', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1775,7 +1775,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'harmonika', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'harmonika', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1784,7 +1784,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'muzikologija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'muzikologija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1793,7 +1793,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'etnomuzikologija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'etnomuzikologija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1802,7 +1802,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'mas'
         ),
-        'odsjek-za-muzicku-teoriju-i-pedagogiju', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-muzicku-teoriju-i-pedagogiju', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1811,7 +1811,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pf'
         ),
-        'odsjek-za-predskolski-odgoj', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-predskolski-odgoj', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1820,7 +1820,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pf'
         ),
-        'odsjek-za-razrednu-nastavu', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-razrednu-nastavu', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1829,7 +1829,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pf'
         ),
-        'odsjek-za-kulturu-zivljenja-i-tehnicki-odgoj', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-kulturu-zivljenja-i-tehnicki-odgoj', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1838,7 +1838,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pf'
         ),
-        'odsjek-za-edukaciju-i-rehabilitaciju', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'odsjek-za-edukaciju-i-rehabilitaciju', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1847,7 +1847,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ppf'
         ),
-        'ratarstvo-povrtlarstvo', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'ratarstvo-povrtlarstvo', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1856,7 +1856,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ppf'
         ),
-        'vocarstvo-vinogradarstvo', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'vocarstvo-vinogradarstvo', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1865,7 +1865,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ppf'
         ),
-        'animalna-proizvodnja', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'animalna-proizvodnja', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1874,7 +1874,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ppf'
         ),
-        'ekonomika-agroindustrije', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'ekonomika-agroindustrije', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1883,7 +1883,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ppf'
         ),
-        'prehrambene-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'prehrambene-tehnologije', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1892,7 +1892,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'ppf'
         ),
-        'nutricionizam', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'nutricionizam', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1901,7 +1901,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pravo'
         ),
-        'pravo', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'pravo', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1910,7 +1910,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'biologija-nastavnicki-smjer', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'biologija-nastavnicki-smjer', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1919,7 +1919,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'smjer-biohemija-i-fiziologija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'smjer-biohemija-i-fiziologija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1928,7 +1928,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'smjer-ekologija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'smjer-ekologija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1937,7 +1937,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'smjer-genetika', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'smjer-genetika', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1946,7 +1946,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'smjer-mikrobiologija', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'smjer-mikrobiologija', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1955,7 +1955,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'fizika', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'fizika', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1964,7 +1964,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'fizika-i-informatika-u-obrazovanju', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'fizika-i-informatika-u-obrazovanju', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1973,7 +1973,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'fizika-u-obrazovanju', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'fizika-u-obrazovanju', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1982,7 +1982,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'geografija-nastavnicki-smjer', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'geografija-nastavnicki-smjer', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -1991,7 +1991,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'regionalno-i-prostorno-planiranje', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'regionalno-i-prostorno-planiranje', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2000,7 +2000,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'turizam', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'turizam', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2009,7 +2009,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'zastita-zivotne-sredine', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'zastita-zivotne-sredine', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2018,7 +2018,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'hemija-opsti-smjer', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'hemija-opsti-smjer', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2027,7 +2027,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'hemija-nastavnicki-smjer', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'hemija-nastavnicki-smjer', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2036,7 +2036,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'kontrola-kvaliteta-i-zastita-okolisa', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'kontrola-kvaliteta-i-zastita-okolisa', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2045,7 +2045,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'matematicke-i-kompjuterske-nauke-opci-smjer', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'matematicke-i-kompjuterske-nauke-opci-smjer', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2054,7 +2054,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'primijenjena-matematika', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'primijenjena-matematika', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2063,7 +2063,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'nastavnicki-smjer-matematika', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'nastavnicki-smjer-matematika', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2072,7 +2072,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'nastavnicki-smjer-matematika-i-informatika', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'nastavnicki-smjer-matematika-i-informatika', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2081,7 +2081,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'pmf'
         ),
-        'kompjuterske-nauke', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'kompjuterske-nauke', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2090,7 +2090,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'sf'
         ),
-        'integrirani-studij-dentalne-medicine', 'integrated', 12, 360, NULL, 'bs', 'draft', false
+        'integrirani-studij-dentalne-medicine', 'integrated', 12, 360, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2099,7 +2099,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'sf'
         ),
-        'integrirani-studij-dentalne-medicine-na-engleskom-jeziku', 'integrated', 12, 360, NULL, 'bs', 'draft', false
+        'integrirani-studij-dentalne-medicine-na-engleskom-jeziku', 'integrated', 12, 360, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2108,7 +2108,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'sf'
         ),
-        'dentalna-higijena-dualni-studij', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'dentalna-higijena-dualni-studij', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2117,7 +2117,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'sumarstvo'
         ),
-        'odsjek-sumarstvo', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'odsjek-sumarstvo', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2126,7 +2126,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'sumarstvo'
         ),
-        'odsjek-hortikultura', 'bachelor', 6, 180, NULL, 'bs', 'draft', false
+        'odsjek-hortikultura', 'bachelor', 6, 180, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2135,7 +2135,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'vf'
         ),
-        'veterinarska-medicina', 'integrated', 10, 300, NULL, 'bs', 'draft', false
+        'veterinarska-medicina', 'integrated', 10, 300, NULL, 'bs', 'published', false
     ),
     (
         (
@@ -2144,7 +2144,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'UNSA' AND f.slug = 'fu'
         ),
-        'uprava', 'bachelor', 8, 240, NULL, 'bs', 'draft', false
+        'uprava', 'bachelor', 8, 240, NULL, 'bs', 'published', false
     )
 ON CONFLICT (faculty_id, slug) DO NOTHING;
 
@@ -11384,7 +11384,7 @@ ON CONFLICT (program_id, academic_year_start, study_mode, funding_type) DO NOTHI
 INSERT INTO universities
     (code, slug, sector, status, address, latitude, longitude, place_id, logo_url, backdrop_url, website_url, contact_email, contact_phone, deleted)
 VALUES
-    ('IUS', 'ius', 'private', 'draft', 'Hrasnička cesta 15, 71210 Ilidža', 43.82193344706963, 18.30901654232887, NULL, 'https://www.ius.edu.ba/sites/default/files/iuslogo-en.png', 'https://www.ius.edu.ba/sites/default/files/2022/2022-02/iushomeen.jpg', 'https://www.ius.edu.ba/', 'info@ius.edu.ba', '+387 33 957 101', false)
+    ('IUS', 'ius', 'private', 'published', 'Hrasnička cesta 15, 71210 Ilidža', 43.82193344706963, 18.30901654232887, NULL, 'https://www.ius.edu.ba/sites/default/files/iuslogo-en.png', 'https://www.ius.edu.ba/sites/default/files/2022/2022-02/iushomeen.jpg', 'https://www.ius.edu.ba/', 'info@ius.edu.ba', '+387 33 957 101', false)
 ON CONFLICT (code) DO NOTHING;
 
 -- ius/university_translations.csv (2 rows)
@@ -11407,27 +11407,27 @@ INSERT INTO faculties
 VALUES
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fens', 'draft', 43.82193344706963, 18.30901654232887, NULL, false
+        'fens', 'published', 43.82193344706963, 18.30901654232887, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fass', 'draft', 43.82193344706963, 18.30901654232887, NULL, false
+        'fass', 'published', 43.82193344706963, 18.30901654232887, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fba', 'draft', 43.82193344706963, 18.30901654232887, NULL, false
+        'fba', 'published', 43.82193344706963, 18.30901654232887, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'law', 'draft', 43.82193344706963, 18.30901654232887, NULL, false
+        'law', 'published', 43.82193344706963, 18.30901654232887, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fedu', 'draft', 43.82193344706963, 18.30901654232887, NULL, false
+        'fedu', 'published', 43.82193344706963, 18.30901654232887, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fms', 'draft', 43.82193344706963, 18.30901654232887, NULL, false
+        'fms', 'published', 43.82193344706963, 18.30901654232887, NULL, false
     )
 ON CONFLICT (university_id, slug) DO NOTHING;
 
@@ -11556,7 +11556,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'racunarske-nauke-i-inzinjering', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'racunarske-nauke-i-inzinjering', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11565,7 +11565,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'elektrotehnika-i-elektronika', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'elektrotehnika-i-elektronika', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11574,7 +11574,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'genetika-i-bioinzinjering', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'genetika-i-bioinzinjering', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11583,7 +11583,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'masinstvo', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'masinstvo', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11592,7 +11592,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'arhitektura', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'arhitektura', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11601,7 +11601,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'softverski-inzinjering', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'softverski-inzinjering', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11610,7 +11610,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'umjetna-inteligencija-i-inzinjering-podataka', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'umjetna-inteligencija-i-inzinjering-podataka', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11619,7 +11619,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'ekonomija', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'ekonomija', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11628,7 +11628,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'menadzment', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'menadzment', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11637,7 +11637,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'politicke-nauke-i-medunarodni-odnosi', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'politicke-nauke-i-medunarodni-odnosi', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11646,7 +11646,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'medunarodno-poslovanje-i-finansije', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'medunarodno-poslovanje-i-finansije', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11655,7 +11655,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'medunarodni-odnosi-i-diplomatija', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'medunarodni-odnosi-i-diplomatija', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11664,7 +11664,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fass'
         ),
-        'engleski-jezik-i-knjizevnost', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'engleski-jezik-i-knjizevnost', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11673,7 +11673,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fass'
         ),
-        'vizualne-umjetnosti-i-dizajn-vizualnih-komunikacija-vacd', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'vizualne-umjetnosti-i-dizajn-vizualnih-komunikacija-vacd', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11682,7 +11682,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fass'
         ),
-        'psihologija', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'psihologija', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11691,7 +11691,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fass'
         ),
-        'mediji-i-komunikacija', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'mediji-i-komunikacija', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11700,7 +11700,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'law'
         ),
-        'opce-pravo', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'opce-pravo', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11709,7 +11709,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fedu'
         ),
-        'engleski-jezik-i-knjizevnost-nastavnicki-smjer', 'integrated', 10, 300, NULL, 'en', 'draft', false
+        'engleski-jezik-i-knjizevnost-nastavnicki-smjer', 'integrated', 10, 300, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11718,7 +11718,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fedu'
         ),
-        'turski-jezik-i-knjizevnost-nastavnicki-smjer', 'integrated', 10, 300, NULL, 'en', 'draft', false
+        'turski-jezik-i-knjizevnost-nastavnicki-smjer', 'integrated', 10, 300, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11727,7 +11727,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'masinstvo-itu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'masinstvo-itu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11736,7 +11736,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'arhitektura-itu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'arhitektura-itu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11745,7 +11745,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'ekonomija-itu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'ekonomija-itu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11754,7 +11754,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'elektrotehnika-i-elektronika-komunikacije-itu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'elektrotehnika-i-elektronika-komunikacije-itu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11763,7 +11763,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'racunarske-nauke-i-inzinjering-itu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'racunarske-nauke-i-inzinjering-itu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11772,7 +11772,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'bioinzinjering-itu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'bioinzinjering-itu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11781,7 +11781,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'ekonomija-iu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'ekonomija-iu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11790,7 +11790,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'menadzment-iu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'menadzment-iu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11799,7 +11799,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'politicke-nauke-i-medunarodni-odnosi-iu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'politicke-nauke-i-medunarodni-odnosi-iu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11808,7 +11808,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'racunarske-nauke-i-inzinjering-iu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'racunarske-nauke-i-inzinjering-iu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11817,7 +11817,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fass'
         ),
-        'engleski-jezik-i-knjizevnost-iu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'engleski-jezik-i-knjizevnost-iu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11826,7 +11826,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'law'
         ),
-        'pravo-iu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'pravo-iu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11835,7 +11835,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'umjetna-inteligencija-i-inzinjering-podataka-iu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'umjetna-inteligencija-i-inzinjering-podataka-iu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11844,7 +11844,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'racunarski-inzinjering-mu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'racunarski-inzinjering-mu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11853,7 +11853,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fens'
         ),
-        'bioinzinjering-mu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'bioinzinjering-mu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11862,7 +11862,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fedu'
         ),
-        'engleski-jezik-i-knjizevnost-nastavnicki-smjer-mu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'engleski-jezik-i-knjizevnost-nastavnicki-smjer-mu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11871,7 +11871,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'law'
         ),
-        'pravo-mu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'pravo-mu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11880,7 +11880,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fass'
         ),
-        'psihologija-mu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'psihologija-mu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11889,7 +11889,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fba'
         ),
-        'menadzment-mu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'menadzment-mu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11898,7 +11898,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fms'
         ),
-        'medicina', 'integrated', 12, 360, NULL, 'en', 'draft', false
+        'medicina', 'integrated', 12, 360, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11907,7 +11907,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fms'
         ),
-        'dentalna-medicina-sbu', 'integrated', 12, 360, NULL, 'en', 'draft', false
+        'dentalna-medicina-sbu', 'integrated', 12, 360, NULL, 'en', 'published', false
     ),
     (
         (
@@ -11916,7 +11916,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IUS' AND f.slug = 'fms'
         ),
-        'dentalna-medicina', 'integrated', 12, 360, NULL, 'en', 'draft', false
+        'dentalna-medicina', 'integrated', 12, 360, NULL, 'en', 'published', false
     )
 ON CONFLICT (faculty_id, slug) DO NOTHING;
 
@@ -13166,7 +13166,7 @@ ON CONFLICT (program_id, academic_year_start, study_mode, funding_type) DO NOTHI
 INSERT INTO universities
     (code, slug, sector, status, address, latitude, longitude, place_id, logo_url, backdrop_url, website_url, contact_email, contact_phone, deleted)
 VALUES
-    ('IBU', 'ibu', 'private', 'draft', 'Francuske revolucije bb, 71210 Ilidža', 43.81856, 18.31185, NULL, 'https://www.ibu.edu.ba/apple-touch-icon.png', 'https://www.ibu.edu.ba/_next/static/media/BURCH_Campus.9d54fa2e.webp', 'https://www.ibu.edu.ba/', 'info@ibu.edu.ba', '+387 33 944 400', false)
+    ('IBU', 'ibu', 'private', 'published', 'Francuske revolucije bb, 71210 Ilidža', 43.81856, 18.31185, NULL, 'https://www.ibu.edu.ba/apple-touch-icon.png', 'https://www.ibu.edu.ba/_next/static/media/BURCH_Campus.9d54fa2e.webp', 'https://www.ibu.edu.ba/', 'info@ibu.edu.ba', '+387 33 944 400', false)
 ON CONFLICT (code) DO NOTHING;
 
 -- ibu/university_translations.csv (2 rows)
@@ -13189,15 +13189,15 @@ INSERT INTO faculties
 VALUES
     (
         (SELECT id FROM universities WHERE code = 'IBU'),
-        'humanistika', 'draft', 43.81856, 18.31185, NULL, false
+        'humanistika', 'published', 43.81856, 18.31185, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IBU'),
-        'ekonomija', 'draft', 43.81856, 18.31185, NULL, false
+        'ekonomija', 'published', 43.81856, 18.31185, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IBU'),
-        'inzenjerstvo', 'draft', 43.81856, 18.31185, NULL, false
+        'inzenjerstvo', 'published', 43.81856, 18.31185, NULL, false
     )
 ON CONFLICT (university_id, slug) DO NOTHING;
 
@@ -13272,7 +13272,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'humanistika'
         ),
-        'graficki-dizajn-i-multimedija', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'graficki-dizajn-i-multimedija', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13281,7 +13281,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'humanistika'
         ),
-        'digitalne-komunikacije-i-odnosi-s-javnoscu', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'digitalne-komunikacije-i-odnosi-s-javnoscu', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13290,7 +13290,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'humanistika'
         ),
-        'filmska-i-video-produkcija', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'filmska-i-video-produkcija', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13299,7 +13299,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'ekonomija'
         ),
-        'menadzment', 'bachelor', 6, 180, NULL, 'en', 'draft', false
+        'menadzment', 'bachelor', 6, 180, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13308,7 +13308,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'ekonomija'
         ),
-        'medunarodni-odnosi-i-evropske-studije', 'bachelor', 6, 180, NULL, 'en', 'draft', false
+        'medunarodni-odnosi-i-evropske-studije', 'bachelor', 6, 180, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13317,7 +13317,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'ekonomija'
         ),
-        'bankarstvo-i-finansije', 'bachelor', 6, 180, NULL, 'en', 'draft', false
+        'bankarstvo-i-finansije', 'bachelor', 6, 180, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13326,7 +13326,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'inzenjerstvo'
         ),
-        'informacione-tehnologije', 'bachelor', 6, 180, NULL, 'en', 'draft', false
+        'informacione-tehnologije', 'bachelor', 6, 180, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13335,7 +13335,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'inzenjerstvo'
         ),
-        'arhitektura', 'bachelor', 6, 180, NULL, 'en', 'draft', false
+        'arhitektura', 'bachelor', 6, 180, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13344,7 +13344,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'inzenjerstvo'
         ),
-        'genetika-i-bioinzenjering', 'bachelor', NULL, NULL, NULL, 'en', 'draft', false
+        'genetika-i-bioinzenjering', 'bachelor', NULL, NULL, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13353,7 +13353,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'inzenjerstvo'
         ),
-        'elektrotehnika-i-elektronika', 'bachelor', 6, 180, NULL, 'en', 'draft', false
+        'elektrotehnika-i-elektronika', 'bachelor', 6, 180, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13362,7 +13362,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'inzenjerstvo'
         ),
-        'gradevinarstvo', 'bachelor', NULL, NULL, NULL, 'en', 'draft', false
+        'gradevinarstvo', 'bachelor', NULL, NULL, NULL, 'en', 'published', false
     ),
     (
         (
@@ -13371,7 +13371,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'IBU' AND f.slug = 'inzenjerstvo'
         ),
-        'stomatologija', 'integrated', 12, 360, NULL, 'en', 'draft', false
+        'stomatologija', 'integrated', 12, 360, NULL, 'en', 'published', false
     )
 ON CONFLICT (faculty_id, slug) DO NOTHING;
 
@@ -14111,7 +14111,7 @@ ON CONFLICT (program_id, academic_year_start, study_mode, funding_type) DO NOTHI
 INSERT INTO universities
     (code, slug, sector, status, address, latitude, longitude, place_id, logo_url, backdrop_url, website_url, contact_email, contact_phone, deleted)
 VALUES
-    ('SSST', 'ssst', 'private', 'draft', 'Hrasnička cesta 3a, 71000 Sarajevo', 43.8238535, 18.3084046, NULL, 'https://ssst.edu.ba/assets/img/logo_ssst.png', 'https://ssst.edu.ba/assets/img/homepage_slider.webp', 'https://ssst.edu.ba/', 'administration@ssst.edu.ba', '+387 33 975 002', false)
+    ('SSST', 'ssst', 'private', 'published', 'Hrasnička cesta 3a, 71000 Sarajevo', 43.8238535, 18.3084046, NULL, 'https://ssst.edu.ba/assets/img/logo_ssst.png', 'https://ssst.edu.ba/assets/img/homepage_slider.webp', 'https://ssst.edu.ba/', 'administration@ssst.edu.ba', '+387 33 975 002', false)
 ON CONFLICT (code) DO NOTHING;
 
 -- ssst/university_translations.csv (2 rows)
@@ -14134,23 +14134,23 @@ INSERT INTO faculties
 VALUES
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'racunarstvo', 'draft', 43.8238535, 18.3084046, NULL, false
+        'racunarstvo', 'published', 43.8238535, 18.3084046, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'informacioni-sistemi', 'draft', 43.8238535, 18.3084046, NULL, false
+        'informacioni-sistemi', 'published', 43.8238535, 18.3084046, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'ekonomija', 'draft', 43.8238535, 18.3084046, NULL, false
+        'ekonomija', 'published', 43.8238535, 18.3084046, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'politologija', 'draft', 43.8238535, 18.3084046, NULL, false
+        'politologija', 'published', 43.8238535, 18.3084046, NULL, false
     ),
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'medicina', 'draft', 43.8238535, 18.3084046, NULL, false
+        'medicina', 'published', 43.8238535, 18.3084046, NULL, false
     )
 ON CONFLICT (university_id, slug) DO NOTHING;
 
@@ -14261,7 +14261,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'racunarstvo'
         ),
-        'racunarske-nauke', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'racunarske-nauke', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -14270,7 +14270,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'racunarstvo'
         ),
-        'dizajn-i-razvoj-videoigara', 'bachelor', 6, 180, NULL, 'en', 'draft', false
+        'dizajn-i-razvoj-videoigara', 'bachelor', 6, 180, NULL, 'en', 'published', false
     ),
     (
         (
@@ -14279,7 +14279,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'informacioni-sistemi'
         ),
-        'informacioni-sistemi', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'informacioni-sistemi', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -14288,7 +14288,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'ekonomija'
         ),
-        'ekonomija', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'ekonomija', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -14297,7 +14297,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'politologija'
         ),
-        'politicke-nauke-i-medunarodni-odnosi', 'bachelor', 8, 240, NULL, 'en', 'draft', false
+        'politicke-nauke-i-medunarodni-odnosi', 'bachelor', 8, 240, NULL, 'en', 'published', false
     ),
     (
         (
@@ -14306,7 +14306,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'medicina'
         ),
-        'medicina', 'integrated', 12, 360, NULL, 'en', 'draft', false
+        'medicina', 'integrated', 12, 360, NULL, 'en', 'published', false
     ),
     (
         (
@@ -14315,7 +14315,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'medicina'
         ),
-        'stomatologija', 'integrated', 12, 360, NULL, 'en', 'draft', false
+        'stomatologija', 'integrated', 12, 360, NULL, 'en', 'published', false
     ),
     (
         (
@@ -14324,7 +14324,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'medicina'
         ),
-        'farmacija', 'integrated', 10, 300, NULL, 'en', 'draft', false
+        'farmacija', 'integrated', 10, 300, NULL, 'en', 'published', false
     ),
     (
         (
@@ -14333,7 +14333,7 @@ VALUES
             JOIN universities u ON u.id = f.university_id
             WHERE u.code = 'SSST' AND f.slug = 'medicina'
         ),
-        'zdravstveni-studij-smjer-radioloske-tehnologije', 'bachelor', NULL, NULL, NULL, 'en', 'draft', false
+        'zdravstveni-studij-smjer-radioloske-tehnologije', 'bachelor', NULL, NULL, NULL, 'en', 'published', false
     )
 ON CONFLICT (faculty_id, slug) DO NOTHING;
 
