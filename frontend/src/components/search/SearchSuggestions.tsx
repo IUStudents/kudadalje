@@ -16,6 +16,8 @@ type SearchSuggestionsProps = {
 	isLoading: boolean;
 	error: unknown;
 	copy: SearchSuggestionCopy;
+	placement?: "above" | "below";
+	maxHeight?: number;
 	onSelect: (item: CatalogSearchItem) => void;
 	onActiveIndexChange: (index: number) => void;
 };
@@ -28,18 +30,27 @@ export default function SearchSuggestions({
 	isLoading,
 	error,
 	copy,
+	placement = "below",
+	maxHeight,
 	onSelect,
 	onActiveIndexChange,
 }: SearchSuggestionsProps) {
 	const universities = items.filter((item) => item.type === "university");
 	const programs = items.filter((item) => item.type === "program");
 	const hasResults = items.length > 0;
+	const positionClass =
+		placement === "above"
+			? "bottom-full mb-2 max-h-56"
+			: "top-full mt-2 max-h-[min(20rem,calc(100dvh-6rem))]";
 
 	return (
 		<div
 			id={id}
 			role="listbox"
-			className="absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-lg border border-muted bg-surface p-2 shadow-lg"
+			style={
+				maxHeight !== undefined ? { maxHeight: `${maxHeight}px` } : undefined
+			}
+			className={`absolute inset-x-0 z-30 overflow-y-auto overscroll-contain rounded-campus border-[1.5px] border-sage bg-surface p-2 text-text shadow-lg ${positionClass}`}
 		>
 			{isLoading && (
 				<p role="status" className="px-3 py-2 text-sm text-muted">
@@ -116,7 +127,7 @@ function SuggestionGroup({
 						onMouseEnter={() => onActiveIndexChange(index)}
 						onMouseDown={(event) => event.preventDefault()}
 						onClick={() => onSelect(item)}
-						className="flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-md px-3 py-2 text-left text-sm text-text hover:bg-alt focus-visible:outline-2 focus-visible:outline-text aria-selected:bg-alt"
+						className="flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-leaf px-3 py-2 text-left text-sm text-text hover:bg-alt focus-visible:outline-2 focus-visible:outline-text aria-selected:bg-alt"
 					>
 						<span>{item.name}</span>
 						{item.type === "program" && (

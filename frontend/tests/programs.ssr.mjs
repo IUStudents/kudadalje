@@ -291,7 +291,7 @@ test("homepage wordmarks describe returning to the top only on the localized hom
 		const home = await request(prefix || "/");
 		const about = await request(`${prefix}/about`);
 		const name = `aria-label="KudaDalje.info — ${label}"`;
-		assert.equal(home.html.split(name).length - 1, 3);
+		assert.equal(home.html.split(name).length - 1, 2);
 		assert.ok(!about.html.includes(name));
 	}
 });

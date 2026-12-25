@@ -9,6 +9,10 @@ import type { CatalogSearchState } from "../search/useCatalogSearch";
 import { Icon } from "./Icon";
 import IconButton from "./IconButton";
 
+const HERO_SUGGESTIONS_MAX_HEIGHT_PX = 224;
+const HERO_HEADER_CLEARANCE_PX = 16;
+const HERO_MIN_HEIGHT_PX = 88;
+
 type SearchPillProps = {
 	placeholder: string;
 	label?: string;
@@ -53,28 +57,61 @@ export default function SearchPill({
 	} = search;
 	const queryIsValid = value.trim().replace(/\s+/g, " ").length >= 3;
 	const showSuggestions = queryIsValid && suggestionsVisible;
-	const suggestionPosition =
-		expanded === undefined
-			? "[&>div]:top-auto [&>div]:bottom-full [&>div]:mt-0 [&>div]:mb-2"
-			: "";
+	const placement = expanded === undefined ? "above" : "below";
+	const [heroMaxHeight, setHeroMaxHeight] = useState<number | undefined>(
+		undefined,
+	);
 	const variant =
 		expanded === undefined
 			? "h-13 pl-4 focus-within:outline-offset-2"
 			: "h-12 pl-12 focus-within:outline-offset-[-2px]";
 	useEffect(() => {
+		if (!showSuggestions || placement !== "above") {
+			setHeroMaxHeight(undefined);
+			return;
+		}
+		const updateHeight = () => {
+			const rect = searchContainer.current?.getBoundingClientRect();
+			if (!rect || rect.height === 0) return;
+			const headerBottom =
+				document.querySelector("header")?.getBoundingClientRect().bottom ?? 72;
+			const available = Math.floor(
+				rect.top - headerBottom - HERO_HEADER_CLEARANCE_PX,
+			);
+			const clamped = Math.min(HERO_SUGGESTIONS_MAX_HEIGHT_PX, available);
+			setHeroMaxHeight(
+				available >= HERO_MIN_HEIGHT_PX ? clamped : Math.max(44, clamped),
+			);
+		};
+		updateHeight();
+		window.addEventListener("resize", updateHeight);
+		window.addEventListener("scroll", updateHeight, { passive: true });
+		return () => {
+			window.removeEventListener("resize", updateHeight);
+			window.removeEventListener("scroll", updateHeight);
+		};
+	}, [placement, showSuggestions]);
+	const hasSearchState = Boolean(
+		value || items.length > 0 || isLoading || error || activeIndex >= 0,
+	);
+	useEffect(() => {
+		if (expanded === false || !hasSearchState) return;
 		const dismissOutside = (event: MouseEvent) => {
-			if (
-				event.target instanceof Node &&
-				searchContainer.current &&
-				!searchContainer.current.contains(event.target)
-			) {
-				setSuggestionsVisible(false);
-				setActiveIndex(-1);
-			}
+			const container = searchContainer.current;
+			if (!container) return;
+			const path =
+				typeof event.composedPath === "function" ? event.composedPath() : [];
+			const inside =
+				path.includes(container) ||
+				(event.target instanceof Node && container.contains(event.target));
+			if (inside) return;
+			clearSearch();
+			setSuggestionsVisible(false);
+			setActiveIndex(-1);
 		};
 		document.addEventListener("click", dismissOutside);
 		return () => document.removeEventListener("click", dismissOutside);
-	}, []);
+	}, [clearSearch, expanded, hasSearchState]);
 	useEffect(() => {
 		if (expanded) input.current?.focus({ preventScroll: true });
 		setActiveIndex(-1);
@@ -114,7 +151,7 @@ export default function SearchPill({
 	return (
 		<search
 			ref={searchContainer}
-			className={`relative ${suggestionPosition}`}
+			className="relative"
 			inert={expanded === false}
 		>
 			<form
@@ -190,6 +227,8 @@ export default function SearchPill({
 					isLoading={isLoading}
 					error={error}
 					copy={copy}
+					placement={placement}
+					maxHeight={placement === "above" ? heroMaxHeight : undefined}
 					onSelect={select}
 					onActiveIndexChange={setActiveIndex}
 				/>

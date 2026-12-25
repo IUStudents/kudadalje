@@ -60,7 +60,7 @@ export default function Header({
 
 	return (
 		<header
-			className={`has-[dialog[open]]:[&>div]:invisible fixed inset-x-0 top-0 z-50 w-full border-text/50 shadow-section-bottom bg-bg ${className}`}
+			className={`fixed inset-x-0 top-0 z-50 w-full border-text/50 shadow-section-bottom bg-bg ${className}`}
 		>
 			<Container className="flex h-16 items-center justify-between lg:h-18">
 				<Logo />
@@ -99,13 +99,13 @@ export default function Header({
 						<div className="hidden items-center gap-2 lg:flex">
 							<Link
 								to={authHrefs.login}
-								className="flex h-11 items-center justify-center rounded-lg px-4 font-sans text-[15px] leading-normal font-bold text-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+								className="flex h-11 w-22 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2 font-sans text-[15px] leading-normal font-bold text-text no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 							>
 								{t.login}
 							</Link>
 							<Link
 								to={authHrefs.signup}
-								className="border-2 border-transparent flex h-11 items-center justify-center rounded-lg bg-alt hover:bg-transparent hover:border-text hover:transition duration-300 ease-in-out px-4 font-sans text-[15px] leading-normal font-bold text-text no-underline transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+								className="border-2 border-transparent flex h-11 w-31 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-alt hover:bg-transparent hover:border-text hover:transition duration-300 ease-in-out px-2 font-sans text-[15px] leading-normal font-bold text-text no-underline transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 							>
 								{t.signup}
 							</Link>
@@ -127,11 +127,13 @@ export default function Header({
 						</span>
 					)}
 
-					<MenuButton
-						locale={locale}
-						onMenuClick={onMenuClick}
-						showAuth={status === "guest"}
-					/>
+					{!user && (
+						<MenuButton
+							locale={locale}
+							onMenuClick={onMenuClick}
+							showAuth={status === "guest"}
+						/>
+					)}
 				</div>
 			</Container>
 		</header>

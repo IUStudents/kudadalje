@@ -114,17 +114,33 @@ describe("SearchPill suggestions", () => {
 		});
 	});
 
-	it("hides suggestions outside the search and restores them on input click", async () => {
+	it("clears typed text and closes suggestions when clicking outside", () => {
 		searchState.items = [university];
-		const user = userEvent.setup();
 		renderPill();
 
 		expect(screen.getByRole("listbox")).not.toBeNull();
 		fireEvent.click(document.body);
+		expect(searchState.clear).toHaveBeenCalledOnce();
 		expect(screen.queryByRole("listbox")).toBeNull();
+	});
 
-		await user.click(screen.getByRole("combobox"));
-		expect(screen.getByRole("listbox")).not.toBeNull();
+	it("clears short typed text (< 3 chars) when clicking outside", () => {
+		searchState.value = "sa";
+		renderPill();
+
+		expect(screen.queryByRole("listbox")).toBeNull();
+		fireEvent.click(document.body);
+		expect(searchState.clear).toHaveBeenCalledOnce();
+	});
+
+	it("keeps focus in the input when clicking the clear button inside the pill", async () => {
+		const user = userEvent.setup();
+		renderPill();
+
+		const clearButton = screen.getByRole("button", { name: "Clear search" });
+		await user.click(clearButton);
+		expect(searchState.clear).toHaveBeenCalledOnce();
+		expect(document.activeElement).toBe(screen.getByRole("combobox"));
 	});
 
 	it("shows loading with previous results and handles empty/error states", () => {
@@ -178,5 +194,79 @@ describe("SearchPill suggestions", () => {
 		);
 		await user.keyboard("{Escape}");
 		expect(onDismiss).toHaveBeenCalledOnce();
+	});
+
+	it("applies project border styling and clamps hero suggestions below the fixed header", () => {
+		searchState.items = [university, program];
+		const header = document.createElement("header");
+		header.getBoundingClientRect = () =>
+			({
+				top: 0,
+				bottom: 72,
+				left: 0,
+				right: 1280,
+				width: 1280,
+				height: 72,
+				x: 0,
+				y: 0,
+				toJSON: () => ({}),
+			}) as DOMRect;
+		document.body.appendChild(header);
+
+		const originalRect = HTMLElement.prototype.getBoundingClientRect;
+		HTMLElement.prototype.getBoundingClientRect = function () {
+			if (this.tagName.toLowerCase() === "search") {
+				return {
+					top: 240,
+					bottom: 292,
+					left: 0,
+					right: 500,
+					width: 500,
+					height: 52,
+					x: 0,
+					y: 240,
+					toJSON: () => ({}),
+				} as DOMRect;
+			}
+			return originalRect.call(this);
+		};
+
+		try {
+			renderPill();
+			const listbox = screen.getByRole("listbox");
+			expect(listbox.className).toContain("rounded-campus");
+			expect(listbox.className).toContain("border-sage");
+			expect(listbox.className).toContain("bottom-full");
+			expect(listbox.className).toContain("max-h-56");
+			// 240 (search top) - 72 (header bottom) - 16 (clearance) = 152px
+			expect(listbox.style.maxHeight).toBe("152px");
+
+			const options = screen.getAllByRole("option");
+			for (const option of options) {
+				expect(option.className).toContain("rounded-leaf");
+			}
+		} finally {
+			HTMLElement.prototype.getBoundingClientRect = originalRect;
+			header.remove();
+		}
+	});
+
+	it("places expanded header search suggestions below with project styling", () => {
+		searchState.items = [university];
+		render(
+			<SearchPill
+				locale="en"
+				search={searchState as CatalogSearchState}
+				placeholder="Search"
+				clearLabel="Clear search"
+				copy={copy}
+				expanded={true}
+			/>,
+		);
+		const listbox = screen.getByRole("listbox");
+		expect(listbox.className).toContain("rounded-campus");
+		expect(listbox.className).toContain("border-sage");
+		expect(listbox.className).toContain("top-full");
+		expect(listbox.style.maxHeight).toBe("");
 	});
 });
