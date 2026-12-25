@@ -1,11 +1,11 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import BaseLayout from "../../layouts/BaseLayout.tsx";
-import {
+/*import {
 	getTranslations,
 	type Locale,
 	type Translations,
-} from "../../lib/locale.ts";
+} from "../../lib/locale.ts";*/
 
 import { quizQuestions, quizSubjects } from "../../lib/quiz/content.ts";
 
