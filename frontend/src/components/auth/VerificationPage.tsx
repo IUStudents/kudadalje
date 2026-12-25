@@ -1,6 +1,7 @@
-import type { HistoryState } from "@tanstack/react-router";
+import { type HistoryState, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { localizeHref } from "../../data/navigation";
+
 import BaseLayout from "../../layouts/BaseLayout";
 import { ApiError, resendVerification, verifyEmail } from "../../lib/api";
 import type { Locale, Translations } from "../../lib/locale";
@@ -14,11 +15,13 @@ type State = "loading" | "success" | "invalid" | "service" | "no-token";
 export default function VerificationPage({
 	locale,
 	registrationNotice,
+	forumIntent,
 	t: {
 		auth: { verification: copy },
 	},
 }: {
 	locale: Locale;
+	forumIntent?: HistoryState["forumIntent"];
 	registrationNotice?: HistoryState["registrationNotice"];
 	t: Translations<"auth">;
 }) {
@@ -128,13 +131,26 @@ export default function VerificationPage({
 						>
 							{message}
 						</p>
-						{state === "success" && (
+						{state === "success" && !forumIntent && (
 							<a
 								className="mt-6 inline-flex min-h-11 items-center rounded-leaf bg-primary px-5 font-bold text-white"
 								href={localizeHref("/login", locale)}
 							>
 								{copy.login}
 							</a>
+						)}{" "}
+						{state === "success" && forumIntent && (
+							<Link
+								className="mt-6 inline-flex min-h-11 items-center rounded-leaf bg-primary px-5 font-bold text-white"
+								to="/{-$locale}/login"
+								params={{ locale: locale === "en" ? "en" : undefined }}
+								state={({ forumIntent, bookmarkIntent }) => ({
+									forumIntent,
+									bookmarkIntent,
+								})}
+							>
+								{copy.login}
+							</Link>
 						)}
 						{state === "service" && tokenRef.current && (
 							<button

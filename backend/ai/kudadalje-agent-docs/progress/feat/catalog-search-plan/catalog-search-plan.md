@@ -2,6 +2,8 @@
 
 This is the source plan for bilingual autocomplete search over universities and programs. It is intentionally scoped to the existing catalog module, the two `SearchPill` consumers, and the existing PostgreSQL normalization/index strategy.
 
+**Status · 25 December 2026.** Planned. The [catalog router](../src/modules/catalog/catalog.routes.ts) exposes university and program lists and university detail. The shared [search input](../../frontend/src/components/ui/SearchPill.tsx) accepts and clears text. The autocomplete endpoint, client requests and result navigation are still pending. Existing list queries do not enforce published status. Keep the publication checks below in scope.
+
 ## Mandatory Agent Rule
 
 **Implement only the phase explicitly approved by the user. Do not start, prepare, or partially implement a later phase until the user approves it. Complete the current phase's tests and verification before requesting approval for the next phase.**

@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { programLink } from "../../data/navigation";
 import type { University } from "../../data/universities";
+import { isForumId } from "../../lib/forum/intent";
 import type { Locale, Translations } from "../../lib/locale";
 import { rememberProgramLink } from "../../lib/navigationHistory";
 import BookmarkButton from "../ui/BookmarkButton";
@@ -38,8 +39,9 @@ export default function FacultyPrograms({
 		void navigate({
 			to: "/{-$locale}/universities/$uni",
 			params: { locale: locale === "en" ? "en" : undefined, uni: slug },
-			search: { faculty },
-			hash: "",
+			search: (prev) => ({ faculty, question: prev.question }),
+			hash: (prev = "") =>
+				prev.startsWith("reply-") || isForumId(prev) ? prev : "",
 			resetScroll: false,
 			replace: true,
 		});

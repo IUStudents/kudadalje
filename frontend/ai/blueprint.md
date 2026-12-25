@@ -2,6 +2,8 @@
 
 KudaDalje helps high school students choose a program at a Sarajevo university. The catalog covers UNSA, IUS, SSST and International Burch University (IBU).
 
+**Staging review · 25 December 2026.** This page describes the checked-in implementation. See the [delivery plan](OneWeekMVPDeliveryPlan.md) for open integration and release checks.
+
 ## Architecture
 
 TanStack Start renders the React frontend with SSR. TanStack Router maps files to URLs and Tailwind CSS v4 provides the theme. Each SSR request gets a separate router and TanStack Query client. The frontend uses local catalog data while the Fastify catalog lacks a complete program detail endpoint.
@@ -21,7 +23,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | --- | --- |
 | `/` | Hero, six curated program links from the local catalog, the scrolling university logo and acronym strip (`UniversityStrip`), How It Works and Beta Feedback |
 | `/about` | About page |
-| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with a [responsive campus overview](UniversityDetailLayout.md), linkable faculties, program anchors, demo bookmarks, [tab-local forum questions](ForumQuestions.md) and forum links to public profiles |
+| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with a [responsive campus overview](UniversityDetailLayout.md), linkable faculties, program anchors, demo bookmarks, [API-backed questions and replies](ForumQuestions.md) and forum links to public profiles |
 | `/programs` | Coming-soon directory |
 | `/programs/$uni/$faculty/$program` | Localized program, institution, admission facts, advantages, disadvantages, bookmark and return link to the exact faculty card |
 | `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and legacy category links to the directory. Unknown slugs return 404. |
@@ -30,10 +32,10 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | `/privacy` | [Privacy Policy](LegalPages.md#task-7--privacy-policy) for the demo with 13 sections, stable section IDs and manual Cookie Settings |
 | `/terms` | [Terms of Use](LegalPages.md#task-8--terms-of-use) for the demo with 15 sections and the shared responsive contents navigation |
 | `/contact` | Validates the fields and opens an email draft |
-| `/login`, `/signup`, `/signup/verification` | Login uses the API session and redirects signed-in visitors to My profile. Signup registers through the API and can lead to email verification. |
-| `/dashboard` | My profile and saved quiz summaries from `/api/users/me`. Guests go to the localized Login page. Posts, Replies and Bookmarks await their API integration. |
-| `/profile/$username` | Public profile or restricted state based on demo visibility. Unknown usernames return 404. |
-| `/settings` | Profile, Account, Security and Notifications. Local JSON export and simulated account actions. Password and two-factor setup are previews. |
+| `/login`, `/signup`, `/signup/verification` | API registration, optional email verification and resend, then a separate login. Signed-in visitors to Login go to My profile. |
+| `/dashboard` | Owner profile and saved quiz summaries from `/api/users/me`. Posts (default), Replies and Bookmarks use paginated API reads. The `tab` query parameter selects a section, including Results. |
+| `/profile/$username` | Reads the public profile API. Guests see a sign-in notice for members-only profiles. Unknown members show the missing-page state. |
+| `/settings` | Authenticated Profile (default), Account, Security and Notifications tabs use `/api/users/me/settings` subroutes. Includes CSV export, password changes and session management. Two-factor authentication is unavailable. |
 | `/survey` | Local preview of the beta feedback form |
 
 Page components compose the header and footer explicitly. The homepage passes `showSearch={false}` in both languages. Its header, menu and footer logos scroll back to the hero without changing browser history. Reduced motion skips the animation. Elsewhere the logos link to the localized homepage. Use the [homepage](../src/routes/%7B-$locale%7D/index.tsx) as a layout reference and the [university handoff](Universities.md) for directory and detail behavior.
@@ -57,12 +59,12 @@ The following table includes planned pages and extensions to existing screens.
 | `/programs`, `/programs/$uni/$faculty/$program` | Program directory and detail with tuition, duration, teaching language, entrance exam, pros/cons and “What nobody tells you!” where the team has sourced content. |
 | `/compare` | Compare programs side by side on desktop. On mobile, keep the two-program selector and category tabs and stack values vertically. |
 | `/quiz` | A single questionnaire about interests, subjects, budget and goals. Rank programs using simple answer weights. Show the university and a short reason beside each match. Guests can see results immediately. |
-| `/login`, `/signup` | Sign in, choose a public role. |
+| `/login`, `/signup` | Register as `user` or `student`, verify email when required and sign in with an email address or username and password. |
 | `/dashboard` | My profile with owner-only Posts, Replies and Bookmarks. High school students also see their latest quiz results. |
 | `/settings` | Profile, Account, Security and Notifications preferences. |
 | `/survey` | Short anonymous survey for high school students. Ask how easy it was to find a program and how useful the site was (1–5 each). Add optional “What did you like?” and “What didn’t you like?” fields. |
 
-**Forums.** A question starts a thread under its university. The demo accepts a title and optional details, stores them with the author’s account and includes them in Posts and account export. Users of the same tab can read these questions. Authors can [edit or delete their own submissions](Step12.5.md) from the forum and Posts. Future exports reflect the latest saved questions. Replies are examples. Show the author’s display name and role beside each question or answer. One list of replies per question is sufficient for the first release.
+**Forums and bookmarks.** [Task 13](ForumReplies.md) connects questions, editing, deletion, nested replies and author profiles to Fastify. [Task 14](ForumVoting.md) adds net scores and per-member voting on other authors’ questions and replies in open discussions. Votes sit on the right below the divider. Question authors manage open posts from the three-dot menu beneath the date. Only published, non-deleted universities have a forum. Questions load in pages of 20. Expanding a question loads its visible replies, with up to five levels below each direct reply. Dashboard activity and Settings CSV exports use server records. Bookmark buttons and quiz progress still use local demo state.
 
 **Accessibility.** Design from 360px with touch targets of at least 44 × 44px. Offer selectable palettes for red–green and blue–yellow color vision differences alongside light/dark themes. Use text or icons as well as color for errors, selected items and comparison differences. Give forms visible labels, use semantic headings and landmarks, and announce quiz results and new chat replies. Test the quiz and forum with keyboard navigation and a screen reader in BS and EN.
 
@@ -72,7 +74,9 @@ The following table includes planned pages and extensions to existing screens.
 
 ### Route locale and navigation
 
-The [header language switcher](../src/components/header/LanguageSwitch.tsx) shows the destination language beside the theme button on desktop and mobile. **EN** adds the English prefix and **BS** removes it. The URL alone determines the interface language, including after refresh and browser history navigation. Switching keeps the current page, query parameters, anchor and scroll position. Email verification tokens are omitted. The switcher leaves account preferences and the theme unchanged.
+The [header language switcher](../src/components/header/LanguageSwitch.tsx) shows the destination language beside the theme button on desktop and mobile. **EN** adds the English prefix and **BS** removes it. The route determines the rendered language. The switcher preserves the page, search parameters, anchor and scroll position, dropping signup verification tokens. It writes the browser-managed [`kd_locale` cookie](../src/lib/localeCookie.ts) and leaves the account preference and theme unchanged.
+
+After hydration, `LocaleCookieSync` in the root document replaces an unprefixed URL with its English equivalent when `kd_locale=en`, retaining the query and hash. An explicit `/en` URL stays English even with a Bosnian preference. The backend does not set this cookie.
 
 The [optional locale route](../src/routes/%7B-$locale%7D/route.tsx) sets `context.locale` for its children. For example, `/universities/ius` uses `bs` and `/en/universities/ius` uses `en`. An explicit `/bs` prefix is invalid. The [root document](../src/routes/__root.tsx) sets `<html lang>` and loads `common` for shared UI. The locale route also loads `common` for cookie preferences.
 
@@ -131,39 +135,26 @@ Some components load text after mounting. Follow [AccountMenu](../src/components
 | Program details | Store verified total credits once in `FacultyProgram.ects` across languages. `FacultyProgram.details` is an optional `Partial<Record<Locale, ProgramDetails>>`. [resolveProgram](../src/data/programs.ts) selects `details?.[locale]`. Use `programDetail.unavailable` for missing facts and `programDetail.pending` for missing pros or cons. Include `verifiedInsight` only with its text, source and URL. |
 | Quiz questions | [questions.json](../content/quiz/questions.json) stores each question's `text.bs` and `text.en` together. Keep IDs and scoring data stable. [programs.sample.json](../content/quiz/programs.sample.json) holds the separate quiz sample. |
 | User submissions | Preserve profile text, posts and replies as entered. The bilingual forum examples in the local catalog are authored demo data. |
-| Language preference | The demo account's `language` is saved with the tab's account data in `sessionStorage` when available. Changing it leaves the active URL and interface language unchanged. |
+| Language preference | Profile settings save `User.locale` via `PATCH /api/users/me/settings/profile`. The language switcher manages `kd_locale` separately. |
 
 ## Part 3 · Catalog integration
 
 The [comparison model](../src/data/comparison.ts) identifies an offering by university slug, faculty ID and program slug. The program detail link passes these IDs once through router state. General visits start empty. Selections last only while the comparison page is open. Only known, unequal values receive a difference label. Comparison shares the study fact order, pros and cons and missing-data messages with program detail.
 
-The frontend still uses four local university records. The [backend catalog](../../backend/ai/blueprint.md#localization) stores translations in PostgreSQL and currently selects Bosnian in catalog and comparison queries. Connecting the frontend catalog and sharing API types remain planned.
+The frontend still uses four local university records. [Import scripts](../../backend/prisma/catalog/README.md) contain draft data for 40 faculties, 232 programs and 707 offerings. These counts describe the input files. They do not establish publication or staging database contents. The [catalog and comparison queries](../../backend/ai/blueprint.md#localization) select Bosnian. The dashboard sends the route locale for bookmark names. The [bilingual autocomplete plan](../../backend/ai/kudadalje-agent-docs/progress/feat/catalog-search-plan/catalog-search-plan.md), full program directory, catalog integration and shared API types remain open.
 
 ## Part 4 · Users, authentication and access control
 
-The planned Fastify API hashes passwords with Argon2 or bcrypt. Use `@fastify/session` for user login session tracking. Enable `Secure` over HTTPS. Under `/api/auth`:
+The [shared authentication provider](UniversalAuthentication.md) checks `GET /api/auth/me` in the browser. Use `useAuth()` for identity and session status. Private dashboard and settings requests use TanStack Query. Guests opening these pages are directed to localized Login.
 
-| Endpoint | Behaviour |
-| --- | --- |
-| `POST /register` | Create the user and empty profile together, then set the session cookie. Accept only the four public roles. |
-| `POST /login` | Verify credentials and set the session. |
-| `POST /logout` | Clear the session from backend. |
-| `GET /me` | Return the signed-in user, role, profile and saved quiz state. |
+Registration requires a locale, terms acceptance and one of two public roles (`user` or `student`). It creates no session. When verification is required, signup opens the localized verification page. Otherwise it opens Login. Login sets HTTP-only cookies for the Redis-backed session. Logout revokes it. See the [API reference](../../backend/ai/blueprint.md#authentication-and-access-control) for the routes and role boundaries.
 
-| Role | Access |
-| --- | --- |
-| Guest | Browse, compare, take the quiz, submit anonymous feedback and read forums. |
-| High school student | Save quiz results, bookmark programs and post questions. |
-| University student, alumni, EIF (expert in field) | Same member features, plus answer questions. Roles are self-declared until the team chooses a verification method. |
-| Admin | Manage catalog entries, add new universities, programs and features, moderate university forums and review survey summaries. |
-| Super Admin | Assign/Delete admin access internally. |
+The [account handoff](Dashboard.md) lists supported actions. Changing an existing email address still needs a frontend confirmation route. The [server role matrix](../../backend/src/lib/permissions.ts) allows all authenticated roles to ask and answer forum questions. Only `moderator` and `admin` can moderate. Author labels link to visibility-aware profiles. Enforce writes and owner-only dashboard access on the server. The [staff panel proposal](FrontendPriorityQueue.md#phase-4--administration-and-content-management) includes a future Super Admin role outside the current API.
 
-Enforce permissions on the server for every forum write and restrict private dashboard data to its owner. Only admins/super admin can moderate. Verification and document uploads are deferred.
+**Cookies.** The legal reading layout suppresses the automatic notice without saving a choice. Manual settings remain available. With no choice, the notice returns on ordinary pages. Theme and cookie preferences use `localStorage`. The language switcher stores the browser preference in `kd_locale`. If optional cookies are introduced, let users accept, decline and change that choice before those cookies are set.
 
-**Cookies.** The legal reading layout suppresses the automatic notice without saving a choice. Manual settings remain available. With no choice, the notice returns on ordinary pages. Theme and cookie preferences use `localStorage`. The URL determines the interface language. If optional cookies are introduced, let users accept, decline and change that choice before those cookies are set.
+## Remaining integration and verification
 
-## Build order
-
-1. Finish and test the shared layout and core pages against the UI design using sample content.
-2. Review the external database draft, then connect the catalog, comparison, accounts and dashboard.
-3. Connect the quiz to catalog data and deliver university forums, feedback survey and basic chatbot. Check the complete student journey at 360px, in both languages and with accessibility preferences enabled.
+1. Verify registration and real email delivery on staging. Complete email-change confirmation separately.
+2. Review and publish catalog data, connect the directory, search, details and comparison, and persist bookmark changes across sessions.
+3. Connect quiz saving and verify forum availability on staging. Survey submission, catalog Q&A and staff tools remain planned. Check the student journey at 360px and desktop widths in both languages with keyboard and screen-reader navigation.

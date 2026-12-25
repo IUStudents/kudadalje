@@ -1,10 +1,14 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { useDemoSession } from "../../lib/demoSession";
+import { ApiError, UnauthenticatedError } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import {
-	type DemoQuestion,
-	questionErrors,
-	questionLimits,
-} from "../../lib/forum/questions";
+	type Question,
+	questionOptions,
+	refreshForum,
+	writeQuestion,
+} from "../../lib/forum/api";
+import { questionErrors, questionLimits } from "../../lib/forum/questions";
 import type { Locale, Translations } from "../../lib/locale";
 import { formatMessage } from "../../lib/quiz/format";
 import { outline } from "../ui/ConfirmationDialog";
@@ -14,6 +18,7 @@ import {
 	submitButton,
 	useFieldValidation,
 } from "../ui/FormField";
+import type { Editable } from "./QuestionManagement";
 
 type Field = "title" | "content";
 export default function ForumQuestionForm({
@@ -22,32 +27,37 @@ export default function ForumQuestionForm({
 	locale,
 	t,
 	onSaved,
+	canWrite,
 	onCancel,
 	onDirty,
 	onPending,
 }: {
 	slug: string;
-	question?: DemoQuestion;
+	question?: Editable;
+	canWrite: boolean;
 	locale: Locale;
 	t: Translations<"profile" | "universityDetail">;
-	onSaved: (id: string) => void;
+	onSaved: (question: Question, kind: "create" | "edit") => Promise<void>;
 	onCancel: () => void;
 	onDirty: (dirty: boolean) => void;
 	onPending: (pending: boolean) => void;
 }) {
-	const { submitQuestion, updateQuestion, viewer } = useDemoSession();
+	const { user: viewer, expireSession } = useAuth();
+	const client = useQueryClient();
+	const [latest, setLatest] = useState<Question>();
+	const [reviewed, setReviewed] = useState(false);
 	const copy = t.universityDetail.forum.question;
 	const title = useRef<HTMLInputElement>(null);
 	const content = useRef<HTMLTextAreaElement>(null);
 	const prefix = question?.id ?? "question";
 	const [values, setValues] = useState({
 		title: question?.title ?? "",
-		content: question?.content ?? "",
+		content: question?.body ?? "",
 	});
 	const changed =
 		!question ||
 		values.title.trim() !== question.title ||
-		values.content.trim() !== (question.content ?? "");
+		values.content.trim() !== (question.body ?? "");
 	const progress = question ? copy.saving : copy.pending;
 	const [status, setStatus] = useState<"editing" | "pending" | "failed">(
 		"editing",
@@ -105,7 +115,7 @@ export default function ForumQuestionForm({
 				setValues(next);
 				onDirty(
 					next.title !== (question?.title ?? "") ||
-						next.content !== (question?.content ?? ""),
+						next.content !== (question?.body ?? ""),
 				);
 				fields.validateOnChange(name);
 				if (status === "failed") setStatus("editing");
@@ -137,7 +147,14 @@ export default function ForumQuestionForm({
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (!changed || sending.current || !title.current || !content.current)
+		if (
+			!canWrite ||
+			(latest && !reviewed) ||
+			!changed ||
+			sending.current ||
+			!title.current ||
+			!content.current
+		)
 			return;
 		const errors = validate();
 		fields.showAllErrors(errors);
@@ -149,11 +166,22 @@ export default function ForumQuestionForm({
 		setStatus("pending");
 		onPending(true);
 		try {
-			const result = question
-				? await updateQuestion({ id: question.id, ...values })
-				: await submitQuestion({ universitySlug: slug, ...values });
-			if (title.current) onSaved(result.id);
-		} catch {
+			const result = await writeQuestion(slug, values, latest ?? question);
+			if (title.current) await onSaved(result, question ? "edit" : "create");
+		} catch (error) {
+			if (!title.current) return;
+			if (error instanceof UnauthenticatedError) expireSession();
+			if (question && error instanceof ApiError) {
+				if (viewer) refreshForum(client, slug, question.id, viewer.id);
+				if (error.code === "stale_question") {
+					setReviewed(false);
+					setLatest(
+						await client
+							.fetchQuery(questionOptions(question.id, viewer?.id))
+							.catch(() => undefined),
+					);
+				}
+			}
 			sending.current = false;
 			setStatus("failed");
 		} finally {
@@ -187,7 +215,7 @@ export default function ForumQuestionForm({
 						<p className="mt-1 text-sm text-muted wrap-anywhere">
 							{formatMessage(copy.author, {
 								name: `${viewer.firstName} ${viewer.lastName.charAt(0)}.`,
-								role: t.profile.roles[viewer.role],
+								role: t.profile.dashboard.roles[viewer.role],
 							})}
 						</p>
 					)}
@@ -224,8 +252,23 @@ export default function ForumQuestionForm({
 					/>
 					{feedback("content")}
 				</div>
-				<p className="text-sm text-muted">{copy.demo}</p>
-				{status === "failed" && (
+				<p className="text-sm text-muted">{copy.publicNotice}</p>
+				{latest && (
+					<div role="alert" className="rounded-leaf bg-alt p-4 wrap-anywhere">
+						<strong>{copy.conflict}</strong>
+						<p>{latest.title}</p>
+						<p className="whitespace-pre-wrap">{latest.body}</p>
+						<label className="flex min-h-11 items-center gap-2">
+							<input
+								type="checkbox"
+								checked={reviewed}
+								onChange={(e) => setReviewed(e.target.checked)}
+							/>
+							{copy.review}
+						</label>
+					</div>
+				)}
+				{status === "failed" && (!latest || reviewed) && (
 					<p role="alert" className="font-bold text-danger">
 						{question ? copy.editError : copy.error}
 					</p>
@@ -233,7 +276,9 @@ export default function ForumQuestionForm({
 				<div className="flex flex-col gap-3 sm:flex-row-reverse">
 					<button
 						type="submit"
-						disabled={pending || !changed}
+						disabled={
+							pending || !changed || !canWrite || (!!latest && !reviewed)
+						}
 						className={`${submitButton} sm:w-auto disabled:opacity-60`}
 					>
 						{pending ? progress : question ? copy.save : copy.post}

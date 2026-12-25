@@ -66,7 +66,7 @@
 	"deactivate": "Deactivate account",
 	"deactivateText": "Your profile will be hidden until you sign in again. Your saved items will still be here.",
 	"delete": "Delete account",
-	"deleteText": "Your profile, posts, replies and saved items will be permanently removed. You can’t undo this.",
+	"deleteText": "Your profile and saved items will be removed. Questions and replies remain without your name or profile link. You can’t undo this.",
 	"cancel": "Cancel",
 	"close": "Close",
 	"previewOnly": "This feature is unavailable.",

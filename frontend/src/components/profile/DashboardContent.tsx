@@ -16,6 +16,13 @@ import {
 	UnauthenticatedError,
 } from "../../lib/api";
 import type { Locale, Translations } from "../../lib/locale";
+import ForumQuestionForm from "../universities/ForumQuestionForm";
+import {
+	QuestionActions,
+	QuestionDate,
+	type QuestionManager,
+	useQuestionManager,
+} from "../universities/QuestionManagement";
 import EmptyState from "./EmptyState";
 
 type ProfileTranslations = Translations<"profile">["profile"];
@@ -90,11 +97,13 @@ export default function DashboardContent({
 	t,
 	query,
 	onAuthFailure,
+	universityDetail,
 }: {
 	tab: DashboardTab;
 	locale: Locale;
 	t: ProfileTranslations;
 	query: DashboardQuery;
+	universityDetail: Translations<"universityDetail">["universityDetail"];
 	onAuthFailure: () => void;
 }) {
 	const items =
@@ -103,6 +112,7 @@ export default function DashboardContent({
 			[],
 		) ?? [];
 
+	const manager = useQuestionManager(items, universityDetail.forum.question);
 	useEffect(() => {
 		if (query.error instanceof UnauthenticatedError) onAuthFailure();
 	}, [onAuthFailure, query.error]);
@@ -122,13 +132,25 @@ export default function DashboardContent({
 		items.length === 0
 	)
 		return <DashboardError t={t} onRetry={() => void query.refetch()} />;
-	if (items.length === 0) return <EmptyState {...emptyState(tab, t, locale)} />;
+	if (items.length === 0)
+		return (
+			<>
+				<p role="status">{manager.message}</p>
+				<EmptyState {...emptyState(tab, t, locale)} />
+			</>
+		);
 
 	return (
 		<div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+			{manager.dialog}
+			<p className="col-span-full empty:hidden" role="status">
+				{manager.message}
+			</p>
 			{items.map((item) =>
 				tab === "posts" ? (
 					<PostCard
+						manager={manager}
+						universityDetail={universityDetail}
 						key={itemKey(item)}
 						post={item as DashboardPost}
 						locale={locale}
@@ -208,17 +230,24 @@ function emptyState(tab: DashboardTab, t: ProfileTranslations, locale: Locale) {
 }
 
 function PostCard({
+	manager,
+	universityDetail,
 	post,
 	locale,
 	t,
 }: {
 	post: DashboardPost;
+	manager: QuestionManager;
+	universityDetail: Translations<"universityDetail">["universityDetail"];
 	locale: Locale;
 	t: ProfileTranslations;
 }) {
 	const university = getUniversityBySlug(post.universitySlug);
 	return (
-		<article className="flex min-w-0 flex-col rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text lg:p-6">
+		<article
+			id={post.id}
+			className="flex min-w-0 flex-col rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text lg:p-6"
+		>
 			<div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
 				<Link
 					to="/{-$locale}/universities/$uni"
@@ -231,14 +260,33 @@ function PostCard({
 				>
 					{university?.name[locale] ?? post.universitySlug}
 				</Link>
-				<time dateTime={post.createdAt}>
-					{formatDate(post.createdAt, locale)}
-				</time>
+				<QuestionDate
+					date={post.createdAt}
+					updatedAt={post.editedAt}
+					locale={locale}
+					copy={manager.copy}
+				/>
 			</div>
-			<h2 className="mt-3 wrap-anywhere font-display text-[25px] font-semibold leading-tight">
-				{post.title}
-			</h2>
-			<p className="mt-3 whitespace-pre-wrap wrap-anywhere">{post.body}</p>
+			{manager.editing?.id === post.id ? (
+				<ForumQuestionForm
+					slug={post.universitySlug}
+					locale={locale}
+					question={manager.editing}
+					t={{ profile: t, universityDetail }}
+					{...manager.form}
+				/>
+			) : (
+				<>
+					{" "}
+					<h2
+						tabIndex={-1}
+						className="mt-3 wrap-anywhere font-display text-[25px] font-semibold leading-tight"
+					>
+						{post.title}
+					</h2>
+					<p className="mt-3 whitespace-pre-wrap wrap-anywhere">{post.body}</p>
+				</>
+			)}
 			<div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-sage pt-3 text-sm text-muted">
 				<span>
 					{t.dashboard.replyCount}: {post.replyCount}
@@ -249,6 +297,9 @@ function PostCard({
 				<span className="font-bold text-text">
 					{statusLabel(post.status, t)}
 				</span>
+				{post.status === "visible" && !post.lockedAt && (
+					<QuestionActions question={post} manager={manager} />
+				)}
 			</div>
 		</article>
 	);
@@ -272,10 +323,11 @@ function ReplyCard({
 						locale: locale === "en" ? "en" : undefined,
 						uni: reply.question.universitySlug,
 					}}
-					hash={reply.question.id}
+					search={{ question: reply.question.id }}
+					hash={`reply-${reply.id}`}
 					className="inline-flex min-h-11 items-center font-bold hover:underline focus-visible:outline-2"
 				>
-					{reply.question.title}
+					{reply.question.deletedAt ? t.deletedQuestion : reply.question.title}
 				</Link>
 				<time dateTime={reply.createdAt}>
 					{formatDate(reply.createdAt, locale)}

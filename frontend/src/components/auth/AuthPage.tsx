@@ -144,13 +144,23 @@ export default function AuthPage({
 
 	useEffect(() => {
 		if (!signup && verified && user) {
+			const destination =
+				!bookmarkIntent && resolveForumIntent(forumIntent, locale);
+			if (destination) {
+				void navigate({
+					...destination,
+					state: forumIntent?.vote ? {} : { openComposer: destination.hash },
+					replace: true,
+				});
+				return;
+			}
 			void navigate({
 				to: "/{-$locale}/dashboard",
 				params: { locale: locale === "en" ? "en" : undefined },
 				replace: true,
 			});
 		}
-	}, [locale, navigate, signup, user, verified]);
+	}, [locale, navigate, signup, user, verified, bookmarkIntent, forumIntent]);
 
 	// A switch remounts the page, so focus the incoming form's first field on
 	// mount only when the previous page was the partner route.
@@ -209,13 +219,15 @@ export default function AuthPage({
 				void navigate({
 					to: "/{-$locale}/login",
 					params: { locale: locale === "en" ? "en" : undefined },
-					state: { registrationNotice: "created" },
+					state: { registrationNotice: "created", forumIntent, bookmarkIntent },
 				});
 			} else {
 				void navigate({
 					to: "/{-$locale}/signup/verification",
 					params: { locale: locale === "en" ? "en" : undefined },
 					state: {
+						forumIntent,
+						bookmarkIntent,
 						registrationNotice:
 							result.emailDelivery === "sent" ? "sent" : "failed",
 					},

@@ -22,6 +22,24 @@ export const profileSchema = z.object({
 
 export type Profile = z.infer<typeof profileSchema>;
 
+export const profileParamsSchema = z.object({
+	username: z.string().regex(/^[a-zA-Z0-9_]{3,30}$/),
+});
+export const publicProfileSchema = z.union([
+	z.object({ membersOnly: z.literal(true) }),
+	z.object({
+		membersOnly: z.literal(false),
+		profile: profileSchema.pick({
+			username: true,
+			firstName: true,
+			lastName: true,
+			role: true,
+			bio: true,
+			avatarUrl: true,
+		}),
+	}),
+]);
+
 export const updateProfileBodySchema = z.object({
 	avatarUrl: z.url().nullable().optional(),
 	bio: z.string().max(500).nullable().optional(),
@@ -61,6 +79,8 @@ const dashboardAuthorSchema = z.object({
 });
 
 export const dashboardPostSchema = z.object({
+	revision: z.number().int(),
+	editedAt: z.iso.datetime().nullable(),
 	id: uuidSchema,
 	universityId: uuidSchema,
 	universitySlug: z.string(),
@@ -88,6 +108,7 @@ export const dashboardReplySchema = z.object({
 	author: dashboardAuthorSchema,
 	createdAt: z.string().datetime(),
 	question: z.object({
+		deletedAt: z.iso.datetime().nullable(),
 		id: uuidSchema,
 		title: z.string(),
 		universitySlug: z.string(),

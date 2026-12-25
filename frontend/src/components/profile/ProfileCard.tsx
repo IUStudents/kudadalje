@@ -1,7 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { PublicProfile } from "../../data/profiles";
-import type { UserProfile } from "../../lib/api";
 import {
 	getTranslations,
 	type Locale,
@@ -9,6 +8,7 @@ import {
 } from "../../lib/locale.ts";
 import { Icon } from "../ui/Icon";
 import Avatar from "./Avatar";
+import type { MemberProfile } from "./ProfilePage";
 
 const localeRoute = getRouteApi("/{-$locale}");
 
@@ -16,7 +16,7 @@ export default function ProfileCard({
 	profile,
 	locale,
 }: {
-	profile: PublicProfile | UserProfile;
+	profile: PublicProfile | MemberProfile;
 	locale: Locale;
 }) {
 	const { locale: routeLocale } = localeRoute.useRouteContext();
@@ -41,7 +41,7 @@ export default function ProfileCard({
 
 	if (loaded?.locale !== routeLocale) return null;
 	const t = loaded.t.profile;
-	const isApiProfile = "id" in profile;
+	const isApiProfile = "avatarUrl" in profile;
 	const { firstName, lastName, username } = profile;
 	const roleLabel = isApiProfile
 		? t.dashboard.roles[profile.role]
