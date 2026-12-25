@@ -10,9 +10,9 @@ Confirm that PostgreSQL can match English and Bosnian names, including `č`, `ć
 
 Keep each numbered task near 50-100 changed lines. Split a task rather than broadening its file scope.
 
-1. Inspect `backend/prisma/migrations/20261211_init/migration.sql` and `backend/prisma/schema.prisma` against the findings in the source plan. Run targeted SQL checks for `norm_text('č ć š đ ž')`, `norm_text` on English text, and a 3-character trigram predicate. Confirm the function is immutable and the generated columns stay synchronized on inserts/updates.
-2. If the accent checks fail, add one focused migration at `backend/prisma/migrations/<timestamp>_catalog_search_normalization/migration.sql`, update `backend/prisma/schema.prisma` only when its generated expression must change, and rebuild affected generated values/indexes as part of the migration. Do not change normalization speculatively.
-3. In `backend/src/contracts/catalog.ts`, add the search query schema, discriminated result item schemas, response schema, and inferred types. Enforce trimmed query length `3..80`, locale `bs|en`, and limit `10..20` with default `10`.
+1. Inspect `../../../../../prisma/migrations/20261211_init/migration.sql` and `backend/prisma/schema.prisma` against the findings in the source plan. Run targeted SQL checks for `norm_text('č ć š đ ž')`, `norm_text` on English text, and a 3-character trigram predicate. Confirm the function is immutable and the generated columns stay synchronized on inserts/updates.
+2. If the accent checks fail, add one focused migration at `backend/prisma/migrations/<timestamp>_catalog_search_normalization/migration.sql`, update `../../../../../prisma/schema.prisma` only when its generated expression must change, and rebuild affected generated values/indexes as part of the migration. Do not change normalization speculatively.
+3. In `../../../../../src/contracts/catalog.ts`, add the search query schema, discriminated result item schemas, response schema, and inferred types. Enforce trimmed query length `3..80`, locale `bs|en`, and limit `10..20` with default `10`.
 4. Add named search constants only if they are not better represented directly in the contract schema. Keep the rate limit and query lengths discoverable and avoid duplicating numeric literals in later route code.
 
 ## Required Checks

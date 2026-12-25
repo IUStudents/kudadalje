@@ -10,10 +10,10 @@ Expose the validated, cheap, locale-aware search API from the existing catalog m
 
 Keep each numbered task near 50-100 changed lines. Split a task rather than broadening its file scope.
 
-1. In `backend/src/modules/catalog/catalog.repository.ts`, add one `searchCatalog` query using a tagged `$queryRaw` `UNION ALL`. Join active-locale translation rows for display, use `EXISTS` over both locale rows for matching, normalize the parameter with `norm_text`, filter published/non-deleted entities, join faculty/university slugs for program results, and apply one final limit.
-2. In `backend/src/modules/catalog/catalog.mapper.ts`, define the raw row union and map database snake_case fields to the contract's camelCase discriminated items. Map no alternate-language display fields.
-3. In `backend/src/modules/catalog/catalog.service.ts`, normalize the already-validated query object, resolve locale using explicit query locale then the browser `kd_locale` cookie then `bs`, call the repository, and return the response contract. Keep cookie parsing in the route/service boundary, not in SQL.
-4. In `backend/src/modules/catalog/catalog.routes.ts`, register `GET /search` before parameterized catalog paths if route ordering requires it. Add Zod query/response schemas and `config.rateLimit` with 60 requests per minute. Return normal Fastify/Zod errors for invalid input and preserve the existing catalog route construction pattern.
+1. In `../../../../../src/modules/catalog/catalog.repository.ts`, add one `searchCatalog` query using a tagged `$queryRaw` `UNION ALL`. Join active-locale translation rows for display, use `EXISTS` over both locale rows for matching, normalize the parameter with `norm_text`, filter published/non-deleted entities, join faculty/university slugs for program results, and apply one final limit.
+2. In `../../../../../src/modules/catalog/catalog.mapper.ts`, define the raw row union and map database snake_case fields to the contract's camelCase discriminated items. Map no alternate-language display fields.
+3. In `../../../../../src/modules/catalog/catalog.service.ts`, normalize the already-validated query object, resolve locale using explicit query locale then the browser `kd_locale` cookie then `bs`, call the repository, and return the response contract. Keep cookie parsing in the route/service boundary, not in SQL.
+4. In `../../../../../src/modules/catalog/catalog.routes.ts`, register `GET /search` before parameterized catalog paths if route ordering requires it. Add Zod query/response schemas and `config.rateLimit` with 60 requests per minute. Return normal Fastify/Zod errors for invalid input and preserve the existing catalog route construction pattern.
 5. Add focused backend tests for mapping, locale precedence, published/deleted filtering, bilingual matching, the one-total-limit guarantee, and 429 behavior. Use a real PostgreSQL integration test for the SQL/index behavior if the current test harness supports it; otherwise keep the repository SQL test isolated and document the database prerequisite.
 
 ## SQL Acceptance Criteria
@@ -26,7 +26,7 @@ Keep each numbered task near 50-100 changed lines. Split a task rather than broa
 
 ## Required Checks
 
-Run focused backend tests first, then `npm run typecheck` and `npm run build` from `backend/`. Record timings, failures, SQL/index observations, and the final endpoint contract in both trackers.
+Run focused backend tests first, then `npm run typecheck` and `npm run build` from `../../../../..`. Record timings, failures, SQL/index observations, and the final endpoint contract in both trackers.
 
 ## Stop Condition
 

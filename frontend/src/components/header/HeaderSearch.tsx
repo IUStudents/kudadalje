@@ -1,34 +1,31 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
-import type { Translations } from "../../lib/locale";
+import type { Locale, Translations } from "../../lib/locale";
+import { useCatalogSearch } from "../search/useCatalogSearch";
 import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
 import SearchPill from "../ui/SearchPill";
 
-export default function HeaderSearch({ common }: Translations<"common">) {
+export default function HeaderSearch({
+	common,
+	locale,
+}: Translations<"common"> & { locale: Locale }) {
 	const [open, setOpen] = useState(false);
 	const [compact, setCompact] = useState(false);
 	const trigger = useRef<HTMLButtonElement>(null);
 	const control = useRef<HTMLDivElement>(null);
 	const id = useId();
 	const router = useRouter();
+	const search = useCatalogSearch(locale);
 
 	useEffect(() => {
 		const element = control.current;
 		if (!open || !element) return;
 
-		const close = () => setOpen(false);
-		const dismissOutside = (event: Event) => {
-			if (event.target instanceof Node && !element.contains(event.target))
-				close();
-		};
-		// Wait for pointer clicks to land before the navigation links slide back.
-		const focusOutside = (event: FocusEvent) => {
-			if (
-				event.target instanceof Element &&
-				event.target.matches(":focus-visible")
-			)
-				dismissOutside(event);
+		const close = () => {
+			setOpen(false);
+			search.clear();
+			trigger.current?.focus({ preventScroll: true });
 		};
 		const observer = new ResizeObserver(([entry]) => {
 			if (!entry) return;
@@ -37,18 +34,15 @@ export default function HeaderSearch({ common }: Translations<"common">) {
 		});
 		observer.observe(element);
 		const unsubscribe = router.subscribe("onBeforeNavigate", close);
-		document.addEventListener("click", dismissOutside, true);
-		document.addEventListener("focusin", focusOutside);
 		return () => {
 			observer.disconnect();
 			unsubscribe();
-			document.removeEventListener("click", dismissOutside, true);
-			document.removeEventListener("focusin", focusOutside);
 		};
-	}, [open, router]);
+	}, [open, router, search.clear]);
 
 	function dismiss() {
 		setOpen(false);
+		search.clear();
 		trigger.current?.focus({ preventScroll: true });
 	}
 
@@ -70,6 +64,8 @@ export default function HeaderSearch({ common }: Translations<"common">) {
 				</IconButton>
 				<div id={id}>
 					<SearchPill
+						locale={locale}
+						search={search}
 						expanded={open}
 						onDismiss={dismiss}
 						placeholder={
@@ -77,6 +73,8 @@ export default function HeaderSearch({ common }: Translations<"common">) {
 						}
 						label={common.searchPlaceholder}
 						clearLabel={common.clearSearch}
+						copy={common.catalogSearch}
+						onSelection={dismiss}
 					/>
 				</div>
 			</div>

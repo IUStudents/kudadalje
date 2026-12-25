@@ -8,6 +8,13 @@
 	},
 	"searchPlaceholder": "Pretraži program ili univerzitet",
 	"clearSearch": "Obriši pretragu",
+	"catalogSearch": {
+		"universityResults": "Univerziteti",
+		"programResults": "Studijski programi",
+		"loading": "Pretraga je u toku…",
+		"noResults": "Nema rezultata za ovu pretragu.",
+		"error": "Pretraga trenutno nije dostupna. Pokušajte ponovo."
+	},
 	"mobileNavigation": {
 		"destinations": {
 			"about": "O nama",

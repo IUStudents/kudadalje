@@ -47,3 +47,4 @@ ALTER TABLE "user_notification_settings"
     CHECK ("from" ~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'),
     ADD CONSTRAINT "user_notification_settings_until_time_check"
     CHECK ("until" ~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+

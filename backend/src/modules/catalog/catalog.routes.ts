@@ -1,7 +1,10 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { CATALOG_SEARCH } from "../../config/constants.js";
 import {
+	catalogSearchQuerySchema,
+	catalogSearchResponseSchema,
 	programListQuerySchema,
 	programSummarySchema,
 	universityBySlugParamsSchema,
@@ -9,6 +12,7 @@ import {
 	universityListQuerySchema,
 	universitySummarySchema,
 } from "../../contracts/catalog.js";
+import { TooManyRequestsError } from "../../lib/errors.js";
 import { CatalogRepository } from "./catalog.repository.js";
 import { CatalogService } from "./catalog.service.js";
 
@@ -22,6 +26,27 @@ const paginated = <T extends z.ZodTypeAny>(item: T) =>
 
 export const catalogRoutes: FastifyPluginAsync = async (app) => {
 	const typed = app.withTypeProvider<ZodTypeProvider>();
+
+	typed.get(
+		"/search",
+		{
+			config: {
+				rateLimit: {
+					max: CATALOG_SEARCH.RATE_LIMIT_MAX,
+					timeWindow: "1 minute",
+					errorResponseBuilder: () => new TooManyRequestsError(),
+				},
+			},
+			schema: {
+				querystring: catalogSearchQuerySchema,
+				response: { 200: catalogSearchResponseSchema },
+			},
+		},
+		async (req) => {
+			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
+			return svc.searchCatalog(req.query, req.cookies.kd_locale);
+		},
+	);
 
 	typed.get(
 		"/universities",

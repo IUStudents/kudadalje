@@ -71,6 +71,34 @@ export interface SavedQuizResult {
 	quizVersion: number;
 }
 
+export type CatalogSearchLocale = "bs" | "en";
+
+export interface CatalogSearchUniversityItem {
+	type: "university";
+	id: string;
+	slug: string;
+	name: string;
+}
+
+export interface CatalogSearchProgramItem {
+	type: "program";
+	id: string;
+	slug: string;
+	name: string;
+	universitySlug: string;
+	facultySlug: string;
+	universityName: string;
+}
+
+export type CatalogSearchItem =
+	CatalogSearchUniversityItem | CatalogSearchProgramItem;
+
+export interface CatalogSearchResponse {
+	query: string;
+	locale: CatalogSearchLocale;
+	items: CatalogSearchItem[];
+}
+
 /** GET /api/users/me response: profile plus saved quiz state. */
 export interface UserMeResponse {
 	profile: UserProfile;
@@ -429,6 +457,23 @@ export async function getCurrentUser(
 ): Promise<AuthResponse> {
 	return checkedAuth(
 		await requestJson<AuthResponse>("/api/auth/me", { signal }),
+	);
+}
+
+export async function searchCatalog(
+	query: string,
+	locale: CatalogSearchLocale,
+	limit: number,
+	signal?: AbortSignal,
+): Promise<CatalogSearchResponse> {
+	const params = new URLSearchParams({
+		q: query,
+		locale,
+		limit: String(limit),
+	});
+	return requestJson<CatalogSearchResponse>(
+		`/api/catalog/search?${params.toString()}`,
+		{ signal },
 	);
 }
 

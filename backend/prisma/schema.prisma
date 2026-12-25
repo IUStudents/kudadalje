@@ -104,6 +104,7 @@ model Program {
   id                  String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
   facultyId           String               @map("faculty_id") @db.Uuid
   slug                String
+  shortCode           String?              @map("short_code")
   level               String
   durationSemesters   Int?                 @map("duration_semesters") @db.SmallInt
   ects                Int?                 @db.SmallInt
