@@ -1,4 +1,7 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import type {
+	InfiniteData,
+	UseInfiniteQueryResult,
+} from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { localizeHref, programLink } from "../../data/navigation";
@@ -9,13 +12,14 @@ import {
 	type DashboardReply,
 	type DashboardTab,
 	type DashboardTabItem,
-	dashboardTabOptions,
+	type DashboardTabPage,
 	UnauthenticatedError,
 } from "../../lib/api";
 import type { Locale, Translations } from "../../lib/locale";
 import EmptyState from "./EmptyState";
 
 type ProfileTranslations = Translations<"profile">["profile"];
+type DashboardQuery = UseInfiniteQueryResult<InfiniteData<DashboardTabPage>>;
 
 export function itemKey(item: DashboardTabItem) {
 	return "type" in item ? `${item.type}:${item.id}` : item.id;
@@ -82,18 +86,17 @@ function DashboardError({
 
 export default function DashboardContent({
 	tab,
-	userId,
 	locale,
 	t,
+	query,
 	onAuthFailure,
 }: {
 	tab: DashboardTab;
-	userId: string;
 	locale: Locale;
 	t: ProfileTranslations;
+	query: DashboardQuery;
 	onAuthFailure: () => void;
 }) {
-	const query = useInfiniteQuery(dashboardTabOptions(userId, tab, locale));
 	const items =
 		query.data?.pages.reduce<DashboardTabItem[]>(
 			(existing, page) => mergeItems(existing, page.items),

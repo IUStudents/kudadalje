@@ -432,21 +432,6 @@ export async function getCurrentUser(
 	);
 }
 
-export async function getLocalePreference(): Promise<{
-	locale: "bs" | "en" | null;
-}> {
-	return requestJson("/api/auth/locale");
-}
-
-export async function setLocalePreference(
-	locale: "bs" | "en",
-): Promise<{ locale: "bs" | "en" }> {
-	return requestJson("/api/auth/locale", {
-		method: "POST",
-		body: JSON.stringify({ locale }),
-	});
-}
-
 export async function verifyEmail(token: string): Promise<{ verified: true }> {
 	return requestJson("/api/auth/verify-email", {
 		method: "POST",

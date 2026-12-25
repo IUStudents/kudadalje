@@ -43,7 +43,7 @@ GET /api/catalog/search?q=<text>&locale=<bs|en>&limit=<10..20>
 `locale` is optional at the HTTP boundary only to support a validated cookie fallback. The frontend must always send the active route locale explicitly. Precedence is:
 
 1. `query.locale`, when it is `bs` or `en`.
-2. The configured `LOCALE_COOKIE_NAME` value when it is `bs` or `en` (default cookie name: `kd_locale`).
+2. The browser `kd_locale` cookie when it is `bs` or `en`.
 3. `bs` as the safe default.
 
 The URL remains authoritative in the frontend: `/` sends `bs`, and `/en` sends `en`. A cookie may cause the existing app-level locale redirect, but it must never make an unprefixed route render English result names.

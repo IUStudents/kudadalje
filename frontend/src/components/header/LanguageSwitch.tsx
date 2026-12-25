@@ -5,8 +5,8 @@ import {
 	useLocation,
 	useNavigate,
 } from "@tanstack/react-router";
-import { type MouseEvent as ReactMouseEvent, useRef } from "react";
-import { setLocalePreference } from "../../lib/api";
+import type { MouseEvent as ReactMouseEvent } from "react";
+import { writeLocaleCookie } from "../../lib/localeCookie";
 
 const rootRoute = getRouteApi("__root__");
 
@@ -16,7 +16,6 @@ export default function LanguageSwitch() {
 	const { languageCode, switchLanguage } = t.common.header;
 	const hydrated = useHydrated();
 	const navigate = useNavigate();
-	const switching = useRef(false);
 	const pathname = useLocation({ select: (location) => location.pathname });
 	// Keep unmatched paths on their localized 404 page as well.
 	const path =
@@ -34,27 +33,19 @@ export default function LanguageSwitch() {
 		)
 			return;
 		event.preventDefault();
-		if (switching.current) return;
-		switching.current = true;
-		void setLocalePreference(target)
-			.catch(() => undefined)
-			.finally(() => {
-				switching.current = false;
-				void navigate({
-					to: destination,
-					search: verification
-						? (prev) => ({ ...prev, token: undefined })
-						: true,
-					hash: hydrated ? true : undefined,
-					state: ({ bookmarkIntent, forumIntent, registrationNotice }) => ({
-						bookmarkIntent,
-						forumIntent,
-						registrationNotice,
-					}),
-					resetScroll: false,
-					hashScrollIntoView: false,
-				});
-			});
+		writeLocaleCookie(target);
+		void navigate({
+			to: destination,
+			search: verification ? (prev) => ({ ...prev, token: undefined }) : true,
+			hash: hydrated ? true : undefined,
+			state: ({ bookmarkIntent, forumIntent, registrationNotice }) => ({
+				bookmarkIntent,
+				forumIntent,
+				registrationNotice,
+			}),
+			resetScroll: false,
+			hashScrollIntoView: false,
+		});
 	};
 
 	return (

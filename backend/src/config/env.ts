@@ -40,7 +40,6 @@ const envSchema = z.object({
 	SMTP_PASS: z.string().optional(),
 	SMTP_FROM: z.string().optional(),
 	SESSION_COOKIE_NAME: z.string().min(1).default("sid"),
-	LOCALE_COOKIE_NAME: z.string().min(1).default("kd_locale"),
 	// Only disable for explicit local HTTP development. Defaults to secure in production.
 	SESSION_COOKIE_SECURE: z.enum(["true", "false"]).optional(),
 	LOG_LEVEL: z

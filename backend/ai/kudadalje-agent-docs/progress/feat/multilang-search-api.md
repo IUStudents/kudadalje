@@ -1,0 +1,6 @@
+2026-12-25 00:59 CET | Codex | Read backend instructions and locale route configuration | Confirmed locale preference is a non-sensitive browser preference and POST /api/auth/locale writes the configurable locale cookie
+2026-12-25 01:00 CET | Codex | Made the locale preference cookie readable by frontend JavaScript | Applied; removed HttpOnly from the non-sensitive locale cookie while retaining secure, SameSite, path, and expiry attributes
+2026-12-25 01:01 CET | Codex | Recorded frontend verification for the cross-area locale change | Frontend checks passed; backend checks were not run because backend instructions require explicit request for backend typecheck/build
+2026-12-25 01:09 CET | Codex | Removed backend locale-cookie ownership | Applied; login no longer sets the cookie, /api/auth/locale routes and schemas were removed, and LOCALE_COOKIE_NAME was removed from backend config, Compose, and env examples
+2026-12-25 01:13 CET | Codex | Updated catalog-search planning notes for browser-owned locale storage | Replaced stale configurable-cookie wording with the fixed browser kd_locale cookie; backend checks were not run per backend instructions
+2026-12-25 01:13 CET | Codex | Completed final backend locale-reference check | No auth route, backend config, Compose, or env-example locale-cookie references remain
