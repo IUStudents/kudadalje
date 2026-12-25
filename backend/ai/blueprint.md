@@ -79,7 +79,7 @@ The settings API exposes the following endpoints relative to `/api/users/me/sett
 | POST / DELETE | POST `/account/deactivate`, DELETE `/account` | Deactivate or delete the account |
 | GET | `/export` | Download CSV |
 
-Two-factor authentication is unavailable. The [email-change service](../src/modules/users/users.service.ts) generates links to `/settings/account/verify-email` or its English equivalent. The frontend lacks that route and a call to `POST /api/auth/verify-email-change`.
+Two-factor authentication is unavailable. The [email-change service](../src/modules/users/users.service.ts) generates links to `/settings/account/verify-email` or its English equivalent. The frontend confirms the link at its public [verification page](../../frontend/src/components/settings/VerifyEmailChangePage.tsx) through `POST /api/auth/verify-email-change`. Email-change messages use dedicated copy in the [mail client](../src/lib/mail.ts). Live delivery still needs staging verification.
 
 ### Forum and remaining services
 

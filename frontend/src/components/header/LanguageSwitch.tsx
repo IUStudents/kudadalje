@@ -20,7 +20,10 @@ export default function LanguageSwitch() {
 	// Keep unmatched paths on their localized 404 page as well.
 	const path =
 		pathname.replace(/^\/en(?=\/|$)/, "").replace(/^\/+/, "/") || "/";
-	const verification = /^\/signup\/verification\/?$/.test(path);
+	const verification =
+		/^\/(?:signup\/verification|settings\/account\/verify-email)\/?$/.test(
+			path,
+		);
 	const destination =
 		target === "bs" ? path : path === "/" ? "/en" : `/en${path}`;
 	const onClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {

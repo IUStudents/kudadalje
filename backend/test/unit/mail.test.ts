@@ -111,3 +111,65 @@ describe("verification mail client", () => {
 		expect(makeTransport).toHaveBeenCalledOnce();
 	});
 });
+
+describe("email change mail client", () => {
+	it.each([
+		[
+			"bs",
+			"Potvrdite novu email adresu",
+			"Ako niste zatražili promjenu email adrese",
+		],
+		[
+			"en",
+			"Confirm your new email address",
+			"If you did not request an email change",
+		],
+	] as const)(
+		"sends %s email-change copy with text and escaped HTML",
+		async (locale, subject, ignore) => {
+			const sendMail = vi.fn().mockResolvedValue(undefined);
+			const makeTransport = vi.fn(() => ({ sendMail }));
+			const client = createMailClient(loadEnv(enabled), makeTransport);
+			const verificationUrl = 'https://example.test/change?token=abc&next="x"';
+			await client.sendEmailChangeVerification({
+				to: "new@example.test",
+				locale,
+				verificationUrl,
+			});
+			const message = sendMail.mock.calls[0]?.[0];
+			expect(message?.to).toBe("new@example.test");
+			expect(message?.subject).toBe(subject);
+			expect(message?.text).toContain(verificationUrl);
+			expect(message?.text).toContain(ignore);
+			expect(message?.text).not.toContain("registr");
+			expect(message?.html).toContain("&amp;next=&quot;x&quot;");
+		},
+	);
+
+	it("sanitizes transport failures and stays silent while disabled", async () => {
+		const makeTransport = vi.fn(() => ({
+			sendMail: vi
+				.fn()
+				.mockRejectedValue(new Error("mailer-password token-secret")),
+		}));
+		const message = {
+			to: "new@example.test",
+			locale: "en",
+			verificationUrl: "https://example.test/token-secret",
+		} as const;
+		await expect(
+			createMailClient(
+				loadEnv(enabled),
+				makeTransport,
+			).sendEmailChangeVerification(message),
+		).rejects.toThrow("Verification email could not be sent");
+		const disabledTransport = vi.fn();
+		await expect(
+			createMailClient(
+				loadEnv(base),
+				disabledTransport,
+			).sendEmailChangeVerification(message),
+		).resolves.toBeUndefined();
+		expect(disabledTransport).not.toHaveBeenCalled();
+	});
+});

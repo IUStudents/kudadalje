@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import SettingsPage from "../../components/settings/SettingsPage.tsx";
-import { getTranslations } from "../../lib/locale.ts";
+import SettingsPage from "../../../components/settings/SettingsPage.tsx";
+import { getTranslations } from "../../../lib/locale.ts";
 
 type SettingsTab = "profile" | "account" | "security" | "notifications";
 
@@ -13,7 +13,7 @@ function isSettingsTab(value: unknown): value is SettingsTab {
 	);
 }
 
-export const Route = createFileRoute("/{-$locale}/settings")({
+export const Route = createFileRoute("/{-$locale}/settings/")({
 	component: SettingsPage,
 	ssr: false,
 	validateSearch: (search): { tab?: SettingsTab } => ({

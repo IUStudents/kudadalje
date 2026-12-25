@@ -25,6 +25,9 @@ import Container from "../ui/Container";
 import { link } from "../ui/FormField";
 import LoginForm from "./LoginForm";
 import RegisterForm from "./RegisterForm";
+import SignupVerificationModal, {
+	type VerificationDelivery,
+} from "./SignupVerificationModal";
 import type { Mode } from "./useAuthModeTransition";
 
 const localeRoute = getRouteApi("/{-$locale}");
@@ -141,6 +144,10 @@ export default function AuthPage({
 	const registrationNotice = useLocation({
 		select: (location) => location.state.registrationNotice,
 	});
+	const [verificationModal, setVerificationModal] = useState<{
+		email: string;
+		delivery: VerificationDelivery;
+	} | null>(null);
 
 	useEffect(() => {
 		if (!signup && verified && user) {
@@ -222,15 +229,9 @@ export default function AuthPage({
 					state: { registrationNotice: "created", forumIntent, bookmarkIntent },
 				});
 			} else {
-				void navigate({
-					to: "/{-$locale}/signup/verification",
-					params: { locale: locale === "en" ? "en" : undefined },
-					state: {
-						forumIntent,
-						bookmarkIntent,
-						registrationNotice:
-							result.emailDelivery === "sent" ? "sent" : "failed",
-					},
+				setVerificationModal({
+					email: result.user.email,
+					delivery: result.emailDelivery === "sent" ? "sent" : "failed",
 				});
 			}
 			return true;
@@ -421,6 +422,27 @@ export default function AuthPage({
 				</p>
 			</section>
 			<Footer />
+			{signup && verificationModal && (
+				<SignupVerificationModal
+					email={verificationModal.email}
+					delivery={verificationModal.delivery}
+					copy={t.verification}
+					onClose={() => setVerificationModal(null)}
+					onGoToLogin={() => {
+						const { delivery } = verificationModal;
+						setVerificationModal(null);
+						void navigate({
+							to: "/{-$locale}/login",
+							params: { locale: locale === "en" ? "en" : undefined },
+							state: {
+								forumIntent,
+								bookmarkIntent,
+								registrationNotice: delivery,
+							},
+						});
+					}}
+				/>
+			)}
 		</BaseLayout>
 	);
 }

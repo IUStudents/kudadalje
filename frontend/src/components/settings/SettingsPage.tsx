@@ -31,7 +31,7 @@ import NotificationSettings from "./NotificationSettings";
 import ProfileSettings from "./ProfileSettings";
 import SecuritySettings from "./SecuritySettings";
 
-const route = getRouteApi("/{-$locale}/settings");
+const route = getRouteApi("/{-$locale}/settings/");
 const localeRoute = getRouteApi("/{-$locale}");
 const tabs = ["profile", "account", "security", "notifications"] as const;
 

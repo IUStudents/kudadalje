@@ -1,16 +1,23 @@
 import { type HistoryState, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { localizeHref } from "../../data/navigation";
-
 import BaseLayout from "../../layouts/BaseLayout";
 import { ApiError, resendVerification, verifyEmail } from "../../lib/api";
 import type { Locale, Translations } from "../../lib/locale";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
+import { outline } from "../ui/ConfirmationDialog";
 import Container from "../ui/Container";
+import {
+	card,
+	fieldBase,
+	fieldIdle,
+	focus,
+	submitButton,
+} from "../ui/FormField";
 
-type State = "loading" | "success" | "invalid" | "service" | "no-token";
+type State =
+	"loading" | "success" | "invalid" | "rate-limited" | "service" | "no-token";
 
 export default function VerificationPage({
 	locale,
@@ -49,7 +56,9 @@ export default function VerificationPage({
 				error instanceof ApiError &&
 					error.code === "verification_token_invalid_or_expired"
 					? "invalid"
-					: "service",
+					: error instanceof ApiError && error.status === 429
+						? "rate-limited"
+						: "service",
 			);
 		} finally {
 			verifyPending.current = false;
@@ -95,6 +104,7 @@ export default function VerificationPage({
 		registrationNotice === "failed" ||
 		state === "no-token" ||
 		state === "invalid" ||
+		state === "rate-limited" ||
 		state === "service";
 	const message =
 		registrationNotice === "failed"
@@ -105,65 +115,103 @@ export default function VerificationPage({
 					? copy.success
 					: state === "invalid"
 						? copy.invalid
-						: state === "service"
-							? copy.serviceError
-							: state === "no-token"
-								? copy.noToken
-								: copy.loading;
+						: state === "rate-limited"
+							? copy.rateLimited
+							: state === "service"
+								? copy.serviceError
+								: state === "no-token"
+									? copy.noToken
+									: copy.loading;
+	const loginClass = `${submitButton} mt-6 inline-flex items-center justify-center no-underline sm:w-auto sm:min-w-44`;
+	const loginParams = { locale: locale === "en" ? "en" : undefined } as const;
+	const success = state === "success";
+
 	return (
 		<BaseLayout>
 			<Header />
-			<main className="min-h-dvh py-28">
+			<main className="academic-pattern-page min-h-dvh py-28">
 				<Container>
-					<section className="mx-auto max-w-xl rounded-leaf bg-surface p-6 shadow-lg sm:p-10">
+					<section
+						className={`${card} mx-auto max-w-xl shadow-lg ${success ? "text-center" : ""}`}
+					>
+						{success && (
+							<div
+								role="img"
+								aria-label={copy.successIconLabel}
+								className="verification-check-pop mx-auto grid size-22 place-items-center rounded-full bg-success-bg"
+							>
+								<span className="grid size-16 place-items-center rounded-full bg-success text-on-success">
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="3.2"
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										aria-hidden="true"
+										className="size-9"
+									>
+										<path d="M5 13l4.5 4.5L19 7.5" />
+									</svg>
+								</span>
+							</div>
+						)}
 						<h1
 							ref={heading}
 							tabIndex={-1}
-							className="text-3xl font-bold text-text"
+							className={`font-display font-semibold text-text focus-visible:outline-text ${
+								success ? "mt-5 text-3xl sm:text-4xl" : "text-3xl"
+							}`}
 						>
-							{copy.title}
+							{success ? copy.successHeading : copy.title}
 						</h1>
 						<p
-							className="mt-4 text-text"
+							className={`mt-3 wrap-anywhere ${success ? "text-muted" : "text-text"}`}
 							role={
-								state === "service" || state === "invalid" ? "alert" : "status"
+								state === "service" ||
+								state === "invalid" ||
+								state === "rate-limited"
+									? "alert"
+									: "status"
 							}
 						>
 							{message}
 						</p>
-						{state === "success" && !forumIntent && (
-							<a
-								className="mt-6 inline-flex min-h-11 items-center rounded-leaf bg-primary px-5 font-bold text-white"
-								href={localizeHref("/login", locale)}
-							>
-								{copy.login}
-							</a>
-						)}{" "}
-						{state === "success" && forumIntent && (
-							<Link
-								className="mt-6 inline-flex min-h-11 items-center rounded-leaf bg-primary px-5 font-bold text-white"
-								to="/{-$locale}/login"
-								params={{ locale: locale === "en" ? "en" : undefined }}
-								state={({ forumIntent, bookmarkIntent }) => ({
-									forumIntent,
-									bookmarkIntent,
-								})}
-							>
-								{copy.login}
-							</Link>
-						)}
-						{state === "service" && tokenRef.current && (
-							<button
-								type="button"
-								disabled={verifyPending.current}
-								onClick={() =>
-									tokenRef.current && void submitToken(tokenRef.current)
-								}
-								className="mt-4 min-h-11 rounded-leaf border px-5 font-bold"
-							>
-								{copy.retry}
-							</button>
-						)}
+						{success &&
+							(forumIntent ? (
+								<Link
+									className={loginClass}
+									to="/{-$locale}/login"
+									params={loginParams}
+									state={({ forumIntent, bookmarkIntent }) => ({
+										forumIntent,
+										bookmarkIntent,
+									})}
+								>
+									{copy.login}
+								</Link>
+							) : (
+								<Link
+									className={loginClass}
+									to="/{-$locale}/login"
+									params={loginParams}
+								>
+									{copy.login}
+								</Link>
+							))}
+						{(state === "service" || state === "rate-limited") &&
+							tokenRef.current && (
+								<button
+									type="button"
+									disabled={verifyPending.current}
+									onClick={() =>
+										tokenRef.current && void submitToken(tokenRef.current)
+									}
+									className={`${outline} mt-4`}
+								>
+									{copy.retry}
+								</button>
+							)}
 						{showResend && (
 							<form className="mt-8 space-y-4" onSubmit={handleResend}>
 								<label
@@ -180,12 +228,12 @@ export default function VerificationPage({
 									required
 									value={email}
 									onChange={(event) => setEmail(event.target.value)}
-									className="min-h-11 w-full rounded-leaf border border-line bg-surface px-3 text-text"
+									className={`${fieldBase} ${fieldIdle} h-11 px-3`}
 								/>
 								<button
 									type="submit"
 									disabled={resendPending}
-									className="min-h-11 rounded-leaf bg-primary px-5 font-bold text-white disabled:opacity-60"
+									className={`${submitButton} ${focus} disabled:opacity-60 sm:w-auto`}
 								>
 									{resendPending ? copy.resendPending : copy.resend}
 								</button>

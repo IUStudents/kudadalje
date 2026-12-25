@@ -105,5 +105,19 @@
 	"zoneHint": "Set in your profile preferences.",
 	"timeError": "Choose different start and end times.",
 	"english": "English",
-	"bosnian": "Bosanski"
+	"bosnian": "Bosanski",
+	"emailChangeVerify": {
+		"title": "Confirm email change",
+		"loading": "Confirming your new email address…",
+		"successHeading": "Email address updated",
+		"successBody": "Your account email has been updated to {email}.",
+		"invalid": "This confirmation link is invalid, expired, or already used. You can request a new email change in Account settings.",
+		"conflict": "This email address is already in use by another account. Request a different address in Account settings.",
+		"rateLimited": "Too many confirmation attempts. Please wait a minute and try again.",
+		"serviceError": "We could not confirm your email change right now. Please try again in a moment.",
+		"noToken": "Open the confirmation link sent to your new email address, or request an email change in Account settings.",
+		"backToSettings": "Back to Account settings",
+		"goToLogin": "Log in",
+		"retry": "Try again"
+	}
 }

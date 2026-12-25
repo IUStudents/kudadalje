@@ -147,7 +147,7 @@ The frontend still uses four local university records. [Import scripts](../../ba
 
 The [shared authentication provider](UniversalAuthentication.md) checks `GET /api/auth/me` in the browser. Use `useAuth()` for identity and session status. Private dashboard and settings requests use TanStack Query. Guests opening these pages are directed to localized Login.
 
-Registration requires a locale, terms acceptance and one of two public roles (`user` or `student`). It creates no session. When verification is required, signup opens the localized verification page. Otherwise it opens Login. Login sets HTTP-only cookies for the Redis-backed session. Logout revokes it. See the [API reference](../../backend/ai/blueprint.md#authentication-and-access-control) for the routes and role boundaries.
+Registration requires a locale, terms acceptance and one of two public roles (`user` or `student`). It creates no session. When verification is required, signup opens a [verification dialog](../src/components/auth/SignupVerificationModal.tsx) over the form with resend and Login actions. The link in the email opens the localized verification page, which confirms success with a green check mark. Otherwise signup opens Login. Login sets HTTP-only cookies for the Redis-backed session. Logout revokes it. See the [API reference](../../backend/ai/blueprint.md#authentication-and-access-control) for the routes and role boundaries.
 
 The [account handoff](Dashboard.md) lists supported actions. Changing an existing email address still needs a frontend confirmation route. The [server role matrix](../../backend/src/lib/permissions.ts) allows all authenticated roles to ask and answer forum questions. Only `moderator` and `admin` can moderate. Author labels link to visibility-aware profiles. Enforce writes and owner-only dashboard access on the server. The [staff panel proposal](FrontendPriorityQueue.md#phase-4--administration-and-content-management) includes a future Super Admin role outside the current API.
 
@@ -155,6 +155,6 @@ The [account handoff](Dashboard.md) lists supported actions. Changing an existin
 
 ## Remaining integration and verification
 
-1. Verify registration and real email delivery on staging. Complete email-change confirmation separately.
+1. Verify registration and real email delivery on staging, including the email-change confirmation page at `/settings/account/verify-email`.
 2. Review and publish catalog data, connect the directory, search, details and comparison, and persist bookmark changes across sessions.
 3. Connect quiz saving and verify forum availability on staging. Survey submission, catalog Q&A and staff tools remain planned. Check the student journey at 360px and desktop widths in both languages with keyboard and screen-reader navigation.
