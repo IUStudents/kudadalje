@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
 import { ApiError, requestJson, type UserProfile } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { buildLoginRedirect } from "../../lib/authRedirect";
 import NotFound from "../NotFound";
 import { outline } from "../ui/ConfirmationDialog";
 import { AccountLayout } from "./AccountPage";
@@ -22,6 +23,9 @@ export default function ProfilePage({ username }: { username: string }) {
 	} = route.useLoaderData();
 	const { verified, user, status } = useAuth();
 	const { from, faculty, question, reply } = route.useSearch();
+	const redirect = useLocation({
+		select: (location) => buildLoginRedirect(location),
+	});
 	const query = useQuery({
 		queryKey: ["member-profile", user?.id ?? null, username],
 		enabled: verified && status !== "error",
@@ -67,6 +71,7 @@ export default function ProfilePage({ username }: { username: string }) {
 						className="inline-flex min-h-11 items-center font-bold underline"
 						to="/{-$locale}/login"
 						params={params}
+						search={redirect ? { redirect } : {}}
 					>
 						{t.membersText}
 					</Link>

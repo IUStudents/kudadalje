@@ -1,147 +1,157 @@
-import { getRouteApi, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { localizeHref, programLink } from "../../data/navigation";
-import { resolveBookmark } from "../../lib/activity";
-import { useDemoSession } from "../../lib/demoSession";
-import {
-	getTranslations,
-	type Locale,
-	type Translations,
-} from "../../lib/locale.ts";
+import { useEffect, useRef } from "react";
 import BookmarkButton from "../ui/BookmarkButton";
 import EmptyState from "./EmptyState";
 
-const localeRoute = getRouteApi("/{-$locale}");
+export type ProfileBookmarkCard = {
+	key: string;
+	kind: string;
+	name: string;
+	href: string;
+	meta: string;
+	removable: boolean;
+	pending?: boolean;
+};
 
-export default function ProfileBookmarks() {
-	const { locale } = localeRoute.useRouteContext();
-	const [loaded, setLoaded] = useState<{
-		locale: Locale;
-		t: Translations<"profile" | "universityDetail">;
-	} | null>(null);
+export type ProfileBookmarksProps = {
+	items: ProfileBookmarkCard[];
+	emptyTitle: string;
+	emptyDescription: string;
+	emptyAction: string;
+	emptyHref: string;
+	removedId?: string;
+	feedbackMessage?: string;
+	removedMessage: string;
+	undoLabel: string;
+	undoPending?: boolean;
+	loadMoreLabel: string;
+	loadingMoreLabel: string;
+	loadMoreError: string;
+	retryLabel: string;
+	hasNextPage: boolean;
+	isLoadingMore: boolean;
+	loadMoreFailed: boolean;
+	onRemove: (key: string) => Promise<void> | void;
+	onUndo: () => Promise<void> | void;
+	onLoadMore: () => Promise<void> | void;
+};
 
-	useEffect(() => {
-		let active = true;
-		void getTranslations(locale, ["profile", "universityDetail"])
-			.then((t) => {
-				if (active) setLoaded({ locale, t });
-			})
-			.catch((error: unknown) => {
-				if (active)
-					console.error("Failed to load bookmark translations", error);
-			});
-		return () => {
-			active = false;
-		};
-	}, [locale]);
-
-	const { account, toggleBookmark } = useDemoSession();
-	const [removed, setRemoved] = useState<string>();
+export default function ProfileBookmarks(props?: ProfileBookmarksProps) {
 	const undo = useRef<HTMLButtonElement>(null);
 	const restored = useRef<string | undefined>(undefined);
+
 	useEffect(() => {
-		if (removed) undo.current?.focus();
+		if (props?.removedId) undo.current?.focus();
 		else if (restored.current) {
-			document
-				.getElementById(`saved-${restored.current}`)
-				?.querySelector("button")
-				?.focus();
+			const controls = Array.from(
+				document.querySelectorAll<HTMLElement>("[data-profile-bookmark-id]"),
+			);
+			const restoredCard = controls.find(
+				(card) => card.dataset.profileBookmarkId === restored.current,
+			);
+			restoredCard?.querySelector<HTMLButtonElement>("button")?.focus();
 			restored.current = undefined;
 		}
-	}, [removed]);
+	}, [props?.removedId]);
 
-	if (loaded?.locale !== locale) return null;
-	const { profile: t, universityDetail } = loaded.t;
-	const items =
-		account?.bookmarks
-			.map((key) => resolveBookmark(key, locale))
-			.filter((item) => item !== undefined) ?? [];
+	if (!props) return null;
+
 	return (
 		<>
-			{items.length ? (
+			{props.items.length ? (
 				<div className="grid gap-5 lg:grid-cols-3 lg:gap-6">
-					{items.map(
-						({
-							key,
-							kind,
-							name,
-							uni,
-							faculty,
-							programSlug,
-							university,
-							type,
-							location,
-						}) => (
-							<article
-								id={`saved-${key}`}
-								key={key}
-								className="flex min-w-0 flex-col gap-3 rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text lg:p-6"
-							>
-								<div className="flex items-center justify-between gap-2 text-sm font-bold text-muted">
-									{t[kind]}
+					{props.items.map((item) => (
+						<article
+							id={`saved-${item.key}`}
+							data-profile-bookmark-id={item.key}
+							key={item.key}
+							className="flex min-w-0 flex-col gap-3 rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text lg:p-6"
+						>
+							<div className="flex items-center justify-between gap-2 text-sm font-bold text-muted">
+								{item.kind}
+								{item.removable && (
 									<BookmarkButton
 										variant="compact"
-										name={name}
-										id={key}
-										onRemoved={setRemoved}
+										name={item.name}
+										bookmark={{
+											status: "ready",
+											saved: true,
+											pending: item.pending ?? false,
+											onActivate: () => props.onRemove(item.key),
+										}}
 									/>
-								</div>
-								<Link
-									{...(faculty && programSlug
-										? programLink(locale, uni, faculty, programSlug)
-										: {
-												to: "/{-$locale}/universities/$uni" as const,
-												params: {
-													locale: locale === "en" ? "en" : undefined,
-													uni,
-												},
-												search: { faculty },
-												hash: faculty ? "faculty" : undefined,
-											})}
-									className="flex min-h-11 flex-col justify-center hover:underline focus-visible:outline-2"
-								>
-									<h2 className="font-display text-[25px] font-semibold leading-tight">
-										{name}
-									</h2>
-								</Link>
-								<p className="mt-auto text-sm text-muted">
-									{kind === "university"
-										? universityDetail.institutionType[type] +
-											" · " +
-											location.split(" · ")[0]
-										: university}
-								</p>
-							</article>
-						),
-					)}
+								)}
+							</div>
+							<a
+								href={item.href}
+								className="flex min-h-11 flex-col justify-center hover:underline focus-visible:outline-2"
+							>
+								<h2 className="font-display text-[25px] font-semibold leading-tight">
+									{item.name}
+								</h2>
+							</a>
+							<p className="mt-auto text-sm text-muted">{item.meta}</p>
+						</article>
+					))}
 				</div>
-			) : (
+			) : !props.hasNextPage ? (
 				<EmptyState
-					title={t.noBookmarks}
-					description={t.noBookmarksText}
-					action={t.programs}
-					href={localizeHref("/universities", locale)}
+					title={props.emptyTitle}
+					description={props.emptyDescription}
+					action={props.emptyAction}
+					href={props.emptyHref}
 				/>
-			)}
+			) : null}
 			<div role="status">
-				{removed && !account?.bookmarks.includes(removed) && (
+				{props.feedbackMessage && !props.removedId && (
+					<span className="mt-3 block text-sm text-muted">
+						{props.feedbackMessage}
+					</span>
+				)}
+				{props.removedId && (
 					<div className="mt-3 flex items-center gap-3 text-sm text-muted">
-						{t.removed}
+						{props.removedMessage}
 						<button
 							ref={undo}
 							type="button"
+							disabled={props.undoPending}
 							onClick={() => {
-								restored.current = removed;
-								toggleBookmark(removed);
-								setRemoved(undefined);
+								restored.current = props.removedId;
+								void props.onUndo();
 							}}
-							className="min-h-11 cursor-pointer px-2 font-bold underline focus-visible:outline-2"
+							className="min-h-11 cursor-pointer px-2 font-bold underline focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60"
 						>
-							{t.undo}
+							{props.undoLabel}
 						</button>
 					</div>
 				)}
 			</div>
+			{props.hasNextPage && (
+				<div className="mt-5 flex flex-col items-center gap-3">
+					<button
+						type="button"
+						disabled={props.isLoadingMore}
+						onClick={() => void props.onLoadMore()}
+						className="inline-flex min-h-11 cursor-pointer items-center rounded-leaf border-[1.5px] border-muted bg-surface px-5 font-bold text-muted hover:bg-alt focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60"
+					>
+						{props.isLoadingMore ? props.loadingMoreLabel : props.loadMoreLabel}
+					</button>
+					{props.loadMoreFailed && (
+						<div
+							role="alert"
+							className="flex flex-wrap items-center justify-center gap-3 text-sm text-danger"
+						>
+							<span>{props.loadMoreError}</span>
+							<button
+								type="button"
+								onClick={() => void props.onLoadMore()}
+								className="min-h-11 cursor-pointer font-bold underline focus-visible:outline-2"
+							>
+								{props.retryLabel}
+							</button>
+						</div>
+					)}
+				</div>
+			)}
 		</>
 	);
 }

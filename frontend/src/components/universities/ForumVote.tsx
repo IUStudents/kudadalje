@@ -3,9 +3,10 @@ import {
 	useMutationState,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ApiError, UnauthenticatedError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { buildLoginRedirect } from "../../lib/authRedirect";
 import {
 	applyVote,
 	type Question,
@@ -38,6 +39,9 @@ export default function ForumVote({
 	copy,
 }: Props) {
 	const { user, verified, expireSession } = useAuth();
+	const location = useLocation({
+		select: ({ pathname, searchStr, hash }) => ({ pathname, searchStr, hash }),
+	});
 	const client = useQueryClient();
 	const item = reply ?? thread;
 	const target = {
@@ -94,12 +98,17 @@ export default function ForumVote({
 				<path d="M12 3 2.5 13H8v8h8v-8h5.5Z" />
 			</svg>
 		);
-		if (guest && !closed)
+		if (guest && !closed) {
+			const redirect = buildLoginRedirect(location, {
+				search: { faculty, question: thread.id },
+				hash: reply ? `reply-${reply.id}` : thread.id,
+			});
 			return (
 				<Link
 					className={`${arrowClass} hover:bg-alt`}
 					to="/{-$locale}/login"
 					params={{ locale: locale === "en" ? "en" : undefined }}
+					search={redirect ? { redirect } : {}}
 					state={{
 						forumIntent: {
 							uni: thread.universitySlug,
@@ -114,6 +123,7 @@ export default function ForumVote({
 					{icon}
 				</Link>
 			);
+		}
 		return (
 			<button
 				type="button"

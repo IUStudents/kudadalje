@@ -1,12 +1,21 @@
-import { Link } from "@tanstack/react-router";
+import {
+	getRouteApi,
+	Link,
+	useLocation,
+	useNavigate,
+} from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type ProgramDetailData, programFacts } from "../../data/programs";
 import { getUniversityBySlug } from "../../data/universities";
 import BaseLayout from "../../layouts/BaseLayout";
+import { resolveBookmarkIntent } from "../../lib/bookmarkIntent";
+import type { BookmarkLocator } from "../../lib/bookmarkTarget";
 import type { Locale, Translations } from "../../lib/locale";
+import { useBookmarks } from "../../lib/useBookmarks";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
-import BookmarkButton from "../ui/BookmarkButton";
+import BookmarkButton, { type BookmarkControl } from "../ui/BookmarkButton";
 import Container from "../ui/Container";
 import ProgramLists from "./ProgramLists";
 
@@ -18,6 +27,8 @@ export type ProgramView = Pick<
 	Partial<Pick<ProgramDetailData, "id" | "bookmarkKey">> & {
 		description?: string;
 	};
+
+const localeRoute = getRouteApi("/{-$locale}");
 
 type ProgramDetailProps = {
 	uni: string;
@@ -41,6 +52,103 @@ export default function ProgramDetail({
 	copy,
 }: ProgramDetailProps) {
 	const heading = useRouteHeadingFocus();
+	const navigate = useNavigate();
+	const rawBookmarkIntent = useLocation({
+		select: (location) => location.state.bookmarkIntent,
+	});
+	const { bookmark } = localeRoute.useLoaderData().t.common;
+	const locator = useMemo<BookmarkLocator>(
+		() => ({
+			type: "program",
+			universitySlug: uni,
+			facultySlug: faculty,
+			programSlug: slug,
+		}),
+		[faculty, slug, uni],
+	);
+	const bookmarkVisit = useBookmarks(locator);
+	const [feedback, setFeedback] = useState<string>();
+	const consumedIntent = useRef(false);
+	const resolvedIntent = useMemo(
+		() => resolveBookmarkIntent(rawBookmarkIntent, locale),
+		[locale, rawBookmarkIntent],
+	);
+
+	const bookmarkControl = useMemo<BookmarkControl>(() => {
+		if (bookmarkVisit.status === "guest") {
+			return {
+				status: "guest",
+				intent: {
+					locator,
+					source: "program",
+					label: program.name,
+				},
+			};
+		}
+		if (
+			bookmarkVisit.status === "ready" ||
+			bookmarkVisit.status === "pending"
+		) {
+			return {
+				status: "ready",
+				saved: bookmarkVisit.saved,
+				pending: bookmarkVisit.status === "pending",
+				feedback,
+				onActivate: () => bookmarkVisit.setSaved(!bookmarkVisit.saved),
+			};
+		}
+		return { status: bookmarkVisit.status };
+	}, [bookmarkVisit, feedback, locator, program.name]);
+
+	useEffect(() => {
+		if (consumedIntent.current || !rawBookmarkIntent) return;
+		if (!resolvedIntent) {
+			consumedIntent.current = true;
+			void navigate({ state: {}, replace: true });
+			return;
+		}
+		const matches =
+			resolvedIntent.source === "program" &&
+			resolvedIntent.locator.type === "program" &&
+			resolvedIntent.locator.universitySlug === uni &&
+			resolvedIntent.locator.facultySlug === faculty &&
+			resolvedIntent.locator.programSlug === slug;
+		if (!matches) return;
+		if (
+			bookmarkVisit.status === "checking" ||
+			bookmarkVisit.status === "loading" ||
+			bookmarkVisit.status === "pending"
+		)
+			return;
+		consumedIntent.current = true;
+		const save = async () => {
+			try {
+				if (bookmarkVisit.status === "failed")
+					setFeedback(bookmark.readFailure);
+				else if (bookmarkVisit.status === "unavailable")
+					setFeedback(bookmark.unavailable);
+				else if (bookmarkVisit.status === "ready" && !bookmarkVisit.saved) {
+					await bookmarkVisit.setSaved(true);
+					setFeedback(bookmark.added);
+				}
+			} catch {
+				setFeedback(bookmark.writeFailure);
+			} finally {
+				void navigate({ state: {}, replace: true });
+			}
+		};
+		void save();
+	}, [
+		bookmark,
+		bookmarkVisit,
+		faculty,
+		navigate,
+		rawBookmarkIntent,
+		resolvedIntent,
+		slug,
+		uni,
+	]);
+
 	const { details } = program;
 	const insight = details.verifiedInsight;
 	const localFaculty = getUniversityBySlug(uni)?.faculties.find(
@@ -75,9 +183,9 @@ export default function ProgramDetail({
 								{program.name}
 							</h1>
 							{program.bookmarkKey && (
-								<div className="mt-px lg:mt-[13px]">
+								<div className="mt-px lg:mt-3.25">
 									<BookmarkButton
-										id={program.bookmarkKey}
+										bookmark={bookmarkControl}
 										name={program.name}
 										variant="title"
 										labels={copy.bookmark}
@@ -85,6 +193,9 @@ export default function ProgramDetail({
 								</div>
 							)}
 						</div>
+						<span className="sr-only" role="status">
+							{feedback}
+						</span>
 						<p className="mt-4 text-lg text-muted lg:text-[19px]">
 							{program.university} · {program.faculty}
 						</p>

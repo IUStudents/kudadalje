@@ -4,7 +4,7 @@ import type {
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { localizeHref, programLink } from "../../data/navigation";
+import { localizeHref } from "../../data/navigation";
 import { getUniversityBySlug } from "../../data/universities";
 import {
 	type DashboardBookmark,
@@ -15,7 +15,9 @@ import {
 	type DashboardTabPage,
 	UnauthenticatedError,
 } from "../../lib/api";
+import { dashboardBookmarkTarget } from "../../lib/bookmarkTarget";
 import type { Locale, Translations } from "../../lib/locale";
+import type { DashboardBookmarksBranch } from "../../lib/useDashboardBookmarks";
 import ForumQuestionForm from "../universities/ForumQuestionForm";
 import {
 	QuestionActions,
@@ -24,6 +26,7 @@ import {
 	useQuestionManager,
 } from "../universities/QuestionManagement";
 import EmptyState from "./EmptyState";
+import ProfileBookmarks from "./ProfileBookmarks";
 
 type ProfileTranslations = Translations<"profile">["profile"];
 type DashboardQuery = UseInfiniteQueryResult<InfiniteData<DashboardTabPage>>;
@@ -98,6 +101,7 @@ export default function DashboardContent({
 	query,
 	onAuthFailure,
 	universityDetail,
+	bookmarkBranch,
 }: {
 	tab: DashboardTab;
 	locale: Locale;
@@ -105,6 +109,7 @@ export default function DashboardContent({
 	query: DashboardQuery;
 	universityDetail: Translations<"universityDetail">["universityDetail"];
 	onAuthFailure: () => void;
+	bookmarkBranch?: DashboardBookmarksBranch;
 }) {
 	const items =
 		query.data?.pages.reduce<DashboardTabItem[]>(
@@ -132,6 +137,45 @@ export default function DashboardContent({
 		items.length === 0
 	)
 		return <DashboardError t={t} onRetry={() => void query.refetch()} />;
+	if (tab === "bookmarks" && bookmarkBranch) {
+		const cards = bookmarkBranch.items.map((bookmark) => {
+			const key = itemKey(bookmark);
+			const target = dashboardBookmarkTarget(bookmark);
+			return {
+				key,
+				kind: t[bookmark.type],
+				name: bookmark.name,
+				href: bookmarkHref(bookmark, locale),
+				meta: `${t.dashboard.savedAt} · ${formatDate(bookmark.createdAt, locale)}`,
+				removable: !!target,
+				pending: bookmarkBranch.pendingKeys.has(key),
+			};
+		});
+		return (
+			<ProfileBookmarks
+				items={cards}
+				emptyTitle={t.noBookmarks}
+				emptyDescription={t.noBookmarksText}
+				emptyAction={t.programs}
+				emptyHref={localizeHref("/universities", locale)}
+				removedId={bookmarkBranch.removedId}
+				feedbackMessage={bookmarkBranch.message}
+				removedMessage={t.removed}
+				undoLabel={t.undo}
+				undoPending={bookmarkBranch.undoPending}
+				loadMoreLabel={t.dashboard.content.loadMore}
+				loadingMoreLabel={t.dashboard.content.loadingMore}
+				loadMoreError={t.dashboard.content.errorText}
+				retryLabel={t.dashboard.content.retry}
+				hasNextPage={bookmarkBranch.hasNextPage}
+				isLoadingMore={bookmarkBranch.isLoadingMore}
+				loadMoreFailed={bookmarkBranch.loadMoreError}
+				onRemove={bookmarkBranch.onRemove}
+				onUndo={bookmarkBranch.onUndo}
+				onLoadMore={bookmarkBranch.onLoadMore}
+			/>
+		);
+	}
 	if (items.length === 0)
 		return (
 			<>
@@ -163,14 +207,7 @@ export default function DashboardContent({
 						locale={locale}
 						t={t}
 					/>
-				) : (
-					<BookmarkCard
-						key={itemKey(item)}
-						bookmark={item as DashboardBookmark}
-						locale={locale}
-						t={t}
-					/>
-				),
+				) : null,
 			)}
 			{(query.hasNextPage || query.isFetchNextPageError) && (
 				<div className="col-span-full flex flex-col items-center gap-3">
@@ -346,61 +383,18 @@ function ReplyCard({
 	);
 }
 
-function BookmarkCard({
-	bookmark,
-	locale,
-	t,
-}: {
-	bookmark: DashboardBookmark;
-	locale: Locale;
-	t: ProfileTranslations;
-}) {
-	const label = t[bookmark.type];
-	const card = (
-		<article className="flex min-w-0 flex-col rounded-campus border-[1.5px] border-sage bg-surface p-5 text-text lg:p-6">
-			<div className="flex items-center justify-between gap-2 text-sm font-bold text-muted">
-				<span>{label}</span>
-				<time dateTime={bookmark.createdAt}>
-					{formatDate(bookmark.createdAt, locale)}
-				</time>
-			</div>
-			<h2 className="mt-3 font-display text-[25px] font-semibold leading-tight wrap-anywhere">
-				{bookmark.name}
-			</h2>
-			<p className="mt-3 text-sm text-muted">{t.dashboard.savedAt}</p>
-		</article>
-	);
+function bookmarkHref(bookmark: DashboardBookmark, locale: Locale) {
 	if (
 		bookmark.type === "program" &&
 		bookmark.facultySlug &&
 		bookmark.programSlug
 	)
-		return (
-			<Link
-				{...programLink(
-					locale,
-					bookmark.universitySlug,
-					bookmark.facultySlug,
-					bookmark.programSlug,
-				)}
-				className="block hover:underline focus-visible:outline-2"
-			>
-				{card}
-			</Link>
+		return localizeHref(
+			`/programs/${bookmark.universitySlug}/${bookmark.facultySlug}/${bookmark.programSlug}`,
+			locale,
 		);
-	return (
-		<Link
-			to="/{-$locale}/universities/$uni"
-			params={{
-				locale: locale === "en" ? "en" : undefined,
-				uni: bookmark.universitySlug,
-			}}
-			{...(bookmark.facultySlug
-				? { search: { faculty: bookmark.facultySlug }, hash: "faculty" }
-				: {})}
-			className="block hover:underline focus-visible:outline-2"
-		>
-			{card}
-		</Link>
-	);
+	const href = localizeHref(`/universities/${bookmark.universitySlug}`, locale);
+	return bookmark.facultySlug
+		? `${href}?faculty=${encodeURIComponent(bookmark.facultySlug)}#faculty`
+		: href;
 }

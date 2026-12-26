@@ -4,7 +4,12 @@
 		"remove": "Ukloni iz sačuvanih",
 		"signIn": "Prijavi se da sačuvaš „{name}“",
 		"added": "Sačuvano je „{name}“.",
-		"removed": "„{name}“ je uklonjeno iz sačuvanih."
+		"removed": "„{name}“ je uklonjeno iz sačuvanih.",
+		"checking": "Provjeravamo sačuvane stavke…",
+		"unavailable": "Ova stavka trenutno nije dostupna za čuvanje.",
+		"readFailure": "Ne možemo provjeriti sačuvane stavke.",
+		"writeFailure": "Čuvanje nije uspjelo. Pokušajte ponovo.",
+		"uncertain": "Rezultat čuvanja nije potvrđen."
 	},
 	"searchPlaceholder": "Pretraži program ili univerzitet",
 	"clearSearch": "Obriši pretragu",

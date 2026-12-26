@@ -83,7 +83,9 @@
 			"errorText": "Ova sekcija je privremeno nedostupna. Pokušajte ponovo.",
 			"retry": "Pokušaj ponovo",
 			"loadMore": "Učitaj još",
-			"loadingMore": "Učitavamo još…"
+			"loadingMore": "Učitavamo još…",
+			"removeError": "Stavku nije moguće ukloniti. Pokušajte ponovo.",
+			"undoError": "Stavku nije moguće vratiti. Pokušajte ponovo."
 		},
 		"status": {
 			"visible": "Vidljivo",

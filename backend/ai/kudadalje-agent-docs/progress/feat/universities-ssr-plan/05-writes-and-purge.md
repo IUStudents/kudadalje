@@ -1,0 +1,37 @@
+# 05 · Reply deletion and exact post-commit purges
+
+[Source plan, approval and checks](universities-ssr-plan.md) · **Start:** Phase 4 passed, Phase 5 explicitly approved. Obtain separate permission for backend checks, any migration generation/application and any real network access. **End:** all writers schedule exactly the right URL; reliable delivery is proven with a fake provider. No live Cloudflare calls in this phase.
+
+## 1. Integrate existing writes and add the missing one
+
+All paths below are relative to `/api/forum`. Read the slug/question relationship from the transaction, not the request body. A nested reply's parent **reply** ID is never the cache key.
+
+| Successful write | Resolve and enqueue |
+| --- | --- |
+| `POST /universities/:slug/questions` | Canonical university slug → `F(slug)` |
+| `DELETE /questions/:id`, changed `PATCH /questions/:id` | Question → university slug → `F(slug)` |
+| `POST /questions/:id/replies`, including nested replies | Root question ID → `R(id)` |
+| **New** `DELETE /replies/:id` | Stored reply → root question ID → `R(questionId)` |
+
+- [ ] **`backend/src/contracts/forum.ts`, `backend/src/modules/forum/forum.routes.ts`** — validate reply UUID and add authenticated `DELETE /replies/:id`. Return `200 {id,questionId}` for reconciliation; no deleted body, no shared cache. Preserve existing question deletion response, editing revision checks, write guards and rate limits. Do not require client calls to a purge endpoint.
+- [ ] **`backend/src/modules/forum/forum.service.ts`, `backend/src/modules/forum/forum.repository.ts`** — reuse owner/role checks, publication predicates, consistent lock order and transactions. Re-read the reply after locking its root; enforce author ownership and allowed deletion even when a question was previously author-deleted and locked. Do not use a reply-creation-only lock predicate for this case. Fail closed for unavailable, unauthorized or already removed targets. Keep moderator actions distinct.
+- [ ] **Deletion policy:** `Reply` has no `deletedAt` and its parent FK cascades on physical deletion. Avoid hard deletion that removes someone else's descendants. Verify allowed DB statuses, body constraints, accepted-reply rules, dashboard visibility and trigger behavior before coding. Use a non-restorable author-deletion marker, clear attribution/body using a DB-valid redaction, transition out of visible status, clear any accepted reference atomically and preserve children. Make sure moderation cannot restore erased text. If existing storage cannot distinguish permanent author deletion from reversible moderation, include an explicitly reviewed nullable `Reply.deletedAt` migration and filter it in read/vote/moderation paths. Never invent an unsupported status or update `replyCount` manually.
+- [ ] Keep `manageQuestion` author deletion's existing clear/lock semantics. A deleted question with replies remains a closed notice; the last reply deletion removes that notice via state. No public reply representation contains the question text, title or lock state. Do not purge replies on ordinary main-comment deletion.
+
+## 2. Guarantee delivery, not just an attempted request
+
+- [ ] **`backend/src/config/env.ts`, `backend/src/lib/cloudflare-purge.ts` (new)** — validate trusted `PUBLIC_API_ORIGIN`, `CLOUDFLARE_ZONE_ID` and server-only `CLOUDFLARE_CACHE_PURGE_TOKEN` when caching is enabled. Use a zone-scoped Cache Purge token; never expose it to browser bundles, responses, trackers or logs. Build absolute HTTPS URLs only from configured origin plus the source plan's fixed path builders and validated canonical identifiers. No arbitrary host/header, query suffix, `purge_everything`, wildcard, prefix or tag purge.
+- [ ] Send `POST https://api.cloudflare.com/client/v4/zones/{zone_id}/purge_cache` with bearer authorization and JSON `{"files":["<one exact public URL>"]}`. Confirm HTTP success **and** a successful API envelope. Bound request time. Log only sanitized target kind, correlation ID, attempt and result. Expose no token on upstream errors.
+- [ ] **`backend/prisma/schema.prisma`, `backend/prisma/migrations/<timestamp>_forum_cache_purge_outbox/migration.sql` (new, reviewed), `backend/src/modules/forum/forum.purge-outbox.ts` (new)** — use a durable transactional outbox unless an existing equivalent is verified. Store a unique event ID, key kind, slug or root ID, creation/due time, attempts and lease/result state, not content or credentials. Index due work. Write the event in the **same transaction** as each actual change. Rollback = no event. Do not collapse a later write into an already in-flight purge. Confirm migration conventions before applying; never reset the database.
+- [ ] **`backend/src/modules/forum/forum.service.ts`, `backend/src/app.ts`** — after commit, attempt bounded immediate delivery, never inside the DB transaction. Persist failures for a lifecycle-managed retry worker with bounded exponential backoff, rate-limit guidance, safe leasing, restart recovery and alerting on backlog/permanent errors. Stop the worker on app close. A delivered event can be retried idempotently; never replay the user's write. A purge failure must not return a false write failure or guarantee freshness; return committed data and signal pending refresh, e.g. `X-Cache-Refresh: pending`. Document operational escalation for stale deleted content. Disable outbound delivery in ordinary tests/development.
+- [ ] **Other writers:** enqueue the same target for moderation that changes reply visibility, or a question edit/visibility change. If a moderator hides a question and its replies become inaccessible, evict **both** restricted resources, unlike ordinary author deletion. Ensure withdrawal/depublication has a documented purge path before enablement. Votes, unchanged revisions, profile changes and non-visibility reports do not change public text. Check whether existing account operations alter public text; if so, wire only those affected keys before rollout.
+
+## Verify
+
+- [ ] **`backend/src/modules/forum/forum.purge.test.ts`, `backend/src/modules/forum/forum.reply-delete.test.ts` (new)** — inject a recording fake provider; assert exact method, target, one-element `files` array, call count and committed row visibility for each matrix entry. Use two universities, two questions and nested replies. Assert no parent-feed purge on reply writes, no sibling/child purge on main writes, no duplicate post from retries and no events for rejection, stale revision, no-op or rollback.
+- [ ] Verify guest, non-owner, wrong root, hidden/deleted, owner, accepted reply, child survival, double-delete and concurrent write cases. Confirm trigger counts and no residual text in public or dashboard reads. Check simultaneous deletion and posting cannot orphan a reply. Verify locked tombstone behavior through last-reply deletion.
+- [ ] Simulate timeout, 429, 5xx, HTTP 200 with `success:false`, missing credentials, restart and overlapping writes. Prove durable redelivery to the same URL after recovery and alerting on persistent failure. Test cold/off configuration with no external requests. Validate approved migrations against a disposable DB and run source-plan backend checks for both test files individually. Record provider calls without secrets.
+
+**Required evidence:** a write-to-purge event table, including the failed-delivery and recovery records.
+
+**STOP:** Report Phase 5 only. Wait for explicit approval of [Phase 6](06-discussion-ui.md).

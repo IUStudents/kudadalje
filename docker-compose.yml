@@ -122,11 +122,8 @@ services:
   seed:
     # Local-only profile; the staging workflow can invoke it only through an
     # explicit manual-dispatch opt-in. Production never starts this service.
+    # Reuses the migration image built by the `migrate` service above.
     image: ${MIGRATION_IMAGE:-kudadalje-backend-migration:local}
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      target: migration
     profiles: ["local"]
     restart: "no"
     environment:

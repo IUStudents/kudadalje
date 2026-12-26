@@ -21,6 +21,8 @@ import {
 	UnauthenticatedError,
 } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { waitForBookmarkWrites } from "../../lib/bookmarks";
+import { useDashboardBookmarks } from "../../lib/useDashboardBookmarks";
 import AccountSections from "../ui/AccountSections";
 import { Icon } from "../ui/Icon";
 import { AccountLayout } from "./AccountPage";
@@ -44,11 +46,30 @@ export default function DashboardPage() {
 	const activeDashboardTab = selectedTab === "results" ? "posts" : selectedTab;
 	const dashboardTabQuery = useInfiniteQuery({
 		...dashboardTabOptions(userId ?? "", activeDashboardTab, locale),
-		enabled: !!userId && selectedTab !== "results",
+		enabled:
+			!!userId &&
+			selectedTab !== "results" &&
+			activeDashboardTab !== "bookmarks",
 	});
 	const { data, error, refetch } = useQuery({
 		...dashboardQuery(userId ?? ""),
 		enabled: !!userId,
+	});
+	const bookmarkBranch = useDashboardBookmarks({
+		ownerId: userId,
+		locale,
+		active:
+			selectedTab === "bookmarks" &&
+			verified &&
+			status === "authenticated" &&
+			!!userId &&
+			!!data &&
+			data.profile.id === userId,
+		messages: {
+			removed: t.removed,
+			removeError: t.dashboard.content.removeError,
+			undoError: t.dashboard.content.undoError,
+		},
 	});
 	const sections = [
 		"posts",
@@ -91,16 +112,26 @@ export default function DashboardPage() {
 			if (state?.fetchStatus === "fetching") return false;
 			const pages = state?.data?.pages.length ?? 0;
 			if (pages > 1) return false;
-			return !state?.dataUpdatedAt || Date.now() - state.dataUpdatedAt > 15_000;
+			const staleAfter =
+				tab === "bookmarks" ? Number.POSITIVE_INFINITY : 15_000;
+			return (
+				!state?.dataUpdatedAt || Date.now() - state.dataUpdatedAt > staleAfter
+			);
 		},
 		[data, locale, queryClient, selectedTab, status, userId, verified],
 	);
 	const prefetchTab = useCallback(
 		(tab: DashboardTab) => {
 			if (!userId || !canPrefetch(tab)) return;
-			void queryClient
-				.prefetchInfiniteQuery(dashboardTabOptions(userId, tab, locale))
-				.catch(() => undefined);
+			const prefetch = async () => {
+				if (tab === "bookmarks")
+					await waitForBookmarkWrites(queryClient, userId, "dashboard");
+				if (!canPrefetch(tab)) return;
+				await queryClient.prefetchInfiniteQuery(
+					dashboardTabOptions(userId, tab, locale),
+				);
+			};
+			void prefetch().catch(() => undefined);
 		},
 		[canPrefetch, locale, queryClient, userId],
 	);
@@ -352,7 +383,10 @@ export default function DashboardPage() {
 							tab={tab}
 							locale={locale}
 							t={t}
-							query={dashboardTabQuery}
+							query={
+								tab === "bookmarks" ? bookmarkBranch.query : dashboardTabQuery
+							}
+							bookmarkBranch={tab === "bookmarks" ? bookmarkBranch : undefined}
 							onAuthFailure={onAuthFailure}
 						/>
 					)

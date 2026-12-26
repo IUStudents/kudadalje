@@ -143,17 +143,77 @@ export class CatalogRepository {
 		return { items: rows, total: Number(totalRows[0]?.count ?? 0) };
 	}
 
-	async findUniversityDetail(slug: string) {
+	async listPublicDirectory(locale: "bs" | "en") {
+		return this.prisma.university.findMany({
+			where: { status: "published", deleted: false },
+			select: {
+				id: true,
+				code: true,
+				slug: true,
+				sector: true,
+				status: true,
+				address: true,
+				websiteUrl: true,
+				logoUrl: true,
+				universityTranslations: {
+					where: { locale: { in: [locale, "bs"] } },
+					select: { locale: true, name: true, about: true },
+				},
+			},
+		});
+	}
+
+	async findUniversityDetail(slug: string, locale: "bs" | "en") {
 		return this.prisma.university.findFirst({
-			where: { slug, deleted: false },
-			include: {
-				universityTranslations: { where: { locale: "bs" }, take: 1 },
+			where: { slug, status: "published", deleted: false },
+			select: {
+				id: true,
+				code: true,
+				slug: true,
+				sector: true,
+				status: true,
+				address: true,
+				websiteUrl: true,
+				logoUrl: true,
+				latitude: true,
+				longitude: true,
+				placeId: true,
+				backdropUrl: true,
+				universityTranslations: {
+					where: { locale: { in: [locale, "bs"] } },
+					select: { locale: true, name: true, about: true },
+				},
 				faculty: {
-					where: { deleted: false },
-					include: {
-						facultyTranslations: { where: { locale: "bs" }, take: 1 },
+					where: { status: "published", deleted: false },
+					orderBy: [{ slug: "asc" }, { id: "asc" }],
+					select: {
+						id: true,
+						slug: true,
+						status: true,
+						latitude: true,
+						longitude: true,
+						placeId: true,
+						facultyTranslations: {
+							where: { locale: { in: [locale, "bs"] } },
+							select: { locale: true, name: true },
+						},
+						programs: {
+							where: { status: "published", deleted: false },
+							orderBy: [{ slug: "asc" }, { id: "asc" }],
+							select: {
+								id: true,
+								slug: true,
+								level: true,
+								ects: true,
+								teachingLanguage: true,
+								status: true,
+								programTranslations: {
+									where: { locale: { in: [locale, "bs"] } },
+									select: { locale: true, name: true },
+								},
+							},
+						},
 					},
-					orderBy: { slug: "asc" },
 				},
 			},
 		});

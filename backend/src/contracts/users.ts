@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { passwordSchema } from "./auth.js";
-import { localeSchema, pageParamsSchema, uuidSchema } from "./common.js";
+import {
+	localeSchema,
+	pageParamsSchema,
+	slugSchema,
+	uuidSchema,
+} from "./common.js";
 
 export const profileSchema = z.object({
 	id: uuidSchema,
@@ -126,6 +131,58 @@ export const dashboardBookmarkSchema = z.object({
 	createdAt: z.string().datetime(),
 });
 export type DashboardBookmark = z.infer<typeof dashboardBookmarkSchema>;
+
+export const bookmarkKeysQuerySchema = z
+	.object({
+		universitySlug: slugSchema,
+	})
+	.strict();
+export type BookmarkKeysQuery = z.infer<typeof bookmarkKeysQuerySchema>;
+
+const bookmarkKeysUniversitySchema = z
+	.object({
+		id: uuidSchema,
+		saved: z.boolean(),
+	})
+	.strict();
+
+const bookmarkKeysProgramSchema = z
+	.object({
+		facultySlug: slugSchema,
+		programSlug: slugSchema,
+		id: uuidSchema,
+		saved: z.boolean(),
+	})
+	.strict();
+
+export const bookmarkKeysResponseSchema = z
+	.object({
+		universitySlug: slugSchema,
+		university: bookmarkKeysUniversitySchema,
+		programs: z.array(bookmarkKeysProgramSchema),
+	})
+	.strict();
+export type BookmarkKeysResponse = z.infer<typeof bookmarkKeysResponseSchema>;
+
+export const bookmarkTargetSchema = z
+	.object({
+		type: z.enum(["university", "program"]),
+		id: uuidSchema,
+	})
+	.strict();
+export type BookmarkTarget = z.infer<typeof bookmarkTargetSchema>;
+
+export const bookmarkSavedResponseSchema = bookmarkTargetSchema
+	.extend({ saved: z.literal(true) })
+	.strict();
+export type BookmarkSavedResponse = z.infer<typeof bookmarkSavedResponseSchema>;
+
+export const bookmarkRemovedResponseSchema = bookmarkTargetSchema
+	.extend({ saved: z.literal(false) })
+	.strict();
+export type BookmarkRemovedResponse = z.infer<
+	typeof bookmarkRemovedResponseSchema
+>;
 
 function paginatedSchema<T extends z.ZodType>(item: T) {
 	return z.object({

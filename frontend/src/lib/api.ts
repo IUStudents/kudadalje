@@ -693,6 +693,7 @@ export function dashboardTabOptions(
 	tab: DashboardTab,
 	locale: "bs" | "en",
 ) {
+	const bookmarks = tab === "bookmarks";
 	return infiniteQueryOptions({
 		queryKey: [
 			...dashboardTabsKey,
@@ -714,8 +715,9 @@ export function dashboardTabOptions(
 			lastPage.page * lastPage.pageSize >= lastPage.total
 				? undefined
 				: lastPage.page + 1,
-		staleTime: 15_000,
-		gcTime: 300_000,
+		staleTime: bookmarks ? Number.POSITIVE_INFINITY : 15_000,
+		gcTime: bookmarks ? 0 : 300_000,
+		refetchOnMount: bookmarks ? false : undefined,
 		refetchOnWindowFocus: false,
 		refetchOnReconnect: false,
 		retry: false,

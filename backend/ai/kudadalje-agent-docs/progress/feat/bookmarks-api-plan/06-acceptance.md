@@ -1,0 +1,55 @@
+# Phase 6 · Verify bookmark persistence and hand off
+
+[Main contract](bookmarks-api-plan.md#one-contract-for-all-phases) · [Previous](05-dashboard.md) · [Checks](bookmarks-api-plan.md#verification-and-approval-gate)
+
+**Start after Phase 5 passes and Phase 6 is approved.** Verification only. Obtain permission for backend commands and an isolated database with test accounts. No implementation fixes, changes to unrelated features or deployment.
+
+## Exact file scope
+
+- **Record results:** `backend/ai/kudadalje-agent-docs/progress/feat/bookmarks-api-plan/06-acceptance.md`, `backend/ai/kudadalje-agent-docs/progress/feat/bookmarks-api.md`, `frontend/ai/kudadalje-agent-docs/progress/feat/bookmarks-api.md`. Append, never replace historical evidence.
+- **Only after passing:** edit bookmark statements in `backend/ai/blueprint.md` (new authenticated operations), `frontend/ai/blueprint.md` (API-backed controls) and `frontend/ai/Dashboard.md` (owner removal, Undo and paging). Do not revise unrelated sections.
+- **Read-only tests:** `backend/test/unit/bookmarks.contracts.test.ts`, `backend/test/integration/bookmarks.test.ts`, `frontend/tests/bookmarks.test.mjs`. Use the exact changed-file lists from [1](01-identity-and-contracts.md), [2](02-owner-api.md), [3](03-browser-state.md), [4](04-catalog-controls.md) and [5](05-dashboard.md) for the scope check. No new source or test files in this phase.
+
+## Verification sequence
+
+- [x] **6.1 Establish baseline.** Use guest, owners A/B, a visible university and matching program paths, identical program slugs under different faculties, a deliberately unmatched path and enough bookmarks for multiple pages. Include one existing faculty row. Set opposite saved states for A and B. Record sanitized aliases and initial rows in `university_bookmarks` and `program_bookmarks`. No production import, demo migration or catalog-wide matching exercise.
+- [x] **6.2 Run focused suites.** From `backend/` run `npm test -- test/unit/bookmarks.contracts.test.ts` then `npm test -- test/integration/bookmarks.test.ts`. From `frontend/` run `node --test tests/bookmarks.test.mjs`. Complete the remaining authorized main-gate checks in each area. Record failures separately from unrun checks.
+- [ ] **6.3 Trace both kinds.** In the browser record method, path, status, count, displayed state before/after settlement and whether the URL changed. Verify database effects separately with isolated test assertions, not extra browser calls. Repeat user-facing flows in Bosnian and English; the API paths never acquire a locale prefix.
+
+| Scenario | Required result |
+| --- | --- |
+| Session unresolved, guest or signed out | No private read/write or previous account state. Guest login intent is the only action. Direct unauthenticated requests to all three new operations return 401. |
+| Authenticated university visit with many buttons | One GET `/api/users/me/bookmarks/keys?universitySlug=…`. Only returned entries are actionable. Saved status matches A's rows, including items beyond dashboard page one. |
+| Program list → title and repeated slugs | Same full path yields the same program UUID on the next visit; a different faculty's program remains independent. No faculty save action. |
+| Unmatched item, missing university, failed or malformed GET | Missing item alone unavailable; a failed scope read enables no writes. No false unsaved state, guessed target, demo fallback or automatic retry. |
+| Save university and program independently | Immediate icon change, one POST per activation with `{ type, id }`. Exactly one correct owner/entity row added. Duplicate/concurrent API saves preserve original timestamp. |
+| Remove each independently | One DELETE with `type` and `id` in query. Only that pair disappears. Repeated DELETE succeeds. Other owner, sibling, parent/child and faculty rows remain untouched. |
+| Invalid input or unavailable entity | Extra owner, faculty type and malformed ID rejected with 400; missing/hidden save target rejected with 404. No unintended changes. Existing hidden owner save remains removable. |
+| Slow, failed or simultaneous actions | Duplicate activation blocked. Failure rolls back only one target; uncertain timeout reported. No automatic GET, retry, document reload or scroll change. |
+| Rerender, hash, faculty selection, focus, reconnect | No extra reads. Genuine return, refresh or Back reads persisted status once. Pending writes settle before relevant new reads. |
+| Login, expiry and account change | Valid matching login returns to local destination and saves at most once. Cancel, invalid intent, registration alone and Back never save. Expired or late results cannot appear for B. |
+| Dashboard | One entry list GET, no hover/per-card GETs. Exact DELETE and Undo POST with no automatic reads. Correct counts, focus, failures, empty state, page boundaries and re-entry. |
+| No demo influence | With conflicting legacy browser values present, signed-in icons and cards still reflect only API responses. Unavailable API never falls back to local data. No legacy bookmark storage updates. |
+
+- [ ] **6.4 Check boundaries.** Verify keyboard, screen-reader feedback, touch targets and focus at 360 px and desktop. Confirm no changes to page rendering infrastructure, catalog data, schema, unrelated auth redirects or non-bookmark dashboard tabs. Distinguish ordinary session checks from bookmark traffic. Exclude credentials, cookies and personal data from evidence.
+- [ ] **6.5 Record and stop.** For each row log `phase | path/behavior | setup | expected | observed | evidence | pass/fail/blocked`. If a requirement fails, name the responsible phase and request approval to reopen only that work. If all pass, update only the listed bookmark notes and deliver the handoff. No commit, push or release.
+
+## Recorded Results · 2026-12-26
+
+| Phase | Path/behavior | Setup | Expected | Observed | Evidence | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6.1 | Baseline fixture | Disposable `bookmarks_phase2`; sanitized run aliases `owner-A`, `owner-B`, `university-A/B`, `faculty-A-1/2`, repeated `shared-program`, hidden/deleted targets and 21 extra owner-A universities | Opposite owner states, one faculty row and enough rows for page two without production/demo data | Fixture created by the integration harness; owner-A has the faculty row and 21 university rows, owner-B has the sibling program row; repeated slugs are under separate faculties | `backend/test/integration/bookmarks.test.ts` fixture setup; isolated database only | pass |
+| 6.2 | Focused contract/API/frontend suites | Isolated localhost database, then frontend workspace | All listed bookmark suites and authorized typecheck/build/lint gates pass | Backend contracts 5/5; backend integration 4/4; frontend Node test 1/1; backend typecheck/build pass; frontend Biome 218 files, typecheck and build pass | Command output recorded in both branch trackers | pass |
+| 6.3 | Guest/unresolved session | API injection without auth headers; browser trace not available | No private bookmark traffic; all three operations return 401; guest login intent only | API integration returned 401 for GET, POST and DELETE; browser traffic trace unavailable | Backend integration auth assertions | pass for API / blocked for browser |
+| 6.3 | Authenticated status and repeated program slugs | Owners A/B, visible university, same program slug under two faculties, hidden/deleted/unmatched targets | One exact status GET; only eligible entries actionable; UUIDs remain faculty-scoped | API integration passed eligible filtering, owner isolation and repeated-slug identity assertions; browser request/count trace unavailable | Backend integration suite; frontend transport/identity test | pass for API / blocked for browser |
+| 6.3 | Save/remove university and program | Owner A/B isolated rows | One exact POST or DELETE, owner/pair isolation, idempotent DELETE | Integration suite passed save, owner isolation, repeated removal, sibling/parent survival and concurrent save assertions | `bookmarks.test.ts` 4 passing tests | pass |
+| 6.3 | Invalid/unavailable input | Malformed slug, faculty target, injected owner, hidden/deleted target and DELETE body | 400/404 with no unintended row changes | Integration suite passed invalid-input and unavailable-target assertions | `bookmarks.test.ts` 4 passing tests | pass |
+| 6.3 | Slow/failing/simultaneous browser actions | Browser write coordinator | Duplicate activation blocked; one-target rollback; no automatic GET/retry/reload | Coordinator and transport tests cover deduplication, retained failure state and exact request contracts; mounted browser trace unavailable | `frontend/tests/bookmarks.test.mjs` 1 passing file | blocked for full browser scenario |
+| 6.3 | Return, refresh, Back, reconnect and pending reads | Browser lifecycle | One genuine read, pending writes settle, no lifecycle overfetch | Query options disable automatic refresh and write coordinator waits before relevant reads; browser network trace unavailable | `api.ts`, `useBookmarks.ts`, `useDashboardBookmarks.ts`; no browser trace | blocked |
+| 6.3 | Login, expiry and account switch | Browser auth/navigation | Local intent saves at most once; late A state cannot appear for B | Auth intent and owner-disposal tests are present; authenticated browser lifecycle trace unavailable | Frontend focused suite and source review | blocked |
+| 6.3 | Dashboard entry, removal, Undo and paging | Browser dashboard at two sizes | One entry GET, exact DELETE/Undo POST, correct focus/counts/page shifts and re-entry | Phase 5 implementation and frontend gates pass; no authenticated browser session or network trace was available | `useDashboardBookmarks.ts`, `ProfileBookmarks.tsx`, frontend gates | blocked |
+| 6.3 | No demo influence | Conflicting legacy values would require browser storage plus authenticated browser session | API-only state wins; no legacy storage writes/fallback | Source path has no dashboard bookmark storage fallback; browser storage/network trace unavailable | Phase 3–5 source scope review | blocked |
+| 6.4 | Keyboard, screen reader, touch and 360px/desktop layout | Browser viewport/accessibility run | Controls remain keyboard accessible, announced and within target size | Static controls use 44px minimum targets and live status regions; no viewport or screen-reader run available | `ProfileBookmarks.tsx`, `BookmarkButton.tsx`; no browser capture | blocked |
+| 6.4 | Scope boundaries | Repository status and scoped source review | No unrelated rendering/schema/catalog/auth changes | No Phase 6 source changes; disposable database was dropped; no commit/push/release | Git/status review and database teardown | pass |
+
+The browser-dependent rows remain blocked because this environment provides no Playwright/browser harness, and the sandbox cannot open the existing localhost socket for a substitute trace. No implementation or blueprint notes were changed in Phase 6; the handoff stops here pending browser evidence.
