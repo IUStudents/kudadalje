@@ -1,6 +1,13 @@
 # P1 · Task 10 — Google Maps integration
 
-**Status** — Frontend implemented 2026-12-20 · Live coverage pending · **Estimate** — 1–2 working days after inputs are ready · **Depends on** — [Task 9, completed](UniversityDetailLayout.md)
+**Status** — Layered onto `staging`'s live catalog (`PublicUniversityDetail`) and runtime config (`CAMPUS_MAPS_*`) 2026-12-26 · **Depends on** — [Task 9, completed](UniversityDetailLayout.md)
+
+## Release record · 2026-12-26
+
+- **Live catalog + runtime config:** [CampusOverview.tsx](../src/components/universities/CampusOverview.tsx) receives live `PublicUniversityDetail` coordinates and runtime `CampusMapsConfig` (`CAMPUS_MAPS_ENABLED`, `GOOGLE_MAPS_BROWSER_KEY`, `GOOGLE_MAPS_MAP_ID` from [campusMapsConfig.ts](../src/lib/campusMapsConfig.ts)).
+- **1 pin synced to the active faculty tab:** `buildActiveMapSite` renders 1 pin synced to the active `?faculty=` tab for multi-location universities (UNSA) and the single campus pin for single-campus universities (IUS, SSST, IBU).
+- **Auto-load, coral pin & click-to-directions:** [CampusMap.tsx](../src/components/universities/CampusMap.tsx) auto-loads after hydration (SSR stays free of provider scripts/iframes), displays KudaDalje's coral `PinElement` (`#E26D5C`), omits redundant Directions/entrance/address text from the card, and opens `pin.directionsUrl` in a new tab or the Google Maps mobile app when clicking the map or pin.
+- **Light/Dark theme sync:** Subscribes to [theme.ts](../src/lib/theme.ts), passes `colorScheme: "LIGHT" | "DARK"` in [campusMaps.ts](../src/lib/campusMaps.ts), and preserves pan/zoom across Light ↔ Dark toggles. Importable Cloud Map Styles live at `frontend/config/google-maps/kudadalje-map-{light,dark}.json` (gitignored under `config/`).
 
 ## Release record · 2026-12-20
 

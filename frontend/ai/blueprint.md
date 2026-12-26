@@ -46,7 +46,7 @@ For signed-in navigation, public profiles, the dashboard and settings, read the 
 
 The routes above use Bosnian by default. Prefix them with `/en` for English. See [Localization](#localization) for routing and text storage. The root document applies the saved theme before first paint, falling back to the system preference. Dark colors are defined under `:root.dark`.
 
-The [campus map](GoogleMapsIntegration.md) reads a separate reviewed site inventory. With no verified entrance, the panel stays static for all four universities. Approved sites can offer directions without the SDK. Embedding defaults off and requires explicit activation. Campus choices are local to the mounted university and do not change URLs, account data or cookie preferences.
+The [campus map](GoogleMapsIntegration.md) reads live university and faculty coordinates from `PublicUniversityDetail` with runtime `CampusMapsConfig` (`CAMPUS_MAPS_ENABLED`, `GOOGLE_MAPS_BROWSER_KEY`, `GOOGLE_MAPS_MAP_ID`). Multi-location universities (UNSA) sync their single coral pin (`#E26D5C`) to the active `?faculty=` tab, while single-campus universities show their campus pin. When enabled, the map auto-loads after hydration, syncs `colorScheme` (`LIGHT` | `DARK`) with the header theme toggle while preserving pan/zoom, and opens Google Maps directions in a new tab or mobile app on map/pin click.
 
 ### MVP targets
 

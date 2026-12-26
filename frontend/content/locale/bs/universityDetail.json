@@ -15,6 +15,7 @@
 		"entrance": "Ulaz u kampus · {campus}",
 		"locationsCount": "Lokacije na mapi: {count}",
 		"openInMaps": "Otvori na Google mapama",
+		"clickHint": "Kliknite na mapu za upute",
 		"directions": "Upute do kampusa na Google mapama",
 		"newTab": "Otvara se u novoj kartici"
 	},

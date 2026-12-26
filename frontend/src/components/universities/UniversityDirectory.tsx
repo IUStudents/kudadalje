@@ -55,7 +55,7 @@ function UniversityCard({
 		backdropMedia !== null && failedBackdropSrc !== backdropMedia.fallbackSrc;
 
 	return (
-		<article className="flex flex-col rounded-campus border-[1.5px] border-sage bg-surface px-4 py-3.5 lg:min-h-[431px] lg:px-[22px] lg:pt-[18px]">
+		<article className="flex w-full flex-col rounded-campus border-[1.5px] border-sage bg-surface px-4 py-3.5 lg:min-h-[431px] lg:px-[22px] lg:pt-[18px]">
 			<Link
 				{...destination}
 				className="group block rounded-campus focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -238,11 +238,11 @@ export default function UniversityDirectory({
 									</button>
 								</div>
 							) : (
-								<ul className="mt-8 grid gap-5 lg:mt-[34px] lg:grid-cols-2 lg:gap-6">
+								<ul className="mt-8 grid gap-5 lg:mt-[34px] lg:auto-rows-fr lg:grid-cols-2 lg:gap-6">
 									{visible.map((university) => (
 										<li
 											key={university.id}
-											className="lg:even:[--radius-campus:24px_8px]"
+											className="flex lg:even:[--radius-campus:24px_8px]"
 										>
 											<UniversityCard
 												university={university}

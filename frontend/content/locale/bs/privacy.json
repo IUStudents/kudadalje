@@ -77,8 +77,8 @@
 			"heading": "Usluge trećih strana",
 			"paragraphs": [
 				"Pri otvaranju stranice preglednik traži fontove od usluge Google Fonts. Google pri tome može primiti vašu IP adresu i podatke o pregledniku, čak i prije odabira kolačića.",
-				"Ako je mapa kampusa dostupna, preglednik se povezuje s uslugom Google Maps tek kada odaberete „Učitaj Google Maps“. Google može primiti vašu IP adresu, podatke o pregledniku i lokaciju kampusa. Odabir postavki za analitiku i marketing ne učitava mapu.",
-				"Kada zasebno otvorite upute, lokacija odabranog ulaza šalje se usluzi Google Maps u novoj kartici. KudaDalje ne traži vašu lokaciju niti šalje vaš profil ili odgovore iz kviza. Googleova pravila privatnosti objašnjavaju kako Google obrađuje vaše podatke.",
+				"Kada je interaktivna mapa kampusa uključena, preglednik se povezuje s uslugom Google Maps pri otvaranju stranice univerziteta. Google može primiti vašu IP adresu, podatke o pregledniku i lokaciju kampusa. Odabir postavki za analitiku i marketing ne utječe na učitavanje mape.",
+				"Klikom na mapu ili otvaranjem uputa lokacija odabranog ulaza šalje se usluzi Google Maps u novoj kartici ili u aplikaciji Google Maps. KudaDalje ne traži vašu lokaciju niti šalje vaš profil ili odgovore iz kviza. Googleova pravila privatnosti objašnjavaju kako Google obrađuje vaše podatke.",
 				"Poveznice na univerzitete i vanjske profile vode na druge stranice. Kada otvorite nacrt e-pošte ili podijelite rezultat, odabrana aplikacija može primiti sadržaj. Provjerite njene postavke privatnosti prije slanja."
 			],
 			"googlePrivacy": "Googleova pravila privatnosti"

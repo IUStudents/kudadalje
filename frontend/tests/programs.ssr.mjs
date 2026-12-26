@@ -362,7 +362,6 @@ test("campus SSR shows only local actions for the configured site and locale", a
 						sites,
 						locale,
 						copy,
-						location: "",
 						mapsConfig,
 					}),
 				);
@@ -373,36 +372,18 @@ test("campus SSR shows only local actions for the configured site and locale", a
 				return html;
 			}
 			assert.doesNotMatch(render([]), /<button|<select|<a\b|tabindex/);
-			const multi = render([east, west]);
-			assert.doesNotMatch(multi, /<select/);
-			assert.ok(multi.includes(copy.locationsCount.replace("{count}", "2")));
-			assert.ok(multi.includes("destination=12.5%2C-30.25"));
-			assert.equal(multi.includes(copy.load), configured);
-			assert.equal(multi.includes(copy.unavailable), !configured);
-			const deduplicated = render([
-				east,
-				{
-					...east,
-					id: "east-duplicate",
-					name: { bs: "Istok 2", en: "East 2" },
-				},
-			]);
-			assert.doesNotMatch(deduplicated, /<select/);
-			assert.ok(
-				deduplicated.includes(
-					copy.entrance.replace("{campus}", east.name[locale]),
-				),
-			);
 			const single = render([east]);
-			assert.doesNotMatch(single, /<select/);
-			assert.ok(single.includes(east.address[locale]));
-			assert.ok(single.includes("destination=12.5%2C-30.25"));
-			assert.equal(single.includes(copy.load), configured);
+			assert.doesNotMatch(single, /<select|<button|<a\b/);
+			assert.ok(single.includes('data-campus="east"'));
+			assert.ok(!single.includes(east.address[locale]));
+			assert.ok(
+				!single.includes(copy.entrance.replace("{campus}", east.name[locale])),
+			);
+			assert.equal(single.includes(copy.loading), configured);
 			assert.equal(single.includes(copy.unavailable), !configured);
-			assert.equal(single.includes(copy.notice), configured);
 			assert.ok(
 				render([east, { ...west, primary: true }]).includes(
-					west.address[locale],
+					'data-campus="west"',
 				),
 			);
 		}

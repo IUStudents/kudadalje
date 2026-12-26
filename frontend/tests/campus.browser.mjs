@@ -20,9 +20,14 @@ function fakeSDK() {
 		pins: [],
 		shapes: [],
 		destroyed: 0,
-		infoOpen: false,
-		infoAnchor: null,
-		infoContent: null,
+		mapClicks: [],
+		markerClicks: [],
+		clickMap() {
+			for (const fn of [...this.mapClicks]) fn();
+		},
+		clickMarker() {
+			for (const fn of [...this.markerClicks]) fn();
+		},
 	};
 	window.stats = state;
 	const sdk = window.google.maps;
@@ -53,43 +58,29 @@ function fakeSDK() {
 					this.container = container;
 					container.dataset.canvas = "true";
 				}
-				addListener() {
-					return { remove() {} };
+				addListener(event, fn) {
+					if (event === "click") state.mapClicks.push(fn);
+					return {
+						remove: () => {
+							state.mapClicks = state.mapClicks.filter((item) => item !== fn);
+						},
+					};
 				}
 				setCenter(point) {
 					state.center = point;
 				}
+				getCenter() {
+					const point = state.center ?? state.options?.center;
+					return point ? { lat: () => point.lat, lng: () => point.lng } : null;
+				}
 				setZoom(zoom) {
 					state.zoom = zoom;
 				}
+				getZoom() {
+					return state.zoom ?? state.options?.zoom ?? 17;
+				}
 				fitBounds(bounds) {
 					state.points = bounds.points;
-				}
-			},
-			InfoWindow: class {
-				constructor() {
-					this.host = document.createElement("div");
-					this.host.dataset.fakeInfoWindow = "true";
-				}
-				addListener() {
-					return { remove() {} };
-				}
-				setContent(content) {
-					state.infoContent = content;
-					this.host.replaceChildren();
-					if (content instanceof Node) this.host.append(content);
-				}
-				open({ map, anchor }) {
-					state.infoOpen = true;
-					state.infoAnchor = anchor;
-					if (map?.container && !this.host.isConnected) {
-						map.container.append(this.host);
-					}
-				}
-				close() {
-					state.infoOpen = false;
-					state.infoAnchor = null;
-					this.host.remove();
 				}
 			},
 			Polygon: class {
@@ -104,26 +95,25 @@ function fakeSDK() {
 			},
 			PinElement: function PinElement(options) {
 				const el = document.createElement("div");
-				el.dataset.redPin = options?.background ?? "";
+				el.dataset.coralPin = options?.background ?? "";
 				Object.assign(el, options);
 				state.pins.push(options);
 				return el;
 			},
 			AdvancedMarkerElement: class {
 				constructor(options) {
-					this.listeners = new Map();
 					Object.assign(this, options);
 					state.markers.push(this);
-					if (options.content instanceof Node && options.map?.container) {
-						options.map.container.append(options.content);
-					}
 				}
-				addEventListener(type, fn) {
-					if (!this.listeners.has(type)) this.listeners.set(type, new Set());
-					this.listeners.get(type).add(fn);
-				}
-				removeEventListener(type, fn) {
-					this.listeners.get(type)?.delete(fn);
+				addListener(event, fn) {
+					if (event === "gmp-click") state.markerClicks.push(fn);
+					return {
+						remove: () => {
+							state.markerClicks = state.markerClicks.filter(
+								(item) => item !== fn,
+							);
+						},
+					};
 				}
 			},
 		};
@@ -131,7 +121,7 @@ function fakeSDK() {
 	sdk.__ib__();
 }
 
-test("singular campus map deduplicates red pins, shows hover address + placeId link, and recovers", async (t) => {
+test("campus map auto-loads with coral pin, theme sync, click-to-directions, and recovery", async (t) => {
 	const { output } = await build({
 		configFile: false,
 		envDir: false,
@@ -156,6 +146,13 @@ test("singular campus map deduplicates red pins, shows hover address + placeId l
 		const loads = [];
 		let mode = "success";
 		page.on("pageerror", (error) => errors.push(error.message));
+		await page.addInitScript(() => {
+			window.opened = [];
+			window.open = (url, target, features) => {
+				window.opened.push({ url, target, features });
+				return null;
+			};
+		});
 		await page.route("**/*", async (route) => {
 			const url = new URL(route.request().url());
 			if (
@@ -199,173 +196,101 @@ test("singular campus map deduplicates red pins, shows hover address + placeId l
 		});
 		await page.goto("http://localhost/");
 		const button = page.getByRole("button");
-		const link = page.getByRole("link", { name: copy.directions });
 		const status = page.getByRole("status");
 		const waitReady = () =>
 			page
 				.getByText(copy.ready, { exact: true })
 				.waitFor({ state: "attached" });
 
-		// Singular map: no dropdown selector is rendered
-		assert.equal(await page.locator("select").count(), 0);
-		assert.equal(loads.length, 0);
-		await button.hover();
-		for (const control of [button, link]) {
-			const { width, height } = await control.boundingBox();
-			assert.ok(height >= 44 && width >= 44);
-		}
-		assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
-		assert.match(
-			await link.getAttribute("href"),
-			/destination=12.5%2C-30.25&destination_place_id=ChIJ_EAST_OFFICIAL$/,
-		);
-
-		mode = "delay";
-		await button.evaluate((el) => {
-			el.focus();
-			el.click();
-			el.click();
-		});
 		await waitReady();
 		assert.equal(loads.length, 1);
 		assert.equal(loads[0].get("language"), locale);
 		assert.equal(loads[0].get("region"), "BA");
+		assert.equal(await page.locator("select,a").count(), 0);
 
 		const stats = await page.evaluate(() => ({
 			maps: window.stats.maps,
-			markerCount: window.stats.markers.filter((m) => m.map).length,
-			pinColors: window.stats.pins.map((p) => p.background),
 			options: window.stats.options,
-			shapes: window.stats.shapes.length,
-			pointsCount: window.stats.points?.length ?? 0,
+			pinColor: window.stats.pins.at(-1)?.background,
+			markerCount: window.stats.markers.filter((m) => m.map).length,
 		}));
-		// 3 input sites (2 identical + 1 distinct) -> 2 red pins on 1 singular map
 		assert.equal(stats.maps, 1);
-		assert.equal(stats.markerCount, 2);
-		assert.deepEqual(stats.pinColors, ["#EA4335", "#EA4335"]);
+		assert.equal(stats.markerCount, 1);
+		assert.equal(stats.pinColor, "#e26d5c");
+		assert.equal(stats.options.colorScheme, "LIGHT");
 		assert.equal(stats.options.gestureHandling, "cooperative");
 		assert.equal(stats.options.streetViewControl, false);
-		assert.equal(stats.shapes, 2);
-		assert.ok(stats.pointsCount >= 2);
 
-		// Hovering first red pin displays address and links to Google Maps with placeId
-		const redPins = page.locator("[data-red-pin]");
-		assert.equal(await redPins.count(), 2);
-		await redPins.nth(0).dispatchEvent("mouseenter");
-		const info = page.locator("[data-fake-info-window]");
-		await info.waitFor();
-		assert.ok(
-			(await info.locator("[data-pin-address]").innerText()).includes(
-				locale === "bs" ? "Testna ulica 1" : "Test Street 1",
-			),
-		);
-		const placeAnchor = info.locator("a");
-		assert.equal(await placeAnchor.getAttribute("target"), "_blank");
-		assert.equal(await placeAnchor.getAttribute("rel"), "noopener noreferrer");
+		// Clicking map or marker opens Google Maps directions.
+		await page.evaluate(() => {
+			window.stats.clickMap();
+			window.stats.clickMarker();
+		});
+		const openedEast = await page.evaluate(() => window.opened);
+		assert.equal(openedEast.length, 2);
+		for (const call of openedEast) {
+			assert.match(
+				call.url,
+				/destination=12.5%2C-30.25&destination_place_id=ChIJ_EAST_OFFICIAL$/,
+			);
+			assert.equal(call.target, "_blank");
+			assert.equal(call.features, "noopener,noreferrer");
+		}
+
+		// Switching site under the same theme reuses the single viewer.
+		await page.evaluate(() => window.renderCampus("west"));
+		await waitReady();
+		assert.equal(await page.evaluate(() => window.stats.maps), 1);
+		await page.evaluate(() => {
+			window.opened = [];
+			window.stats.clickMarker();
+		});
+		const openedWest = await page.evaluate(() => window.opened);
+		assert.equal(openedWest.length, 1);
 		assert.match(
-			await placeAnchor.getAttribute("href"),
-			/query_place_id=ChIJ_EAST_OFFICIAL/,
+			openedWest[0].url,
+			/destination=11%2C-36&destination_place_id=ChIJ_WEST_OFFICIAL$/,
 		);
 
-		// Hovering second red pin switches popup to West's address + placeId
-		await redPins.nth(1).dispatchEvent("mouseenter");
-		assert.ok(
-			(await info.locator("[data-pin-address]").innerText()).includes(
-				locale === "bs" ? "Testna ulica 2" : "Test Street 2",
-			),
-		);
-		assert.match(
-			await placeAnchor.getAttribute("href"),
-			/query_place_id=ChIJ_WEST_OFFICIAL/,
-		);
-
-		// Switching to university where all faculties share same coordinates renders 1 red pin
-		await page.evaluate(() => window.renderCampus("single"));
-		await button.click();
+		// Toggling dark mode switches colorScheme to DARK.
+		await page.evaluate(() => document.documentElement.classList.add("dark"));
 		await waitReady();
 		assert.equal(
-			await page.evaluate(
-				() => window.stats.markers.filter((m) => m.map).length,
-			),
-			1,
+			await page.evaluate(() => window.stats.options.colorScheme),
+			"DARK",
 		);
+		assert.equal(await page.evaluate(() => window.stats.maps), 2);
 
 		await page.evaluate(() => window.gm_authFailure());
 		await page.getByText(copy.error).waitFor();
 		assert.equal(await button.count(), 0);
-		assert.ok(await link.isVisible());
 
 		// Offline + blocked + retry recovery
-		await page.reload();
 		await page.context().setOffline(true);
-		await button.click();
+		await page.reload();
 		await page.getByText(copy.retry).waitFor();
 		await page.context().setOffline(false);
 		mode = "blocked";
 		await button.click();
 		await page.getByText(copy.retry).waitFor();
-		assert.equal(loads.length, 2);
 		mode = "success";
 		await button.press("Enter");
 		await waitReady();
-		assert.equal(
-			await link.evaluate((el) => document.activeElement === el),
-			true,
-		);
 
-		// Empty sites navigation during loading cleans up cleanly
-		mode = "delay";
-		await page.reload();
-		await Promise.all([
-			page.waitForRequest("https://maps.googleapis.com/**"),
-			button.click(),
-		]);
-		await page.evaluate(() => window.renderCampus("other"));
-		await page.waitForFunction(() => window.stats);
-		assert.equal(await page.evaluate(() => window.stats.maps), 0);
+		// Empty sites navigation cleans up cleanly
+		await page.evaluate(() => window.renderCampus("empty", "other"));
 		assert.equal(await page.locator("a,select,button").count(), 0);
 
 		// Quota and auth failures suppress retry loops
 		mode = "success";
 		await page.reload();
-		await page.evaluate(() => {
+		await page.addInitScript(() => {
 			window.overLimit = true;
 		});
-		await button.click();
+		await page.reload();
 		await page.getByText(copy.error).waitFor();
 		assert.equal(await button.count(), 0);
-
-		mode = "auth";
-		await page.reload();
-		await button.click();
-		await page.getByText(copy.error).waitFor();
-		assert.equal(await button.count(), 0);
-		assert.ok(await link.isVisible());
-
-		// Delayed outline waits before constructing map, stall times out cleanly
-		mode = "success";
-		await page.reload();
-		await page.evaluate(() => {
-			window.delayOutline = true;
-		});
-		await button.click();
-		await page.waitForFunction(() => window.releaseOutline);
-		assert.equal(await page.evaluate(() => window.stats?.maps ?? 0), 0);
-		await page.evaluate(() => window.releaseOutline());
-		await waitReady();
-		assert.equal(await page.evaluate(() => window.stats.shapes.length), 2);
-
-		await page.reload();
-		await page.clock.install();
-		await page.evaluate(() => {
-			window.stall = true;
-		});
-		await button.click();
-		await page.waitForFunction(() => window.stats?.markers.length);
-		await page.clock.fastForward(10100);
-		await page.getByText(copy.retry).waitFor();
 		assert.equal(await status.innerText(), copy.error);
-		assert.ok(await link.isVisible());
 		await page.close();
 	}
 	assert.deepEqual(errors, []);

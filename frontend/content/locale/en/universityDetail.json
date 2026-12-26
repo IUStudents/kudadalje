@@ -15,6 +15,7 @@
 		"entrance": "Campus entrance · {campus}",
 		"locationsCount": "Map locations: {count}",
 		"openInMaps": "View on Google Maps",
+		"clickHint": "Click the map to open directions",
 		"directions": "Directions in Google Maps",
 		"newTab": "Opens in a new tab"
 	},

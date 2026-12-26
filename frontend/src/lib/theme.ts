@@ -5,6 +5,15 @@ export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "kudadalje-theme";
 
+const listeners = new Set<() => void>();
+let observer: MutationObserver | undefined;
+let observedTheme: Theme = "light";
+
+function notifyTheme() {
+	observedTheme = getTheme();
+	for (const listener of listeners) listener();
+}
+
 /**
  * Reads the theme applied to `<html>` by the bootstrap script in the root
  * route's `RootDocument`. The script always sets either `light` or `dark`, so
@@ -19,13 +28,38 @@ export function getTheme(): Theme {
 	return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
+export function subscribeTheme(listener: () => void): () => void {
+	if (typeof document === "undefined") return () => {};
+	listeners.add(listener);
+	if (!observer && typeof MutationObserver === "function") {
+		observedTheme = getTheme();
+		observer = new MutationObserver(() => {
+			const next = getTheme();
+			if (next !== observedTheme) notifyTheme();
+		});
+		observer.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ["class"],
+		});
+	}
+	return () => {
+		listeners.delete(listener);
+		if (listeners.size === 0 && observer) {
+			observer.disconnect();
+			observer = undefined;
+		}
+	};
+}
+
 export function applyTheme(theme: Theme): void {
+	const previous = getTheme();
 	document.documentElement.classList.toggle("dark", theme === "dark");
 	try {
 		localStorage.setItem(THEME_STORAGE_KEY, theme);
 	} catch {
 		// Private mode / storage disabled — the theme still applies for this page.
 	}
+	if (previous !== theme) notifyTheme();
 }
 
 /**
@@ -55,6 +89,7 @@ export function useTheme(): [Theme, () => void] {
 
 	useEffect(() => {
 		setTheme(getTheme());
+		return subscribeTheme(() => setTheme(getTheme()));
 	}, []);
 
 	const toggle = () => {
