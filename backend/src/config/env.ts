@@ -31,6 +31,8 @@ const envSchema = z.object({
 		),
 	DATABASE_URL_TEST: z.url().optional(),
 	REDIS_URL: z.string().min(1),
+	PUBLIC_CATALOG_CACHE_ENABLED: strictBoolean.default("false"),
+	PUBLIC_FORUM_CACHE_ENABLED: strictBoolean.default("false"),
 	EMAIL_VERIFICATION_ENABLED: strictBoolean.default("false"),
 	APP_PUBLIC_URL: z.string().optional(),
 	SMTP_HOST: z.string().optional(),

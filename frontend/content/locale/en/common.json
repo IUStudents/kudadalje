@@ -4,7 +4,12 @@
 		"remove": "Remove bookmark",
 		"signIn": "Sign in to save “{name}”",
 		"added": "Saved “{name}”.",
-		"removed": "Removed “{name}” from bookmarks."
+		"removed": "Removed “{name}” from bookmarks.",
+		"checking": "Checking saved items…",
+		"unavailable": "This item is not currently available to save.",
+		"readFailure": "We couldn’t check your saved items.",
+		"writeFailure": "Saving failed. Try again.",
+		"uncertain": "The save result was not confirmed."
 	},
 	"searchPlaceholder": "Search a program or university",
 	"clearSearch": "Clear search",

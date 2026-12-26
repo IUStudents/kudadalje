@@ -21,14 +21,18 @@ type State =
 
 export default function VerificationPage({
 	locale,
+	redirect,
 	registrationNotice,
 	forumIntent,
+	bookmarkIntent,
 	t: {
 		auth: { verification: copy },
 	},
 }: {
 	locale: Locale;
+	redirect?: string;
 	forumIntent?: HistoryState["forumIntent"];
+	bookmarkIntent?: HistoryState["bookmarkIntent"];
 	registrationNotice?: HistoryState["registrationNotice"];
 	t: Translations<"auth">;
 }) {
@@ -177,28 +181,24 @@ export default function VerificationPage({
 						>
 							{message}
 						</p>
-						{success &&
-							(forumIntent ? (
-								<Link
-									className={loginClass}
-									to="/{-$locale}/login"
-									params={loginParams}
-									state={({ forumIntent, bookmarkIntent }) => ({
-										forumIntent,
-										bookmarkIntent,
-									})}
-								>
-									{copy.login}
-								</Link>
-							) : (
-								<Link
-									className={loginClass}
-									to="/{-$locale}/login"
-									params={loginParams}
-								>
-									{copy.login}
-								</Link>
-							))}
+						{success && (
+							<Link
+								className={loginClass}
+								to="/{-$locale}/login"
+								params={loginParams}
+								search={redirect ? { redirect } : {}}
+								state={
+									forumIntent || bookmarkIntent
+										? (prev) => ({
+												forumIntent: forumIntent ?? prev.forumIntent,
+												bookmarkIntent: bookmarkIntent ?? prev.bookmarkIntent,
+											})
+										: undefined
+								}
+							>
+								{copy.login}
+							</Link>
+						)}
 						{(state === "service" || state === "rate-limited") &&
 							tokenRef.current && (
 								<button

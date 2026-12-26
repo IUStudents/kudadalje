@@ -6,7 +6,8 @@ dist
 .idea
 .env
 .env.*
-!.env.example
 npm-debug.log*
 *.md
 ai
+test
+tests

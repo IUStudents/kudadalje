@@ -9,6 +9,7 @@ import {
 import { useEffect, useEffectEvent, useRef } from "react";
 import { ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { buildLoginRedirect } from "../../lib/authRedirect";
 import { feedOptions, questionOptions } from "../../lib/forum/api";
 import { isForumId } from "../../lib/forum/intent";
 import type { Locale } from "../../lib/locale";
@@ -36,7 +37,11 @@ function Forum({ slug, uniName, locale, t }: Props) {
 	const { faculty, question } = useSearch({
 		from: "/{-$locale}/universities/$uni",
 	});
-	const { hash, state, searchStr } = useLocation();
+	const { pathname, hash, state, searchStr } = useLocation();
+	const signInRedirect = buildLoginRedirect(
+		{ pathname, searchStr, hash },
+		{ search: { faculty }, hash: "forum" },
+	);
 	const navigate = useNavigate();
 	const guest = status === "guest" && verified;
 	const feed = useInfiniteQuery({
@@ -196,6 +201,7 @@ function Forum({ slug, uniName, locale, t }: Props) {
 							<Link
 								to="/{-$locale}/login"
 								params={{ locale: locale === "en" ? "en" : undefined }}
+								search={signInRedirect ? { redirect: signInRedirect } : {}}
 								state={{ forumIntent: { uni: slug, faculty } }}
 								className={action}
 							>

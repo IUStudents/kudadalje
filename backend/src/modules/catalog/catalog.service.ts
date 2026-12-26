@@ -13,6 +13,7 @@ import type { Paginated } from "../../lib/pagination.js";
 import { toPage } from "../../lib/pagination.js";
 import {
 	toCatalogSearchItem,
+	toDirectorySummary,
 	toProgramSummary,
 	toUniversityDetail,
 	toUniversitySummaryFromRow,
@@ -55,10 +56,26 @@ export class CatalogService {
 		};
 	}
 
-	async getUniversityBySlug(slug: string): Promise<UniversityDetail> {
-		const uni = await this.repo.findUniversityDetail(slug);
+	async listPublicDirectory(locale: "bs" | "en") {
+		const rows = await this.repo.listPublicDirectory(locale);
+		const items = rows.map((row) => toDirectorySummary(row, locale));
+		items.sort(
+			(a, b) =>
+				a.name.localeCompare(b.name, locale) || a.slug.localeCompare(b.slug),
+		);
+		return { locale, items };
+	}
+
+	async getUniversityBySlug(
+		slug: string,
+		requestedLocale?: "bs" | "en",
+		localeCookie?: string,
+	): Promise<UniversityDetail> {
+		const locale =
+			requestedLocale ?? localeSchema.safeParse(localeCookie).data ?? "bs";
+		const uni = await this.repo.findUniversityDetail(slug, locale);
 		if (!uni) throw new NotFoundError("University not found");
-		return toUniversityDetail(uni);
+		return toUniversityDetail(uni, locale);
 	}
 
 	async getProgram(

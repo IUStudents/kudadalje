@@ -11,11 +11,15 @@ import {
 	programListQuerySchema,
 	programSummarySchema,
 	universityBySlugParamsSchema,
+	universityDetailQuerySchema,
 	universityDetailSchema,
+	universityDirectoryQuerySchema,
+	universityDirectoryResponseSchema,
 	universityListQuerySchema,
 	universitySummarySchema,
 } from "../../contracts/catalog.js";
 import { TooManyRequestsError } from "../../lib/errors.js";
+import { catalogCacheHeaders } from "../../lib/public-cache.js";
 import { CatalogRepository } from "./catalog.repository.js";
 import { CatalogService } from "./catalog.service.js";
 
@@ -66,16 +70,37 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
 	);
 
 	typed.get(
+		"/university-directory",
+		{
+			onSend: catalogCacheHeaders,
+			schema: {
+				querystring: universityDirectoryQuerySchema,
+				response: { 200: universityDirectoryResponseSchema },
+			},
+		},
+		async (req) => {
+			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
+			return svc.listPublicDirectory(req.query.locale);
+		},
+	);
+
+	typed.get(
 		"/universities/:slug",
 		{
+			onSend: catalogCacheHeaders,
 			schema: {
 				params: universityBySlugParamsSchema,
+				querystring: universityDetailQuerySchema,
 				response: { 200: universityDetailSchema },
 			},
 		},
 		async (req) => {
 			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
-			return svc.getUniversityBySlug(req.params.slug);
+			return svc.getUniversityBySlug(
+				req.params.slug,
+				req.query.locale,
+				req.cookies.kd_locale,
+			);
 		},
 	);
 

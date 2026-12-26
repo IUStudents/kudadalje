@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link, useLocation, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { buildLoginRedirect } from "../../lib/authRedirect";
 import { type Question, type Reply, repliesOptions } from "../../lib/forum/api";
 import { maxReplyDepth, replyTree } from "../../lib/forum/replies";
 import type { Locale } from "../../lib/locale";
@@ -51,6 +52,9 @@ export default function ForumThreadCard({
 	const { forum } = t.universityDetail;
 	const { id, universitySlug: uni, deletedAt, lockedAt } = thread;
 	const { faculty } = useSearch({ from: "/{-$locale}/universities/$uni" });
+	const location = useLocation({
+		select: ({ pathname, searchStr, hash }) => ({ pathname, searchStr, hash }),
+	});
 	const [expanded, setExpanded] = useState(!!targetReply);
 	const [focusId, setFocusId] = useState(targetReply);
 	const [missing, setMissing] = useState(false);
@@ -107,12 +111,17 @@ export default function ForumThreadCard({
 
 	function replyAction(parent?: Reply) {
 		if (closed || (parent && parent.depth >= maxReplyDepth)) return null;
-		if (guest)
+		if (guest) {
+			const redirect = buildLoginRedirect(location, {
+				search: { faculty, question: id },
+				hash: parent ? `reply-${parent.id}` : id,
+			});
 			return (
 				<Link
 					className={linkClass}
 					to="/{-$locale}/login"
 					params={{ locale: locale === "en" ? "en" : undefined }}
+					search={redirect ? { redirect } : {}}
 					state={{
 						forumIntent: { uni, faculty, question: id, parentId: parent?.id },
 					}}
@@ -120,6 +129,7 @@ export default function ForumThreadCard({
 					{forum.signInReply}
 				</Link>
 			);
+		}
 		if (!manager.account || (replying && parentId === parent?.id)) return null;
 		return (
 			<button

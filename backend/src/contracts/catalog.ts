@@ -42,10 +42,32 @@ export const programSummarySchema = z.object({
 
 export type ProgramSummary = z.infer<typeof programSummarySchema>;
 
+export const universityDirectoryQuerySchema = z.strictObject({
+	locale: localeSchema,
+});
+export const universityDetailQuerySchema = z.strictObject({
+	locale: localeSchema.optional(),
+});
+export const universityDirectoryResponseSchema = z.object({
+	locale: localeSchema,
+	items: z.array(universitySummarySchema),
+});
+
 export const universityDetailSchema = universitySummarySchema.extend({
+	locale: localeSchema,
+	about: z.string().nullable(),
 	latitude: z.number(),
 	longitude: z.number(),
-	faculties: z.array(facultySummarySchema),
+	placeId: z.string().nullable(),
+	backdropUrl: z.string().nullable(),
+	faculties: z.array(
+		facultySummarySchema.extend({
+			latitude: z.number(),
+			longitude: z.number(),
+			placeId: z.string().nullable(),
+			programs: z.array(programSummarySchema),
+		}),
+	),
 });
 
 export type UniversityDetail = z.infer<typeof universityDetailSchema>;

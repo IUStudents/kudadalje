@@ -9,7 +9,7 @@ import type { University } from "../../data/universities";
 import { isForumId } from "../../lib/forum/intent";
 import type { Locale, Translations } from "../../lib/locale";
 import { rememberProgramLink } from "../../lib/navigationHistory";
-import BookmarkButton from "../ui/BookmarkButton";
+import BookmarkButton, { type BookmarkControl } from "../ui/BookmarkButton";
 
 const route = getRouteApi("/{-$locale}/universities/$uni");
 
@@ -17,10 +17,17 @@ export default function FacultyPrograms({
 	university,
 	locale,
 	t: { universityDetail: detailCopy },
+	bookmarkForProgram,
 }: {
 	university: University;
 	locale: Locale;
 	t: Translations<"universityDetail">;
+	bookmarkForProgram: (
+		facultySlug: string,
+		programSlug: string,
+		name: string,
+		anchor: string,
+	) => BookmarkControl;
 }) {
 	const { slug } = university;
 	const router = useRouter();
@@ -150,12 +157,6 @@ export default function FacultyPrograms({
 							<h3 className="min-w-0 wrap-anywhere font-display text-[23px] font-semibold leading-tight text-text lg:text-[28px]">
 								{activeFaculty.name[locale] || activeFaculty.name.en}
 							</h3>
-							<BookmarkButton
-								variant="compact"
-								key={activeFaculty.id}
-								id={`${slug}/${activeFaculty.id}`}
-								name={activeFaculty.name[locale]}
-							/>
 						</div>
 						<span className="ml-auto font-sans text-sm text-muted lg:text-base">
 							{programCountText}
@@ -196,8 +197,13 @@ export default function FacultyPrograms({
 									</Link>
 									<BookmarkButton
 										variant="compact"
-										id={`${slug}/${activeFaculty.id}/${program.id}`}
 										name={programName}
+										bookmark={bookmarkForProgram(
+											activeFaculty.id,
+											program.slug,
+											programName,
+											`program-${program.id}`,
+										)}
 									/>
 								</div>
 							);

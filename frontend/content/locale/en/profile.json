@@ -83,7 +83,9 @@
 			"errorText": "This section is temporarily unavailable. Try again in a moment.",
 			"retry": "Try again",
 			"loadMore": "Load more",
-			"loadingMore": "Loading more…"
+			"loadingMore": "Loading more…",
+			"removeError": "The bookmark could not be removed. Try again.",
+			"undoError": "The bookmark could not be restored. Try again."
 		},
 		"status": {
 			"visible": "Visible",

@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type {
+	BookmarkKeysResponse,
+	BookmarkTarget,
 	ChangePasswordBody,
 	DashboardBookmarksQuery,
 	DashboardQuery,
@@ -1227,6 +1229,138 @@ export class UsersRepository {
 			programs,
 			total: universityTotal + facultyTotal + programTotal,
 		};
+	}
+
+	async findMyBookmarkKeys(
+		userId: string,
+		universitySlug: string,
+	): Promise<BookmarkKeysResponse | null> {
+		try {
+			return await this.prisma.$transaction(async (tx) => {
+				const university = await tx.university.findFirst({
+					where: { slug: universitySlug, status: "published", deleted: false },
+					select: {
+						id: true,
+						universityBookmarks: {
+							where: { userId },
+							select: { userId: true },
+						},
+					},
+				});
+				if (!university) return null;
+
+				const programs = await tx.program.findMany({
+					where: {
+						status: "published",
+						deleted: false,
+						faculty: {
+							universityId: university.id,
+							status: "published",
+							deleted: false,
+						},
+					},
+					orderBy: [{ facultyId: "asc" }, { slug: "asc" }, { id: "asc" }],
+					select: {
+						id: true,
+						slug: true,
+						faculty: { select: { slug: true } },
+						programBookmarks: {
+							where: { userId },
+							select: { userId: true },
+						},
+					},
+				});
+
+				return {
+					universitySlug,
+					university: {
+						id: university.id,
+						saved: university.universityBookmarks.length > 0,
+					},
+					programs: programs.map((program) => ({
+						facultySlug: program.faculty.slug,
+						programSlug: program.slug,
+						id: program.id,
+						saved: program.programBookmarks.length > 0,
+					})),
+				};
+			});
+		} catch (err) {
+			toAppError(err);
+			throw err;
+		}
+	}
+
+	async saveMyBookmark(
+		userId: string,
+		target: BookmarkTarget,
+	): Promise<boolean> {
+		try {
+			return await this.prisma.$transaction(async (tx) => {
+				if (target.type === "university") {
+					const university = await tx.university.findFirst({
+						where: {
+							id: target.id,
+							status: "published",
+							deleted: false,
+						},
+						select: { id: true },
+					});
+					if (!university) return false;
+					await tx.universityBookmark.createMany({
+						data: { userId, universityId: university.id },
+						skipDuplicates: true,
+					});
+					return true;
+				}
+
+				const program = await tx.program.findFirst({
+					where: {
+						id: target.id,
+						status: "published",
+						deleted: false,
+						faculty: {
+							status: "published",
+							deleted: false,
+							university: {
+								status: "published",
+								deleted: false,
+							},
+						},
+					},
+					select: { id: true },
+				});
+				if (!program) return false;
+				await tx.programBookmark.createMany({
+					data: { userId, programId: program.id },
+					skipDuplicates: true,
+				});
+				return true;
+			});
+		} catch (err) {
+			toAppError(err);
+			throw err;
+		}
+	}
+
+	async removeMyBookmark(
+		userId: string,
+		target: BookmarkTarget,
+	): Promise<void> {
+		try {
+			if (target.type === "university") {
+				await this.prisma.universityBookmark.deleteMany({
+					where: { userId, universityId: target.id },
+				});
+				return;
+			}
+			await this.prisma.programBookmark.deleteMany({
+				where: { userId, programId: target.id },
+			});
+		} catch (err) {
+			toAppError(err);
+			throw err;
+		}
 	}
 
 	async updateProfile(userId: string, body: UpdateProfileBody): Promise<User> {
