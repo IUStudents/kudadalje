@@ -15,8 +15,7 @@ import { errorHandlerPlugin } from "../../src/plugins/error-handler.js";
 const databaseUrl = process.env.DATABASE_URL_TEST;
 const parsed = databaseUrl ? new URL(databaseUrl) : undefined;
 if (
-	!parsed ||
-	parsed.hostname !== "127.0.0.1" ||
+	parsed?.hostname !== "127.0.0.1" ||
 	parsed.pathname !== "/bookmarks_phase2"
 ) {
 	throw new Error(
@@ -186,7 +185,7 @@ let programATwoId = "";
 let programAConcurrentId = "";
 let hiddenProgramId = "";
 let deletedProgramId = "";
-let programBId = "";
+let _programBId = "";
 
 beforeAll(async () => {
 	await prisma.locale.createMany({
@@ -263,7 +262,7 @@ beforeAll(async () => {
 	programAConcurrentId = programAConcurrent.id;
 	hiddenProgramId = hiddenProgram.id;
 	deletedProgramId = deletedProgram.id;
-	programBId = programB.id;
+	_programBId = programB.id;
 
 	await prisma.facultyBookmark.create({
 		data: { userId: ownerA, facultyId: facultyAOneId },
