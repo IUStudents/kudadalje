@@ -22,6 +22,7 @@ import {
 } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import AccountSections from "../ui/AccountSections";
+import { Icon } from "../ui/Icon";
 import { AccountLayout } from "./AccountPage";
 import Avatar from "./Avatar";
 import DashboardContent, { formatDate } from "./DashboardContent";
@@ -310,16 +311,28 @@ export default function DashboardPage() {
 							<div className="rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8">
 								<ul className="grid gap-3">
 									{quizResults.map((result) => (
-										<li
-											key={result.id}
-											className="flex flex-wrap items-center justify-between gap-2 rounded-leaf bg-alt px-4 py-3"
-										>
-											<span className="font-bold">
-												{t.dashboard.hollandCode}: {result.hollandCode}
-											</span>
-											<span className="text-sm text-muted">
-												{formatDate(result.createdAt, locale)}
-											</span>
+										<li key={result.id}>
+											<Link
+												to="/{-$locale}/quiz/results/$resultId"
+												params={{
+													locale: locale === "en" ? "en" : undefined,
+													resultId: result.id,
+												}}
+												className="group flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-leaf bg-alt px-4 py-3 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2"
+											>
+												<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+													<span className="font-bold">
+														{t.dashboard.hollandCode}: {result.hollandCode}
+													</span>
+													<span className="text-sm text-muted">
+														{formatDate(result.createdAt, locale)}
+													</span>
+												</span>
+												<span className="inline-flex items-center gap-1 text-sm font-bold text-muted group-hover:text-text">
+													{t.dashboard.viewQuizResult}
+													<Icon name="arrow-right" className="size-4" />
+												</span>
+											</Link>
 										</li>
 									))}
 								</ul>

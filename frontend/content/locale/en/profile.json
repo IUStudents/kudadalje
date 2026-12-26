@@ -67,6 +67,7 @@
 		"email": "Email",
 		"memberSince": "Member since",
 		"hollandCode": "Holland code",
+		"viewQuizResult": "View results",
 		"logoutError": "We could not log you out. Try again in a moment.",
 		"roles": {
 			"user": "Member",

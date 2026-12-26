@@ -327,6 +327,24 @@ export interface RecommendedOccupation {
 	programs: RecommendedProgram[];
 }
 
+export interface SavedQuizResultCreated {
+	id: string;
+	hollandCode: string;
+	createdAt: string;
+	expiresAt: string | null;
+}
+
+export interface SharedQuizResult {
+	id: string;
+	scores: { r: number; i: number; a: number; s: number; e: number; c: number };
+	preferences: Preferences;
+	hollandCode: string;
+	quizVersion: number;
+	createdAt: string;
+	expiresAt: string | null;
+	occupations: RecommendedOccupation[];
+}
+
 export interface CatalogProgram {
 	slug: string;
 	name: string;
@@ -905,6 +923,70 @@ export function quizRecommendationsOptions(
 				throw new ApiProtocolError(new Error("Invalid recommendations"));
 			return data.occupations;
 		},
+	};
+}
+
+export async function saveQuizResult(
+	scores: Scores,
+	preferences: Preferences,
+	signal?: AbortSignal,
+): Promise<SavedQuizResultCreated> {
+	const { R: r, I: i, A: a, S: s, E: e, C: c } = scores;
+	const { subjects, institutionType, language, budget } = preferences;
+	const data = await requestJson<SavedQuizResultCreated>("/api/quiz/results", {
+		method: "POST",
+		body: JSON.stringify({
+			scores: { r, i, a, s, e, c },
+			preferences: { subjects, institutionType, language, budget },
+		}),
+		signal,
+	});
+	if (
+		typeof data?.id !== "string" ||
+		data.id.length === 0 ||
+		typeof data.hollandCode !== "string" ||
+		typeof data.createdAt !== "string" ||
+		!(data.expiresAt === null || typeof data.expiresAt === "string")
+	) {
+		throw new ApiProtocolError(new Error("Invalid saved quiz result"));
+	}
+	return data;
+}
+
+export function sharedQuizResultOptions(id: string, locale: "bs" | "en") {
+	return {
+		queryKey: ["quiz", "shared-result", id, locale] as const,
+		queryFn: async ({ signal }: { signal: AbortSignal }) => {
+			const data = await requestJson<SharedQuizResult>(
+				`/api/quiz/results/${encodeURIComponent(id)}?locale=${locale}`,
+				{ signal },
+			);
+			const s = data?.scores;
+			const p = data?.preferences;
+			if (
+				typeof data?.id !== "string" ||
+				!s ||
+				typeof s.r !== "number" ||
+				typeof s.i !== "number" ||
+				typeof s.a !== "number" ||
+				typeof s.s !== "number" ||
+				typeof s.e !== "number" ||
+				typeof s.c !== "number" ||
+				!p ||
+				!Array.isArray(p.subjects) ||
+				!Array.isArray(data.occupations) ||
+				typeof data.createdAt !== "string"
+			) {
+				throw new ApiProtocolError(new Error("Invalid shared quiz result"));
+			}
+			return data;
+		},
+		staleTime: CATALOG_CACHE_TTL_MS,
+		gcTime: typeof window === "undefined" ? Infinity : 10 * 60_000,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+		retry: false,
+		networkMode: "always" as const,
 	};
 }
 

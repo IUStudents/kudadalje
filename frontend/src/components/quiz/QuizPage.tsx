@@ -29,7 +29,7 @@ import {
 	stepHeadingClass,
 } from "./quizStyles.ts";
 
-const quizRoute = getRouteApi("/{-$locale}/quiz");
+const quizRoute = getRouteApi("/{-$locale}/quiz/");
 
 function stepKey(step: QuizStep): string {
 	return step.kind === "question" ? `question-${step.index}` : step.kind;

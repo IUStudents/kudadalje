@@ -7,7 +7,7 @@
 			"Answer 4 short questions about subjects, university type, language and budget.",
 			"Get your interest profile, 3 occupations and the study programs that lead to them."
 		],
-		"duration": "Takes about 3 minutes. No account needed. Your individual answers stay in your browser. We send only your scores by type and your preferences to our server, and we don't store them there.",
+		"duration": "Takes about 3 minutes. No account needed. Your individual answers stay in your browser. By default we don't store your scores on our server; signed-in members can optionally save a shareable result link (valid for 90 days).",
 		"start": "Start the quiz",
 		"resume": "Continue where you left off"
 	},
@@ -140,6 +140,8 @@
 	"sharing": {
 		"title": "Share quiz results",
 		"description": "Choose how you want to share your results.",
+		"copyLink": "Copy link",
+		"copyLinkDescription": "Save and copy a shareable link (valid for 90 days)",
 		"direct": "Share directly",
 		"directDescription": "Choose an app on your device",
 		"copy": "Copy results",
@@ -148,12 +150,15 @@
 		"pdfDescription": "Detailed, printable report",
 		"png": "Download as PNG",
 		"pngDescription": "Image ready to share",
+		"preparingLink": "Creating your shareable link…",
 		"preparingPdf": "Preparing your PDF…",
 		"preparingPng": "Preparing your image…",
 		"startedPdf": "Your PDF download has started.",
 		"startedPng": "Your image download has started.",
 		"openFile": "Open or save the file",
 		"failed": "We couldn’t prepare your file. Please try again.",
+		"linkFailed": "We couldn’t create a shareable link. Please try again.",
+		"sessionExpired": "Your session has expired. Log in again to copy a link.",
 		"unsupportedName": "Your name could not be displayed correctly in the PDF. You can download an anonymous image.",
 		"unavailable": "Direct sharing is unavailable.",
 		"close": "Close",
@@ -163,8 +168,22 @@
 		"myProfile": "My interest profile",
 		"even": "My interests are fairly even.",
 		"copied": "Results copied to your clipboard.",
+		"linkCopied": "Link copied to your clipboard.",
 		"copyManually": "Copy your results below to share them.",
+		"copyLinkManually": "Copy your shareable link below.",
 		"myOccupations": "Occupations for me",
 		"source": "Occupation data: O*NET, USDOL/ETA (CC BY 4.0), adapted."
+	},
+	"shared": {
+		"heading": "Shared quiz results",
+		"savedOn": "Saved on {date}",
+		"loading": "Loading quiz results…",
+		"expiredTitle": "This link has expired",
+		"expiredText": "Shared quiz result links are kept for 90 days. Take the quiz to get a fresh set of matches.",
+		"notFoundTitle": "Quiz result not found",
+		"notFoundText": "We couldn’t find a quiz result for this link. Check the address or take the quiz yourself.",
+		"errorTitle": "We couldn’t load these results",
+		"errorText": "Something went wrong while loading this shared result. Please try again in a moment.",
+		"takeQuiz": "Take the quiz"
 	}
 }

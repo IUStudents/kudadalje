@@ -1,4 +1,5 @@
 import type { QuizCopy, QuizResultSummary } from "../resultSummary";
+import { loadEmblemImage } from "./emblem";
 import { canvasFont, type Face, installCanvasFont } from "./fonts";
 import { colors as c, wrap } from "./layout";
 
@@ -12,10 +13,11 @@ function encodePng(canvas: HTMLCanvasElement) {
 }
 
 export async function generateQuizPng(summary: QuizResultSummary, t: QuizCopy) {
-	await Promise.all([
+	const [, , , emblem] = await Promise.all([
 		installCanvasFont("display"),
 		installCanvasFont("regular"),
 		installCanvasFont("bold"),
+		loadEmblemImage(),
 	]);
 	const canvas = document.createElement("canvas");
 	canvas.width = 1080;
@@ -23,7 +25,7 @@ export async function generateQuizPng(summary: QuizResultSummary, t: QuizCopy) {
 	const ctx = canvas.getContext("2d");
 	if (!ctx) throw new Error("Canvas unavailable");
 	try {
-		drawCard(ctx, summary, t);
+		drawCard(ctx, summary, t, emblem);
 		return await encodePng(canvas);
 	} finally {
 		canvas.width = canvas.height = 0;
@@ -34,6 +36,7 @@ function drawCard(
 	ctx: CanvasRenderingContext2D,
 	summary: QuizResultSummary,
 	t: QuizCopy,
+	emblem: HTMLImageElement,
 ) {
 	const { sharing } = t;
 	const left = 72,
@@ -96,17 +99,9 @@ function drawCard(
 	box(0, 0, 1080, 1350, c.cream);
 	const brandWidth = text("KudaDalje", left, 112, 54, "display");
 	text(".info", left + brandWidth + 3, 112, 32, "regular", c.wine);
-	// A small three-leaf mark echoes the site's asymmetric corners.
-	for (const [index, color] of [c.sage, c.gold, c.coral].entries()) {
-		box(
-			right - 126 + index * 46,
-			100 - index * 14,
-			34,
-			28 + index * 14,
-			color,
-			[18, 4],
-		);
-	}
+	// Top-right KD monogram emblem inline with KudaDalje.info.
+	const emblemSize = 64;
+	ctx.drawImage(emblem, right - emblemSize, 66, emblemSize, emblemSize);
 	box(left, 150, 936, 3, c.sage);
 	text(sharing.myProfile.toUpperCase(), left, 209, 29, "bold", c.wine);
 	const title = fitText(summary.profile.title, 936, 86, 58, 1, "display");

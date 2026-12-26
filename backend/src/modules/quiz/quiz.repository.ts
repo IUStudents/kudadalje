@@ -1,8 +1,12 @@
+import { randomBytes } from "node:crypto";
 import type {
+	QuizPreferences,
 	QuizRecommendationsBody,
+	QuizScores,
 	RecommendedProgram,
 } from "../../contracts/quiz.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
+import { toAppError } from "../../lib/prisma-errors.js";
 import { programCostJoin } from "../catalog/program-cost.js";
 
 export type CandidateProgram = Omit<RecommendedProgram, "misses"> & {
@@ -25,9 +29,95 @@ export interface OccupationCandidate {
 	programs: CandidateProgram[];
 }
 
+export interface CreateQuizResultInput {
+	userId: string;
+	scores: QuizScores;
+	preferences: QuizPreferences;
+	hollandCode: string;
+	quizVersion: number;
+	expiresAt: Date;
+}
+
+export interface StoredQuizResult {
+	id: string;
+	r: number;
+	i: number;
+	a: number;
+	s: number;
+	e: number;
+	c: number;
+	hollandCode: string;
+	subjects: string[];
+	institutionType: string;
+	language: string;
+	budget: number;
+	quizVersion: number;
+	createdAt: Date;
+	expiresAt: Date | null;
+}
+
+const storedQuizResultSelect = {
+	id: true,
+	r: true,
+	i: true,
+	a: true,
+	s: true,
+	e: true,
+	c: true,
+	hollandCode: true,
+	subjects: true,
+	institutionType: true,
+	language: true,
+	budget: true,
+	quizVersion: true,
+	createdAt: true,
+	expiresAt: true,
+} as const;
+
 /** The only place that touches Prisma for the quiz module. */
 export class QuizRepository {
 	constructor(private prisma: PrismaClient) {}
+
+	async createQuizResult(
+		input: CreateQuizResultInput,
+	): Promise<StoredQuizResult> {
+		const id = randomBytes(12).toString("base64url");
+		try {
+			return await this.prisma.quizResult.create({
+				data: {
+					id,
+					userId: input.userId,
+					r: input.scores.r,
+					i: input.scores.i,
+					a: input.scores.a,
+					s: input.scores.s,
+					e: input.scores.e,
+					c: input.scores.c,
+					hollandCode: input.hollandCode,
+					subjects: input.preferences.subjects,
+					institutionType: input.preferences.institutionType,
+					language: input.preferences.language,
+					budget: input.preferences.budget,
+					quizVersion: input.quizVersion,
+					expiresAt: input.expiresAt,
+				},
+				select: storedQuizResultSelect,
+			});
+		} catch (err) {
+			toAppError(err);
+		}
+	}
+
+	async findQuizResultById(id: string): Promise<StoredQuizResult | null> {
+		try {
+			return await this.prisma.quizResult.findUnique({
+				where: { id },
+				select: storedQuizResultSelect,
+			});
+		} catch (err) {
+			toAppError(err);
+		}
+	}
 
 	/**
 	 * Occupations closest to the scores, each with every program that leads to
