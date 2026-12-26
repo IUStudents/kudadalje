@@ -67,6 +67,7 @@
 		"email": "Email",
 		"memberSince": "Član od",
 		"hollandCode": "Hollandov kod",
+		"viewQuizResult": "Pogledaj rezultate",
 		"logoutError": "Nismo vas mogli odjaviti. Pokušajte ponovo.",
 		"roles": {
 			"user": "Član",

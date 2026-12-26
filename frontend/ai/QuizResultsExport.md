@@ -4,14 +4,15 @@
 
 Open Share from a completed quiz. The current [dashboard](Dashboard.md#current-sign-in-and-dashboard) lists saved summaries without the Share action. The same native dialog opens as a bottom sheet below 640px and a centered panel above. It follows the site theme. The downloaded files use a fixed light palette.
 
-| Action | Contents and behavior |
-| --- | --- |
-| Share directly | Sends the interest title and three occupations with percentages and one study program each to the device share sheet. Cancellation leaves the dialog open. Unavailable or failed shares fall back to copying. |
-| Copy results | Copies the same summary. If the clipboard is blocked, focus the read-only field to select the text. |
-| Download as PDF | A4 report with selectable text, interest descriptions, six ranked scores, three occupations with one study program each, reasons, matching subjects, preference warnings and attribution. Long reports continue on another page. |
-| Download as PNG | Anonymous 1080 × 1350px card with six scores and three occupations with one study program each. Balanced interests get a short notice. |
+| Action | Availability | Contents and behavior |
+| --- | --- | --- |
+| Copy link | Signed-in members only | Lazily saves the completed quiz result via `POST /api/quiz/results` (cached per attempt, expires after 90 days) and copies the anonymous localized `/quiz/results/:id` URL. Falls back to manual copy when the clipboard is blocked. |
+| Copy results | Everyone (guests & members) | Copies the short plain-text summary. If the clipboard is blocked, focus the read-only field to select the text. |
+| Share directly | Signed-in members only | Sends the interest title and three occupations (plus the share URL if already saved) to the device share sheet. Cancellation leaves the dialog open. Unavailable or failed shares fall back to copying text. |
+| Download as PDF | Everyone (guests & members) | A4 report with selectable text, centered translucent `favicon.svg` watermark behind content on every page, interest descriptions, six ranked scores, three occupations with one study program each, reasons, matching subjects, preference warnings and attribution. Long reports continue on another page. |
+| Download as PNG | Everyone (guests & members) | Anonymous 1080 × 1350px card with the `favicon.svg` KD emblem in the top-right corner inline with `KudaDalje.info`, six scores and three occupations with one study program each. Balanced interests get a short notice. |
 
-The dialog identifies named reports before download. The PDF can include the name of a high school or university student from the demo session. API login alone does not supply that identity. Guests, alumni and experts receive anonymous reports. Filenames, metadata, images and shared text omit account details. Downloads remain on the device until removed by its owner. No public link, server export endpoint, analytics or new storage key is involved.
+The dialog identifies named reports before download. Signed-in `user` and `student` accounts (and legacy demo student accounts) include their name on PDF reports created from `/quiz`; shared result links (`/quiz/results/:id`), guests, alumni, experts, moderators and admins receive anonymous reports. Filenames, metadata, images and shared text omit account details. Downloads remain on the device until removed by its owner. Shared result links are public to anyone with the unguessable 16-character ID, return anonymous data only (no owner details), expire after 90 days (`410 Gone`), and carry `noindex`.
 
 ## Data flow
 

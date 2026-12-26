@@ -13,13 +13,13 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const output = process.env.EXPORT_DIR;
 
-async function setup(browser, lang, student, flat = false) {
+async function setup(browser, lang, student, flat = false, authUser = null) {
 	const page = await browser.newPage({
 		baseURL,
-		viewport: { width: student ? 1280 : 360, height: 800 },
-		colorScheme: student ? "dark" : "light",
+		viewport: { width: student || authUser ? 1280 : 360, height: 800 },
+		colorScheme: student || authUser ? "dark" : "light",
 		reducedMotion: "reduce",
-		hasTouch: !student,
+		hasTouch: !(student || authUser),
 	});
 	page.setDefaultTimeout(5500);
 	const errors = [],
@@ -30,6 +30,11 @@ async function setup(browser, lang, student, flat = false) {
 	});
 	page.on("request", (r) => assets.push(r.url()));
 	await page.route("https://fonts.**/*", (route) => route.abort());
+	await page.route("**/api/auth/me", (route) =>
+		authUser
+			? route.fulfill({ json: { user: authUser } })
+			: route.fulfill({ status: 401, json: { title: "Unauthorized" } }),
+	);
 	await page.route("**/api/quiz/recommendations", (route) =>
 		route.fulfill({
 			json: { occupations: flat ? longOccupations : occupations },
@@ -108,7 +113,14 @@ async function setup(browser, lang, student, flat = false) {
 	await dialog.waitFor();
 	const button = (key) =>
 		dialog.getByRole("button").filter({ hasText: s[key] });
-	await dialog.getByText(student ? s.namedPdf : s.anonymous).waitFor();
+	await dialog
+		.getByText(
+			student ||
+				(authUser && (authUser.role === "user" || authUser.role === "student"))
+				? s.namedPdf
+				: s.anonymous,
+		)
+		.waitFor();
 	assert.ok(!assets.some((a) => /\.ttf$|\/(pdf|png)-.*\.js/.test(a)));
 	assets.length = 0;
 	return { page, s, trigger, dialog, button, assets, errors };
@@ -141,7 +153,15 @@ async function download(context, lang, format, fixture) {
 	} else {
 		assert.deepEqual(info, ["application/pdf"]);
 		const pdf = await PDFDocument.load(file);
-		assert.equal(pdf.getPageCount(), fixture === "overflow" ? 2 : 1);
+		const expectedPages = fixture === "overflow" ? 2 : 1;
+		assert.equal(pdf.getPageCount(), expectedPages);
+		for (let i = 0; i < expectedPages; i++) {
+			const xObjects = pdf
+				.getPage(i)
+				.node.Resources()
+				?.lookupMaybe(pdf.context.obj("XObject"), Object);
+			assert.ok(xObjects, `Page ${i + 1} should embed watermark XObject`);
+		}
 		const { width, height } = pdf.getPage(0).getSize();
 		assert.ok(Math.abs(width - 595) < 1 && Math.abs(height - 842) < 1);
 		assert.equal(pdf.getTitle(), `${s.reportTitle} · KudaDalje.info`);
@@ -206,16 +226,13 @@ test("guest and student results share the same localized, anonymous summary", as
 						await trigger.evaluate((el) => el === document.activeElement),
 					);
 					await page.keyboard.press("Enter");
-					await button("direct").click();
-					await dialog.waitFor({ state: "hidden" });
-					await trigger.click();
+					assert.equal(await button("copyLink").count(), 0);
+					assert.equal(await button("direct").count(), 0);
 					await button("copy").click();
 					await dialog.getByText(s.copied).waitFor();
-					const { clip, shared } = await page.evaluate(() => ({
+					const { clip } = await page.evaluate(() => ({
 						clip: window.clip,
-						shared: window.shared,
 					}));
-					assert.equal(clip, shared.text);
 					assert.equal(clip.split("\n").length, 4);
 					assert.doesNotMatch(clip, /Ema|Kovačević|emak/);
 					assert.match(clip, /99%/);
@@ -227,7 +244,9 @@ test("guest and student results share the same localized, anonymous summary", as
 					assert.ok(
 						assets.every(
 							(url) =>
-								url.startsWith("blob:") || url.startsWith(`${baseURL}/assets/`),
+								url.startsWith("blob:") ||
+								url.startsWith(`${baseURL}/assets/`) ||
+								url === `${baseURL}/favicon.svg`,
 						),
 						assets.join("\n"),
 					);
@@ -252,9 +271,43 @@ test("guest and student results share the same localized, anonymous summary", as
 test("sharing cancellation, clipboard denial, failure recovery and pending export cleanup", async (t) => {
 	const browser = await chromium.launch({ channel: "chrome" });
 	t.after(() => browser.close());
-	const ctx = await setup(browser, "en", false);
+	const member = {
+		id: "50000000-0000-4000-8000-000000000001",
+		username: "demo_student",
+		email: "demo.student@example.test",
+		firstName: "Amina",
+		lastName: "Demo",
+		role: "student",
+		locale: "en",
+		avatarUrl: null,
+	};
+	const ctx = await setup(browser, "en", false, false, member);
 	const { page, button, dialog, s, trigger } = ctx;
+	let saveCalls = 0;
+	await page.route("**/api/quiz/results", (route) => {
+		saveCalls++;
+		return route.fulfill({
+			status: 201,
+			json: {
+				id: "AbCdEfGhIjKlMnOp",
+				hollandCode: "IRC",
+				createdAt: "2026-12-26T10:00:00.000Z",
+				expiresAt: "2027-03-26T10:00:00.000Z",
+			},
+		});
+	});
+	await button("copyLink").click();
+	await dialog.getByText(s.linkCopied).waitFor();
+	assert.equal(saveCalls, 1);
+	assert.equal(
+		await page.evaluate(() => window.clip),
+		`${baseURL}/en/quiz/results/AbCdEfGhIjKlMnOp`,
+	);
+	await button("copyLink").click();
+	await dialog.getByText(s.linkCopied).waitFor();
+	assert.equal(saveCalls, 1);
 	await page.evaluate(() => {
+		window.clip = undefined;
 		Object.defineProperty(navigator, "share", {
 			configurable: true,
 			value: async () => {
@@ -322,6 +375,64 @@ test("sharing cancellation, clipboard denial, failure recovery and pending expor
 	await page.mouse.click(5, 5);
 	await dialog.waitFor({ state: "hidden" });
 	assert.equal(count, 1);
+});
+
+test("shared result route renders anonymous results and handles expired links", async (t) => {
+	const browser = await chromium.launch({ channel: "chrome" });
+	t.after(() => browser.close());
+	const page = await browser.newPage({
+		baseURL,
+		viewport: { width: 390, height: 800 },
+		reducedMotion: "reduce",
+	});
+	await page.route("https://fonts.**/*", (route) => route.abort());
+	await page.route("**/api/auth/me", (route) =>
+		route.fulfill({ status: 401, json: { title: "Unauthorized" } }),
+	);
+	await page.route("**/api/quiz/results/valid-share-id*", (route) =>
+		route.fulfill({
+			json: {
+				id: "valid-share-id",
+				scores: { r: 75, i: 100, a: 0, s: 0, e: 0, c: 50 },
+				preferences: {
+					subjects: ["informatics"],
+					institutionType: "any",
+					language: "any",
+					budget: 7000,
+				},
+				hollandCode: "IRC",
+				quizVersion: 1,
+				createdAt: "2026-12-26T10:00:00.000Z",
+				expiresAt: "2027-03-26T10:00:00.000Z",
+				occupations,
+			},
+		}),
+	);
+	await page.route("**/api/quiz/results/expired-share-id*", (route) =>
+		route.fulfill({
+			status: 410,
+			json: {
+				code: "quiz_result_expired",
+				detail: "Quiz result link has expired",
+			},
+		}),
+	);
+	await page.goto("/en/quiz/results/valid-share-id");
+	await page.getByRole("heading", { name: en.shared.heading }).waitFor();
+	await page.getByText("Investigator + Doer").waitFor();
+	await page.getByRole("button", { name: en.results.share }).click();
+	const dialog = page.getByRole("dialog", { name: en.sharing.title });
+	await dialog.waitFor();
+	assert.equal(
+		await dialog
+			.getByRole("button")
+			.filter({ hasText: en.sharing.copyLink })
+			.count(),
+		0,
+	);
+	await page.goto("/en/quiz/results/expired-share-id");
+	await page.getByRole("heading", { name: en.shared.expiredTitle }).waitFor();
+	await page.close();
 });
 
 test("a completed quiz uses the current account and excludes non-student identities", async (t) => {

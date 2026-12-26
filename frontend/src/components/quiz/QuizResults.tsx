@@ -1,8 +1,16 @@
-import type { Ref } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type Ref, useCallback, useMemo, useState } from "react";
+import { localizeHref } from "../../data/navigation";
+import {
+	profileKey,
+	saveQuizResult,
+	UnauthenticatedError,
+} from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { useDemoSession } from "../../lib/demoSession";
 import type { Locale, Translations } from "../../lib/locale.ts";
 import { formatMessage } from "../../lib/quiz/format.ts";
-import { studentName } from "../../lib/quiz/resultSummary";
+import { authStudentName, studentName } from "../../lib/quiz/resultSummary";
 import type { Preferences, Scores } from "../../lib/quiz/types.ts";
 import { useQuizResult } from "../../lib/quiz/useQuizResult.ts";
 import OccupationMatches from "./OccupationMatches.tsx";
@@ -29,13 +37,60 @@ export default function QuizResults({
 	preferences,
 	onRetake,
 }: QuizResultsProps) {
+	const { user, status: authStatus, verified, expireSession } = useAuth();
 	const { viewer } = useDemoSession();
+	const queryClient = useQueryClient();
 	const { summary, status, retry } = useQuizResult(
 		t,
 		scores,
 		preferences,
 		locale,
 	);
+	const isSignedIn = verified && authStatus === "authenticated" && !!user;
+	const attemptKey = useMemo(
+		() =>
+			user ? JSON.stringify({ userId: user.id, scores, preferences }) : null,
+		[user, scores, preferences],
+	);
+	const [savedLink, setSavedLink] = useState<{
+		key: string;
+		id: string;
+	} | null>(null);
+	const savedId =
+		savedLink && attemptKey && savedLink.key === attemptKey
+			? savedLink.id
+			: undefined;
+	const buildUrl = useCallback(
+		(resultId: string) =>
+			`${window.location.origin}${localizeHref(`/quiz/results/${resultId}`, locale)}`,
+		[locale],
+	);
+	const cachedShareUrl =
+		savedId && typeof window !== "undefined" ? buildUrl(savedId) : undefined;
+	const getShareUrl = useCallback(async () => {
+		if (!attemptKey) throw new UnauthenticatedError();
+		if (savedId) return buildUrl(savedId);
+		try {
+			const created = await saveQuizResult(scores, preferences);
+			setSavedLink({ key: attemptKey, id: created.id });
+			void queryClient.invalidateQueries({ queryKey: profileKey });
+			return buildUrl(created.id);
+		} catch (error) {
+			if (error instanceof UnauthenticatedError) expireSession();
+			throw error;
+		}
+	}, [
+		attemptKey,
+		buildUrl,
+		expireSession,
+		preferences,
+		queryClient,
+		savedId,
+		scores,
+	]);
+	const pdfDisplayName = isSignedIn
+		? authStudentName(user)
+		: studentName(viewer);
 
 	return (
 		<div className="flex flex-col gap-10">
@@ -130,7 +185,9 @@ export default function QuizResults({
 							summary={summary}
 							t={t}
 							locale={locale}
-							pdfDisplayName={studentName(viewer)}
+							pdfDisplayName={pdfDisplayName}
+							getShareUrl={isSignedIn ? getShareUrl : undefined}
+							cachedShareUrl={cachedShareUrl}
 						/>
 					)}
 				</div>

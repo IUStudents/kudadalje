@@ -7,7 +7,7 @@
 			"Odgovori na 4 kratka pitanja o predmetima, vrsti fakulteta, jeziku i budžetu.",
 			"Dobij svoj profil interesa, 3 zanimanja i studijske programe koji vode do njih."
 		],
-		"duration": "Traje oko 3 minute i ne treba ti račun. Pojedinačni odgovori ostaju u tvom browseru, a serveru šaljemo samo rezultat po tipovima i tvoje želje. Ništa od toga ne čuvamo na serveru.",
+		"duration": "Traje oko 3 minute i ne treba ti račun. Pojedinačni odgovori ostaju u tvom browseru. Po zadanim postavkama ne čuvamo tvoje rezultate na serveru, a prijavljeni korisnici mogu po želji sačuvati link za dijeljenje (vrijedi 90 dana).",
 		"start": "Započni kviz",
 		"resume": "Nastavi gdje si stao/la"
 	},
@@ -140,6 +140,8 @@
 	"sharing": {
 		"title": "Podijeli rezultate kviza",
 		"description": "Odaberi kako želiš podijeliti rezultate.",
+		"copyLink": "Kopiraj link",
+		"copyLinkDescription": "Sačuvaj i kopiraj link za dijeljenje (vrijedi 90 dana)",
 		"direct": "Podijeli direktno",
 		"directDescription": "Odaberi aplikaciju na svom uređaju",
 		"copy": "Kopiraj rezultate",
@@ -148,12 +150,15 @@
 		"pdfDescription": "Detaljan izvještaj za štampanje",
 		"png": "Preuzmi kao PNG",
 		"pngDescription": "Slika spremna za dijeljenje",
+		"preparingLink": "Kreiramo link za dijeljenje…",
 		"preparingPdf": "Pripremamo PDF…",
 		"preparingPng": "Pripremamo sliku…",
 		"startedPdf": "Preuzimanje PDF-a je pokrenuto.",
 		"startedPng": "Preuzimanje slike je pokrenuto.",
 		"openFile": "Otvori ili sačuvaj datoteku",
 		"failed": "Nismo uspjeli pripremiti datoteku. Pokušaj ponovo.",
+		"linkFailed": "Nismo uspjeli kreirati link za dijeljenje. Pokušaj ponovo.",
+		"sessionExpired": "Tvoja sesija je istekla. Prijavi se ponovo da kopiraš link.",
 		"unsupportedName": "Ime nije moguće ispravno prikazati u PDF-u. Možeš preuzeti anonimnu sliku.",
 		"unavailable": "Direktno dijeljenje nije dostupno.",
 		"close": "Zatvori",
@@ -163,8 +168,22 @@
 		"myProfile": "Moj profil interesa",
 		"even": "Moji interesi su prilično ujednačeni.",
 		"copied": "Rezultati su kopirani u međuspremnik.",
+		"linkCopied": "Link je kopiran u međuspremnik.",
 		"copyManually": "Označi i kopiraj rezultate ispod.",
+		"copyLinkManually": "Označi i kopiraj link ispod.",
 		"myOccupations": "Zanimanja za mene",
 		"source": "Podaci o zanimanjima: O*NET, USDOL/ETA (CC BY 4.0), prilagođeno."
+	},
+	"shared": {
+		"heading": "Podijeljeni rezultati kviza",
+		"savedOn": "Sačuvano {date}",
+		"loading": "Učitavamo rezultate kviza…",
+		"expiredTitle": "Ovaj link je istekao",
+		"expiredText": "Podijeljeni linkovi za rezultate kviza vrijede 90 dana. Uradi kviz ponovo za nove preporuke.",
+		"notFoundTitle": "Rezultat kviza nije pronađen",
+		"notFoundText": "Nismo pronašli rezultat kviza za ovaj link. Provjeri adresu ili uradi kviz.",
+		"errorTitle": "Nismo mogli učitati ove rezultate",
+		"errorText": "Došlo je do greške pri učitavanju podijeljenog rezultata. Pokušaj ponovo za trenutak.",
+		"takeQuiz": "Uradi kviz"
 	}
 }

@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import fontkit from "@pdf-lib/fontkit";
 import { createServer } from "vite";
+import bsProfile from "../content/locale/bs/profile.json" with { type: "json" };
 import bs from "../content/locale/bs/quiz.json" with { type: "json" };
+import enProfile from "../content/locale/en/profile.json" with { type: "json" };
 import en from "../content/locale/en/quiz.json" with { type: "json" };
 import { occupations } from "./quizFixtures.mjs";
 
@@ -14,7 +16,7 @@ const vite = await createServer({
 });
 after(() => vite.close());
 const load = (name) => vite.ssrLoadModule(`/src/lib/quiz/${name}.ts`);
-const { buildQuizResultSummary, shareText, studentName } =
+const { authStudentName, buildQuizResultSummary, shareText, studentName } =
 	await load("resultSummary");
 const { getProfile } = await load("scoring");
 const { wrap } = await load("export/layout");
@@ -30,8 +32,9 @@ function shape(value) {
 		Object.entries(value).map(([key, item]) => [key, shape(item)]),
 	);
 }
-test("quiz translations and placeholders match", () => {
+test("quiz and profile translations and placeholders match", () => {
 	assert.deepEqual(shape(bs), shape(en));
+	assert.deepEqual(shape(bsProfile), shape(enProfile));
 });
 for (const [locale, t] of Object.entries({ bs, en })) {
 	const result = (scores, matches = occupations) =>
@@ -113,6 +116,30 @@ test("only students supply a PDF name", () => {
 			role === "highSchool" || role === "university"
 				? "Ema Kovačević"
 				: undefined,
+		);
+	}
+	assert.equal(authStudentName(null), undefined);
+	for (const role of [
+		"user",
+		"student",
+		"alumni",
+		"eif",
+		"moderator",
+		"admin",
+	]) {
+		const name = authStudentName({
+			id: "50000000-0000-4000-8000-000000000001",
+			role,
+			firstName: "Ema",
+			lastName: "Kovačević",
+			username: "emak",
+			email: "ema@example.test",
+			locale: "bs",
+			avatarUrl: null,
+		});
+		assert.equal(
+			name,
+			role === "user" || role === "student" ? "Ema Kovačević" : undefined,
 		);
 	}
 });

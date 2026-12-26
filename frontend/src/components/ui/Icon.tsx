@@ -40,6 +40,7 @@ export type IconName =
 	| "eye"
 	| "eye-off"
 	| "share"
+	| "link"
 	| "copy"
 	| "report"
 	| "image"

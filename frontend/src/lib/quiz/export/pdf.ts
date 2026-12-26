@@ -4,6 +4,7 @@ import type { Locale } from "../../locale";
 import { formatMessage } from "../format";
 import type { QuizCopy, QuizResultSummary } from "../resultSummary";
 import { UnsupportedNameError } from "./download";
+import { renderEmblemPng } from "./emblem";
 import { canvasFont, type Face, installCanvasFont, loadFont } from "./fonts";
 import { colors, wrap } from "./layout";
 
@@ -70,10 +71,11 @@ export async function generateQuizPdf(
 			subset: true,
 			features: { liga: false, clig: false },
 		});
-	const [display, regular, bold] = await Promise.all([
+	const [display, regular, bold, watermark] = await Promise.all([
 		embed("display"),
 		embed("regular"),
 		embed("bold"),
+		renderEmblemPng(768).then((bytes) => doc.embedPng(bytes)),
 	]);
 
 	let page = doc.addPage(PageSizes.A4);
@@ -120,7 +122,18 @@ export async function generateQuizPdf(
 		lines(line, regular, 9, span - 100),
 	);
 	const limit = height - left - footer.length * 13 - 24;
+	const watermarkSize = 340;
+	function drawWatermark() {
+		page.drawImage(watermark, {
+			x: (width - watermarkSize) / 2,
+			y: (height - watermarkSize) / 2,
+			width: watermarkSize,
+			height: watermarkSize,
+			opacity: 0.07,
+		});
+	}
 	function drawHeader() {
+		drawWatermark();
 		label("KudaDalje", left, 62, display, 20);
 		label(
 			".info",

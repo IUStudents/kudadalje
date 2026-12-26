@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import QuizPage from "../../components/quiz/QuizPage.tsx";
-import { getTranslations } from "../../lib/locale.ts";
+import QuizPage from "../../../components/quiz/QuizPage.tsx";
+import { getTranslations } from "../../../lib/locale.ts";
 
-export const Route = createFileRoute("/{-$locale}/quiz")({
+export const Route = createFileRoute("/{-$locale}/quiz/")({
 	component: QuizPage,
 	loader: async ({ context }) => ({
 		locale: context.locale,

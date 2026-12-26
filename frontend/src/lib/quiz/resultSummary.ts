@@ -1,5 +1,5 @@
 import type { PublicProfile } from "../../data/profiles";
-import type { RecommendedOccupation } from "../api";
+import type { AuthUser, RecommendedOccupation } from "../api";
 import type { Locale, Translations } from "../locale";
 import { formatMessage, formatTuition } from "./format";
 import { hollandCode, rankTypes } from "./scoring";
@@ -11,6 +11,12 @@ export function studentName(profile?: PublicProfile | null) {
 	return profile &&
 		(profile.role === "highSchool" || profile.role === "university")
 		? [profile.firstName, profile.lastName].join(" ").trim()
+		: undefined;
+}
+
+export function authStudentName(user?: AuthUser | null) {
+	return user && (user.role === "user" || user.role === "student")
+		? [user.firstName, user.lastName].join(" ").trim() || undefined
 		: undefined;
 }
 
