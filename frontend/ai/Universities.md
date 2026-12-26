@@ -7,7 +7,7 @@
 | `/universities` | [University index](../src/routes/%7B-$locale%7D/universities/index.tsx) | Lists the four Penpot universities with type filters and mobile card expansion. |
 | `/universities/$uni` | [University detail](../src/routes/%7B-$locale%7D/universities/$uni.tsx) | Resolves the university, selected faculty, program cards and forum. |
 
-The directory and university detail use separate routes. Follow the [homepage](../src/routes/%7B-$locale%7D/index.tsx) for composing the shared header, main content and footer. [BaseLayout](../src/layouts/BaseLayout.tsx) renders its children. The Fastify catalog API, PostgreSQL university records and university forums are planned dependencies.
+The directory and university detail use separate routes. Follow the [homepage](../src/routes/%7B-$locale%7D/index.tsx) for composing the shared header, main content and footer. [BaseLayout](../src/layouts/BaseLayout.tsx) renders its children. These pages still use local records. [Fastify catalog and forum routes](../../backend/ai/blueprint.md#catalog-and-service-targets) and [draft catalog imports](../../backend/prisma/catalog/README.md) exist separately. The API university detail currently includes faculties without program lists.
 
 ## Penpot references
 
@@ -31,9 +31,7 @@ The completed [Task 9 layout](UniversityDetailLayout.md) supersedes the two-pane
 
 ## Forum questions
 
-[Task 12](ForumQuestions.md) adds an inline form above the threads for all four demo roles. A title is required and details are optional. The guest action returns to the originating forum with the title focused after demo login. A faculty change preserves the draft. The forum handles direct thread links after restoring tab data. Existing examples retain their localized titles and sample replies.
-
-[Step 12.5](Step12.5.md) adds Edit and Delete after the reply count on the active author’s submitted questions. Switching forms prompts before discarding changes. Faculty navigation keeps the draft. Saving preserves the thread link. Confirming deletion of the linked thread replaces just the fragment with `#forum` and keeps the locale, university and faculty. Missing question links show a localized notice after session restoration.
+[Task 13](ForumReplies.md) loads questions from the API after hydration, 20 at a time. Expanding a discussion loads all visible replies in a tree. Members can reply directly to a question or up to five levels below a direct reply. University data is still local. Unpublished or missing university records leave the catalog usable with an unavailable forum notice. The forum retains unsaved text on faculty and locale switches. Guest login returns to the intended question or reply editor. Profile links retain the originating discussion and exact reply.
 
 ## Program details
 

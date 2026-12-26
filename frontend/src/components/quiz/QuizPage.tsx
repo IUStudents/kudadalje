@@ -1,17 +1,16 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import BaseLayout from "../../layouts/BaseLayout.tsx";
-import {
-	quizPrograms,
-	quizQuestions,
-	quizSubjects,
-} from "../../lib/quiz/content.ts";
+/*import {
+	getTranslations,
+	type Locale,
+	type Translations,
+} from "../../lib/locale.ts";*/
+
+import { quizQuestions, quizSubjects } from "../../lib/quiz/content.ts";
+
 import { formatMessage } from "../../lib/quiz/format.ts";
-import {
-	computeScores,
-	getProfile,
-	rankPrograms,
-} from "../../lib/quiz/scoring.ts";
+import { computeScores } from "../../lib/quiz/scoring.ts";
 import { type QuizStep, useQuizState } from "../../lib/quiz/useQuizState.ts";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus.ts";
 import Footer from "../footer/Footer.tsx";
@@ -30,7 +29,7 @@ import {
 	stepHeadingClass,
 } from "./quizStyles.ts";
 
-const quizRoute = getRouteApi("/{-$locale}/quiz");
+const quizRoute = getRouteApi("/{-$locale}/quiz/");
 
 function stepKey(step: QuizStep): string {
 	return step.kind === "question" ? `question-${step.index}` : step.kind;
@@ -69,15 +68,11 @@ export default function QuizPage() {
 		}
 	}, [currentKey]);
 
-	const results = useMemo(() => {
-		if (step.kind !== "results") return null;
-		const scores = computeScores(quizQuestions, answers);
-		return {
-			scores,
-			profile: getProfile(scores),
-			matches: rankPrograms(quizPrograms, scores, preferences),
-		};
-	}, [step.kind, answers, preferences]);
+	const scores = useMemo(
+		() =>
+			step.kind === "results" ? computeScores(quizQuestions, answers) : null,
+		[step.kind, answers],
+	);
 
 	const firstUnanswered = quizQuestions.findIndex(
 		(q) => answers[q.id] === undefined,
@@ -193,16 +188,15 @@ export default function QuizPage() {
 				</div>
 			</div>
 		);
-	} else if (results) {
+	} else if (scores) {
 		body = (
 			<div className="flex flex-col gap-8">
 				<QuizResults
 					locale={locale}
 					profileHeadingRef={stepHeading}
 					t={t}
-					scores={results.scores}
-					profile={results.profile}
-					matches={results.matches}
+					scores={scores}
+					preferences={preferences}
 					onRetake={reset}
 				/>
 			</div>

@@ -2,6 +2,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { heroHrefs } from "../../data/hero";
 import { localizeHref } from "../../data/navigation.ts";
 import type { Locale } from "../../lib/locale.ts";
+import { useCatalogSearch } from "../search/useCatalogSearch";
 import Button from "../ui/Button";
 import Container from "../ui/Container";
 import SearchPill from "../ui/SearchPill";
@@ -24,6 +25,7 @@ export default function Hero(_props: HeroProps) {
 	const { t } = homeRoute.useLoaderData();
 	const hero = t.home.hero;
 	const { common } = rootRoute.useLoaderData().t;
+	const search = useCatalogSearch(locale);
 
 	return (
 		<section
@@ -48,8 +50,11 @@ export default function Hero(_props: HeroProps) {
 
 				<div className="mx-auto mt-7.25 flex w-full max-w-150 flex-col gap-3 lg:mx-0 lg:mt-0 lg:max-w-none lg:gap-3">
 					<SearchPill
+						locale={locale}
+						search={search}
 						placeholder={common.searchPlaceholder}
 						clearLabel={common.clearSearch}
+						copy={common.catalogSearch}
 					/>
 					<Button
 						variant="primary-dark"

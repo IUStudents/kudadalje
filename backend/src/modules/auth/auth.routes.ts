@@ -2,8 +2,6 @@ import type { FastifyPluginAsync } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import {
 	authResponseSchema,
-	localeCookieBodySchema,
-	localeCookieResponseSchema,
 	loginBodySchema,
 	meResponseSchema,
 	registerBodySchema,
@@ -24,23 +22,6 @@ import { UsersRepository } from "../users/users.repository.js";
 import { UsersService } from "../users/users.service.js";
 import { AuthRepository } from "./auth.repository.js";
 import { AuthService } from "./auth.service.js";
-
-const LOCALE_COOKIE_MAX_AGE_S = 31_536_000;
-
-function localeCookieOptions(
-	req: import("fastify").FastifyRequest,
-): import("@fastify/cookie").CookieSerializeOptions {
-	return {
-		httpOnly: true,
-		secure:
-			req.server.env.SESSION_COOKIE_SECURE === undefined
-				? req.server.env.NODE_ENV === "production"
-				: req.server.env.SESSION_COOKIE_SECURE === "true",
-		sameSite: "lax",
-		path: "/",
-		maxAge: LOCALE_COOKIE_MAX_AGE_S,
-	};
-}
 
 export const authRoutes: FastifyPluginAsync = async (app) => {
 	const typed = app.withTypeProvider<ZodTypeProvider>();
@@ -173,11 +154,6 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 					: {}),
 			});
 			reply.setSessionCookie(result.sessionToken, result.sessionMaxAgeS);
-			reply.setCookie(
-				req.server.env.LOCALE_COOKIE_NAME,
-				req.body.locale ?? result.user.locale,
-				localeCookieOptions(req),
-			);
 			reply.setCookie("auth_token", result.sessionAuthToken, {
 				httpOnly: true,
 				secure:
@@ -189,37 +165,6 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 				maxAge: AUTH_TOKEN_TTL_S,
 			});
 			return { user: result.user };
-		},
-	);
-
-	typed.get(
-		"/locale",
-		{
-			schema: { response: { 200: localeCookieResponseSchema } },
-		},
-		async (req) => {
-			const value = req.cookies[req.server.env.LOCALE_COOKIE_NAME];
-			const locale: "bs" | "en" | null =
-				value === "bs" ? "bs" : value === "en" ? "en" : null;
-			return { locale };
-		},
-	);
-
-	typed.post(
-		"/locale",
-		{
-			schema: {
-				body: localeCookieBodySchema,
-				response: { 200: localeCookieResponseSchema },
-			},
-		},
-		async (req, reply) => {
-			reply.setCookie(
-				req.server.env.LOCALE_COOKIE_NAME,
-				req.body.locale,
-				localeCookieOptions(req),
-			);
-			return { locale: req.body.locale };
 		},
 	);
 

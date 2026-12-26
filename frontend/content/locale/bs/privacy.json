@@ -7,16 +7,13 @@
 			"id": "introduction",
 			"heading": "Uvod",
 			"paragraphs": [
-				"KudaDalje pomaže učenicima i porodicama da istraže mogućnosti studiranja u Sarajevu. Ova politika opisuje šta se događa s podacima kada koristite trenutnu demo verziju kao gost ili otvorite ogledni profil.",
-				"Za isprobavanje funkcija koristite izmišljene podatke. Ako dijelite uređaj, neko ko otvori istu karticu može vidjeti vaše izmjene."
+				"KudaDalje pomaže učenicima pri izboru studija. Ova pravila obuhvataju goste i registrovane članove."
 			]
 		},
 		{
 			"id": "information",
 			"heading": "Podaci koje koristimo",
-			"paragraphs": [
-				"Imena na oglednim profilima i objave u primjerima rasprava su izmišljeni. Podaci koje sami unesete zavise od toga koje funkcije koristite."
-			],
+			"paragraphs": ["Podaci koje unosite zavise od funkcija koje koristite."],
 			"items": [
 				"Na obrascima i profilu to mogu biti ime, korisničko ime, adresa e-pošte, uloga, fotografija i poveznice.",
 				"U kvizu i katalogu to su odgovori, želje u vezi sa studijem i sadržaj koji sačuvate. Preglednik pamti i vaše postavke.",
@@ -27,7 +24,7 @@
 			"id": "usage",
 			"heading": "Kako koristimo podatke",
 			"paragraphs": [
-				"Preglednik koristi vaše unose za prikaz profila, pamćenje izbora, izračun preporuka i pripremu poruke za kontakt.",
+				"Preglednik koristi vaše unose za prikaz profila, pamćenje izbora, izračun rezultata kviza i pripremu poruke za kontakt. Preporuke zanimanja i programa računa naš server.",
 				"Registracijski obrazac provjerava polja na uređaju bez otvaranja stvarnog računa. Prijava otvara ogledni račun. Pregled ankete provjerava odgovore bez prikupljanja prijava."
 			]
 		},
@@ -39,8 +36,8 @@
 			],
 			"items": [
 				"Tema i izbor kolačića mogu ostati u pregledniku i pri sljedećoj posjeti, dok ih ne promijenite ili obrišete.",
-				"Kartica pamti aktivni profil do odjave ili kraja sesije. Svaki ogledni račun u toj kartici ima svoje izmjene, sačuvani sadržaj i kviz. Ostaju nakon osvježavanja i odjave, obično do zatvaranja kartice. Napredak gosta čuva se odvojeno.",
-				"Odabiri za poređenje nestaju kada osvježite ili napustite stranicu. Unosi za registraciju i anketu ostaju u obrascu.",
+				"Račun, pitanja, odgovore i glasove čuvamo na serveru. Svi vide ukupan broj bodova. Samo vi na forumu vidite kako ste glasali. Odjavom završava sesija, a objave ostaju sačuvane.",
+				"Preglednik lokalno čuva napredak u kvizu i ogledne oznake. Odabiri za poređenje poništavaju se kada napustite stranicu.",
 				"Ako preglednik blokira pohranu, izmjene mogu ostati samo u memoriji i nestati pri osvježavanju."
 			]
 		},
@@ -48,7 +45,7 @@
 			"id": "cookies",
 			"heading": "Kolačići i postavke",
 			"paragraphs": [
-				"Nužne funkcije, poput nastavka kviza, koriste pohranu preglednika. Tu pamtimo i temu i vaš izbor kolačića. Opcije za analitiku i marketing odnose se na moguće buduće usluge. Demo trenutno ne učitava te alate.",
+				"Kolačići održavaju prijavu i pamte jezik. Preglednik čuva odabranu temu i postavke kolačića.",
 				"Oba dokumenta možete čitati prije odluke. Čitanjem ne dajete saglasnost. Postavke kolačića možete ponovo otvoriti ovdje ili u podnožju stranice."
 			]
 		},
@@ -56,7 +53,7 @@
 			"id": "quiz",
 			"heading": "Kviz i preporuke",
 			"paragraphs": [
-				"Preglednik poredi vaše odgovore i želje o predmetima, vrsti univerziteta, jeziku i budžetu s primjerima studijskih programa. Kviz gosta i kviz svakog profila imaju zaseban napredak. Na profilu srednjoškolca možete ponovo vidjeti posljednji rezultat.",
+				"Vaši pojedinačni odgovori ostaju u pregledniku, koji iz njih računa šest rezultata po tipovima interesa. Kada otvorite rezultate, preglednik šalje tih šest brojeva i vaše želje o predmetima, vrsti univerziteta, jeziku i budžetu našem serveru. Server ih koristi samo da pronađe zanimanja i studijske programe i ne čuva ih. Kviz gosta i kviz svakog profila imaju zaseban napredak. Na profilu srednjoškolca možete ponovo vidjeti posljednji rezultat.",
 				"Kada odaberete dijeljenje, uređaj može ponuditi aplikacije za slanje. Ako ta opcija nije dostupna ili ne uspije, pokušavamo kopirati tekst u međuspremnik. Ako ni to ne uspije, tekst možete kopirati ručno. Na zajedničkom uređaju pazite šta ostaje u međuspremniku.",
 				"Preglednik izrađuje PDF i PNG na vašem uređaju. PDF prijavljenih srednjoškolaca i studenata sadrži ime i prezime s profila. Slika i tekst za dijeljenje ne sadrže vaše ime. Preuzete datoteke ostaju na uređaju. Vi birate kome ćete ih poslati."
 			]
@@ -65,15 +62,14 @@
 			"id": "profiles",
 			"heading": "Profili i sačuvani sadržaj",
 			"paragraphs": [
-				"Na oglednom profilu možete mijenjati podatke i sačuvati univerzitete, fakultete i programe. Preglednik priprema odabranu fotografiju na uređaju i čuva umanjenu verziju uz profil.",
-				"Postavke vidljivosti mijenjaju prikaz profila u demo verziji. Svako ko koristi istu karticu može odabrati ogledni račun, pa za probu odaberite izmišljeno ime i sliku koja vas ne otkriva."
+				"Na profilu mogu biti prikazani vaše ime i prezime, korisničko ime, uloga, fotografija i biografija. U Postavkama odaberite javni profil ili profil vidljiv samo članovima."
 			]
 		},
 		{
 			"id": "content",
 			"heading": "Korisnički sadržaj",
 			"paragraphs": [
-				"Tekst i poveznice koje dodate profilu mogu se pojaviti u njegovom pregledu. Pitanja koja postavite na forumu čuvaju se u ovoj kartici preglednika i mogu ostati nakon osvježavanja ili odjave. Svako ko koristi istu karticu može ih pročitati. Ne unosite osjetljive podatke."
+				"Svi mogu čitati vaša pitanja i odgovore na forumu i vidjeti ime, početno slovo prezimena, ulogu i link na profil, čak i ako samo članovi mogu otvoriti profil. Izostavite osjetljive podatke."
 			]
 		},
 		{
@@ -94,9 +90,9 @@
 				"Podatke možete pregledati i mijenjati na uređaju koji ste koristili."
 			],
 			"items": [
-				"U postavkama uredite profil, promijenite vidljivost ili preuzmite kopiju podataka računa u JSON formatu. Preuzetu datoteku čuvajte na sigurnom.",
-				"Pojedina pitanja možete urediti ili trajno obrisati na forumu univerziteta ili u svojim objavama. Promjene vrijede u ovoj kartici i prikazuju se u budućim kopijama podataka. Ranije preuzete kopije ostaju nepromijenjene.",
-				"Ponovo pritisnite oznaku za čuvanje da uklonite pojedinu stavku. Deaktivacija i brisanje računa odnose se samo na demo u trenutnoj kartici.",
+				"U Postavkama možete urediti profil ili preuzeti CSV kopiju podataka. Čuvajte datoteku na sigurnom.",
+				"U otvorenim raspravama možete urediti ili izbrisati svoja pitanja. Brisanjem pitanja uklanja se tekst i zatvara rasprava. Postojeći odgovori ostaju.",
+				"Brisanjem računa uklanjaju se ime i link na profil iz objava. Tekst pitanja i odgovora ostaje i može otkriti vaš identitet ako ste naveli lične podatke.",
 				"U pregledniku obrišite podatke ove stranice i zatvorite kartice da uklonite lokalne postavke i završite sesiju. Preuzete datoteke i poslane poruke uklonite zasebno."
 			]
 		},

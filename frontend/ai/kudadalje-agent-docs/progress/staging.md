@@ -18,3 +18,34 @@
 2026-12-18 14:34 CET | Codex | Verified all seven route edits and rescanned 54 project Markdown files | No old API prefixes remain. Documentation only. No tests or builds run.
 2026-12-18 15:23 CET | Codex | Recreated the complete auth/dashboard implementation plan directly under `ai/` at `ai/auth-dashboard-implementation-plan.md` | Preserved the plan text and checkbox/checkpoint requirements; no application code changed
 2026-12-22 18:01 CET | Junie | Inspected the staging frontend tracker before diagnosing the reported test run | No test or application files changed
+2026-12-25 13:08 CET | Codex | Reviewed area guides, blueprints and staging trackers for the documentation update | Confirmed staging. Earlier read-only orientation found differences between the plans and current account and catalog code.
+2026-12-25 13:08 CET | Codex | Inventoried application routes and feature modules | Located the dashboard and settings integrations and checked the exposed API paths against the guides.
+2026-12-25 13:08 CET | Codex | Cross-checked authentication, session, language selection and private data sources | Identified the implemented workflows and checked where frontend state and persisted data are handled separately.
+2026-12-25 13:08 CET | Codex | Inspected browser preferences, account actions, catalog import notes and release milestones | Separated static implementation evidence from database imports, email delivery and staging acceptance.
+2026-12-25 13:09 CET | Codex | Reviewed release plan, historical checklists and catalog schema against source | Located outdated registration, settings, search and import assumptions. Existing verification checklists will retain their evidence.
+2026-12-25 13:09 CET | Codex | Compared individual contract fields, navigation and checklist status | Confirmed signup requires a locale, the two public roles and the separate settings endpoints. Reviewed pending dashboard acceptance steps.
+2026-12-25 13:09 CET | Codex | Checked quiz sharing, forum access, localized bookmark names and settings email links | Confirmed the gap between signup verification and email-change confirmation. Cross-checked demo handoffs against active pages.
+2026-12-25 13:09 CET | Codex | Updated blueprint.md | Reconciled account routes, browser locale, local data, API reads and remaining integration work with the checkout.
+2026-12-25 13:10 CET | Codex | Verified backend authorization, API response shapes and profile ownership | Checked role boundaries, bookmark fallbacks and the difference between active account pages and sample data.
+2026-12-25 13:10 CET | Codex | Checked catalog visibility predicates and private query cache constants | Captured source behavior for the handoffs without executing application code or querying a database.
+2026-12-25 13:11 CET | Codex | Updated OneWeekMVPDeliveryPlan.md | Replaced obsolete integration claims with source-backed status, outstanding student journeys and separate staging release checks.
+2026-12-25 13:11 CET | Codex | Updated FrontendPriorityQueue.md | Separated completed UI tasks from current integration and release work.
+2026-12-25 13:11 CET | Codex | Updated Dashboard.md | Documented URL tabs, API-backed account actions, sample profile fallback and legacy preview boundaries.
+2026-12-25 13:11 CET | Codex | Checked supporting feature notes and route validators | Identified legacy quiz, forum, settings and session instructions to distinguish from current behavior.
+2026-12-25 13:12 CET | Codex | Updated UniversalAuthentication.md | Recorded the dashboard and settings navigation exception and the existing settings integration.
+2026-12-25 13:12 CET | Codex | Updated DashboardTabPlan.md | Separated implemented tab behavior from unverified browser and regression criteria. Preserved checklist states.
+2026-12-25 13:12 CET | Codex | Updated quiz.md | Clarified language switching, browser-only scoring and the separate saved results API.
+2026-12-25 13:12 CET | Codex | Updated QuizResultsExport.md | Distinguished quiz sharing from legacy profile exports and current API summaries.
+2026-12-25 13:12 CET | Codex | Compared remaining university and queue references to the current account flow | Located local forum assumptions in earlier UI documentation.
+2026-12-25 13:12 CET | Codex | Updated Universities.md | Clarified the local catalog, separate API and current forum boundary.
+2026-12-25 13:12 CET | Codex | Updated FrontendPriorityQueue.md | Scoped the completion of tasks 12 and 12.5 to the original demo.
+2026-12-25 13:12 CET | Codex | Updated ForumQuestions.md | Marked demo login, activity and export behavior as historical.
+2026-12-25 13:12 CET | Codex | Updated Step12.5.md | Clarified the scope of the original author-control verification.
+2026-12-25 13:12 CET | Codex | Reviewed the revised handoffs, review checklists and documentation cross-references | Confirmed the forum plan remains pending and identified checks for the final Markdown review.
+2026-12-25 13:12 CET | Codex | Checked local links, Markdown headings, code fences and checklist history across updated files | 14 documents reviewed, 245 local references and 33 anchors checked. 0 items flagged for review.
+2026-12-25 13:12 CET | Codex | Rechecked email verification configuration, role descriptions and remaining release targets | Compared environment defaults and implementation with the older product role proposal.
+2026-12-25 13:13 CET | Codex | Updated blueprint.md | Aligned the current forum roles with server permissions and kept the proposed staff model separate.
+2026-12-25 13:13 CET | Codex | Updated Universities.md | Retained draft, discard and deep-link behavior for the demo handoff.
+2026-12-25 13:13 CET | Codex | Updated OneWeekMVPDeliveryPlan.md | Kept the release checklist without assuming catalog verification.
+2026-12-25 13:13 CET | Codex | Recorded staging completion status | Signup, verification, sessions, dashboard reads and settings use the API. Catalog browsing and comparison are local. Search, bookmark writes, quiz saving, forum integration, email-change confirmation and release checks remain open.
+2026-12-25 13:13 CET | Codex | Verified the final documentation update | 14 Markdown documents, 247 local links, 34 heading anchors and 54 preserved checklist markers reviewed. No Markdown issues found. Documentation only. No application tests, typechecks or builds run.

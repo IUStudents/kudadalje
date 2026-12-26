@@ -1,13 +1,13 @@
 {
 	"title": "Match quiz",
 	"intro": {
-		"lead": "Find out which study programs fit your interests.",
+		"lead": "Find out which occupations fit your interests and where you can study for them.",
 		"steps": [
 			"Rate 24 activities from 1 (would hate it) to 5 (would love it).",
 			"Answer 4 short questions about subjects, university type, language and budget.",
-			"Get your interest profile and your top 3 program matches."
+			"Get your interest profile, 3 occupations and the study programs that lead to them."
 		],
-		"duration": "Takes about 3 minutes. No account needed, and nothing leaves your browser.",
+		"duration": "Takes about 3 minutes. No account needed. Your individual answers stay in your browser. By default we don't store your scores on our server; signed-in members can optionally save a shareable result link (valid for 90 days).",
 		"start": "Start the quiz",
 		"resume": "Continue where you left off"
 	},
@@ -101,11 +101,20 @@
 	"results": {
 		"title": "Your results",
 		"profile": "Your profile",
-		"flat": "Your interests are fairly even, so no single type stands out. The matches below are still ranked, but treat them as a starting point.",
+		"code": "Your RIASEC code: {code}",
+		"flat": "Your interests are fairly even, so no single type stands out. Treat the recommendations as a starting point.",
 		"scoresHeading": "Scores by type",
-		"programsHeading": "Your top 3 programs",
+		"occupationsHeading": "Occupations that suit you",
+		"studyHeading": "Where you can study for this",
+		"showAll": "Show all programs ({count})",
+		"showLess": "Show fewer",
+		"loading": "Finding occupations for you…",
+		"errorText": "We can't load occupations right now. Your result is saved in this tab.",
+		"retry": "Try again",
+		"empty": "We don't have enough to suggest occupations. Retake the quiz or explore universities.",
+		"universities": "Explore universities",
 		"match": "{percent}% match",
-		"reasonType": "Strong on {type} ({score}/100), which this program needs most.",
+		"reasonType": "You scored {score}/100 on {type}, a type that matters in this occupation.",
 		"reasonSubjects": "You enjoy {subjects}.",
 		"filterMiss": "Doesn't match your choice: {filters}.",
 		"filters": {
@@ -113,30 +122,26 @@
 			"language": "language",
 			"budget": "budget"
 		},
-		"placeholder": "Program list is sample data until the full catalogue is added.",
+		"languages": {
+			"bs": "Bosnian / Croatian / Serbian",
+			"en": "English"
+		},
+		"tuition": {
+			"yearly": "{amount} KM per year",
+			"budgetPlaces": "State-funded places available",
+			"both": "State-funded places available, otherwise {amount} KM per year",
+			"unknown": "Tuition not available"
+		},
 		"retake": "Retake the quiz",
 		"share": "Share quiz results",
-		"attribution": "Activities adapted from the IIP RIASEC Markers (Liao, Armstrong & Rounds, 2008), public domain."
-	},
-	"programs": {
-		"engineering": "Engineering",
-		"computer-science": "Computer Science",
-		"software-engineering-en": "Software Engineering (in English)",
-		"medicine": "Medicine",
-		"pharmacy": "Pharmacy",
-		"economics": "Economics",
-		"business-en": "Business Administration (in English)",
-		"accounting": "Accounting and Finance",
-		"law": "Law",
-		"psychology": "Psychology",
-		"teacher-education": "Primary Teacher Education",
-		"architecture": "Architecture",
-		"graphic-design": "Graphic Design",
-		"journalism": "Journalism"
+		"attribution": "Activities adapted from the IIP RIASEC Markers (Liao, Armstrong & Rounds, 2008), public domain.",
+		"source": "Occupation data: O*NET Database, USDOL/ETA, CC BY 4.0 license. We adapted the selection and names."
 	},
 	"sharing": {
 		"title": "Share quiz results",
 		"description": "Choose how you want to share your results.",
+		"copyLink": "Copy link",
+		"copyLinkDescription": "Save and copy a shareable link (valid for 90 days)",
 		"direct": "Share directly",
 		"directDescription": "Choose an app on your device",
 		"copy": "Copy results",
@@ -145,12 +150,15 @@
 		"pdfDescription": "Detailed, printable report",
 		"png": "Download as PNG",
 		"pngDescription": "Image ready to share",
+		"preparingLink": "Creating your shareable link…",
 		"preparingPdf": "Preparing your PDF…",
 		"preparingPng": "Preparing your image…",
 		"startedPdf": "Your PDF download has started.",
 		"startedPng": "Your image download has started.",
 		"openFile": "Open or save the file",
 		"failed": "We couldn’t prepare your file. Please try again.",
+		"linkFailed": "We couldn’t create a shareable link. Please try again.",
+		"sessionExpired": "Your session has expired. Log in again to copy a link.",
 		"unsupportedName": "Your name could not be displayed correctly in the PDF. You can download an anonymous image.",
 		"unavailable": "Direct sharing is unavailable.",
 		"close": "Close",
@@ -158,11 +166,24 @@
 		"anonymous": "Your name is left out of the files and text.",
 		"reportTitle": "Quiz results",
 		"myProfile": "My interest profile",
-		"myPrograms": "My top 3 programs",
 		"even": "My interests are fairly even.",
-		"mismatch": "Doesn’t meet all my preferences",
-		"sample": "Recommendations are based on sample programs.",
 		"copied": "Results copied to your clipboard.",
-		"copyManually": "Copy your results below to share them."
+		"linkCopied": "Link copied to your clipboard.",
+		"copyManually": "Copy your results below to share them.",
+		"copyLinkManually": "Copy your shareable link below.",
+		"myOccupations": "Occupations for me",
+		"source": "Occupation data: O*NET, USDOL/ETA (CC BY 4.0), adapted."
+	},
+	"shared": {
+		"heading": "Shared quiz results",
+		"savedOn": "Saved on {date}",
+		"loading": "Loading quiz results…",
+		"expiredTitle": "This link has expired",
+		"expiredText": "Shared quiz result links are kept for 90 days. Take the quiz to get a fresh set of matches.",
+		"notFoundTitle": "Quiz result not found",
+		"notFoundText": "We couldn’t find a quiz result for this link. Check the address or take the quiz yourself.",
+		"errorTitle": "We couldn’t load these results",
+		"errorText": "Something went wrong while loading this shared result. Please try again in a moment.",
+		"takeQuiz": "Take the quiz"
 	}
 }

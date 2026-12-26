@@ -1,86 +1,84 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { profiles } from "../../data/profiles";
-import { dashboardQuery } from "../../lib/api";
+import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
+import { ApiError, requestJson, type UserProfile } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { buildLoginRedirect } from "../../lib/authRedirect";
 import NotFound from "../NotFound";
-import AccountPage from "./AccountPage";
+import { outline } from "../ui/ConfirmationDialog";
+import { AccountLayout } from "./AccountPage";
 import ProfileCard from "./ProfileCard";
-import { useProfileTranslations } from "./useProfileTranslations";
 
-export default function ProfilePage({ username }: { username?: string }) {
-	const { locale, t } = useProfileTranslations();
+const route = getRouteApi("/{-$locale}/profile/$username");
+export type MemberProfile = Pick<
+	UserProfile,
+	"firstName" | "lastName" | "username" | "bio" | "avatarUrl" | "role"
+>;
+type Result =
+	{ membersOnly: true } | { membersOnly: false; profile: MemberProfile };
 
-	const { user, verified } = useAuth();
-	const ownProfile = !username || (verified && user?.username === username);
-	const profileQuery = useQuery({
-		...dashboardQuery(user?.id ?? ""),
-		enabled: ownProfile && verified && !!user,
+export default function ProfilePage({ username }: { username: string }) {
+	const { locale } = route.useRouteContext();
+	const {
+		t: { profile: t },
+	} = route.useLoaderData();
+	const { verified, user, status } = useAuth();
+	const { from, faculty, question, reply } = route.useSearch();
+	const redirect = useLocation({
+		select: (location) => buildLoginRedirect(location),
 	});
-	if (!t) return null;
-
-	if (username) {
-		if (!verified) {
-			return (
-				<AccountPage title={t.public} publicView>
-					<p role="status" className="text-lg text-muted">
-						{t.dashboard.loading}
-					</p>
-				</AccountPage>
-			);
-		}
-		const sampleProfile = profiles.find(
-			(profile) => profile.username === username,
-		);
-		if (!sampleProfile && !ownProfile) return <NotFound />;
-		return (
-			<AccountPage title={t.public} publicView>
-				{ownProfile && user ? (
-					profileQuery.data ? (
-						<ProfileCard profile={profileQuery.data.profile} locale={locale} />
-					) : (
-						<p
-							role={profileQuery.isError ? "alert" : "status"}
-							className="text-lg text-muted"
-						>
-							{profileQuery.isError
-								? t.dashboard.errorText
-								: t.dashboard.loading}
-						</p>
-					)
-				) : sampleProfile ? (
-					<ProfileCard profile={sampleProfile} locale={locale} />
-				) : (
-					<NotFound />
-				)}
-			</AccountPage>
-		);
-	}
+	const query = useQuery({
+		queryKey: ["member-profile", user?.id ?? null, username],
+		enabled: verified && status !== "error",
+		queryFn: ({ signal }) =>
+			requestJson<Result>(
+				`/api/users/profile/${encodeURIComponent(username)}`,
+				{ signal },
+			),
+		retry: false,
+		gcTime: 0,
+	});
+	const params = { locale: locale === "en" ? ("en" as const) : undefined };
+	if (
+		query.error instanceof ApiError &&
+		[400, 404].includes(query.error.status)
+	)
+		return <NotFound />;
 	return (
-		<AccountPage
-			title={t.mine}
+		<AccountLayout
+			title={t.public}
 			actions={
-				<Link
-					to="/{-$locale}/settings"
-					params={(prev) => ({ ...prev })}
-					className="inline-flex min-h-11 items-center rounded-leaf border-[1.5px] border-muted bg-surface px-4 text-sm font-bold text-muted hover:bg-alt focus-visible:outline-2 sm:text-base"
-				>
-					{t.edit}
-				</Link>
+				from ? (
+					<Link
+						to="/{-$locale}/universities/$uni"
+						params={{ ...params, uni: from }}
+						search={{ faculty, question }}
+						hash={reply ? `reply-${reply}` : (question ?? "forum")}
+						className={outline}
+					>
+						{t.back}
+					</Link>
+				) : undefined
 			}
 		>
-			{user && profileQuery.data && (
-				<>
-					<ProfileCard profile={profileQuery.data.profile} locale={locale} />
+			{status === "error" || query.isError ? (
+				<p role="alert">{t.dashboard.errorText}</p>
+			) : !verified || !query.data ? (
+				<p role="status">{t.dashboard.loading}</p>
+			) : query.data.membersOnly ? (
+				<div className="rounded-campus border border-sage bg-surface p-6">
+					<h2 className="font-display text-2xl font-semibold">{t.members}</h2>
 					<Link
-						to="/{-$locale}/profile/$username"
-						params={(prev) => ({ ...prev, username: user.username })}
-						className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-muted hover:underline focus-visible:outline-2"
+						className="inline-flex min-h-11 items-center font-bold underline"
+						to="/{-$locale}/login"
+						params={params}
+						search={redirect ? { redirect } : {}}
 					>
-						{t.viewPublic}
+						{t.membersText}
 					</Link>
-				</>
+				</div>
+			) : (
+				<ProfileCard profile={query.data.profile} locale={locale} />
 			)}
-		</AccountPage>
+		</AccountLayout>
 	);
 }

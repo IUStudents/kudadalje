@@ -7,6 +7,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { focusForAnnouncement } from "../../lib/useRouteHeadingFocus";
 
 const localeRoute = getRouteApi("/{-$locale}");
 const categories = ["analytics", "marketing"] as const;
@@ -72,7 +73,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
 			return;
 		}
 		if (!panel.open) panel.showModal();
-		panel.querySelector<HTMLElement>("h2")?.focus();
+		focusForAnnouncement(panel.querySelector<HTMLElement>("h2"));
 	}, [view]);
 
 	function open() {

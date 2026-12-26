@@ -1,14 +1,12 @@
 {
 	"title": "Uslovi korištenja",
 	"description": "Pročitajte kako koristiti KudaDalje, provjeriti informacije o studiju i odgovorno učestvovati u zajednici.",
-	"introduction": "Ovi uslovi objašnjavaju kako koristiti demo verziju i šta možete očekivati od podataka o studiju i preporuka iz kviza.",
+	"introduction": "Ovi uslovi obuhvataju pregled stranica, korištenje računa i učešće na forumima.",
 	"sections": [
 		{
 			"id": "introduction",
 			"heading": "Uvod",
-			"paragraphs": [
-				"KudaDalje je namijenjen učenicima koji biraju studij, njihovim porodicama i svima koji im pomažu pri izboru. Ovi uslovi obuhvataju pregled kataloga, poređenje programa, kviz i korištenje oglednih profila u trenutnoj demo verziji."
-			]
+			"paragraphs": ["KudaDalje pomaže učenicima pri izboru studija."]
 		},
 		{
 			"id": "purpose",
@@ -22,15 +20,14 @@
 			"heading": "Korištenje platforme",
 			"paragraphs": [
 				"Kao gost možete pregledati univerzitete i programe, porediti ih i riješiti kviz bez otvaranja računa.",
-				"Na oglednom profilu možete uređivati podatke i sačuvati omiljene univerzitete, fakultete i programe. Profil srednjoškolca prikazuje i posljednji rezultat kviza."
+				"Prijavite se da postavljate pitanja, odgovarate i glasate o objavama drugih članova u otvorenim raspravama na univerzitetskim forumima."
 			]
 		},
 		{
 			"id": "accounts",
 			"heading": "Korisnički računi",
 			"paragraphs": [
-				"Prijava otvara ogledni račun u trenutnoj kartici. Odaberite ulogu koja najbolje odgovara načinu na koji želite isprobati platformu. Izbjegavajte korištenje tuđeg imena ili predstavljanje u ime ustanove.",
-				"Registracija provjerava unos lokalno. Lozinka i prijava u dva koraka služe za prikaz funkcija. Koristite izmišljene podatke i probnu lozinku. Neko ko koristi istu karticu može otvoriti isti profil i nakon što se odjavite, bez obzira na postavke vidljivosti."
+				"Koristite vlastiti račun i čuvajte lozinku. Ne predstavljajte se kao druga osoba ili ustanova."
 			]
 		},
 		{
@@ -50,8 +47,9 @@
 			"id": "community",
 			"heading": "Forumi i zajednica",
 			"paragraphs": [
-				"Primjeri rasprava pokazuju kako studenti mogu razmijeniti iskustva o nastavi, ispitima i studentskom životu. Iskustvo jedne osobe može se razlikovati od vašeg. Zvanične informacije potražite kod univerziteta.",
-				"Uz ogledni račun možete postaviti pitanje koje se vidi samo u ovoj kartici preglednika. Pitanja se ne objavljuju na internetu. Odgovori su ogledni, a komentarisanje i glasanje još nisu dostupni."
+				"Svi mogu čitati vaša pitanja i odgovore na forumu i vidjeti ime, početno slovo prezimena, ulogu i link na profil, čak i ako samo članovi mogu otvoriti profil. Izostavite osjetljive podatke.",
+				"U otvorenim raspravama možete urediti ili izbrisati svoja pitanja. Brisanjem pitanja uklanja se tekst i zatvara rasprava. Postojeći odgovori ostaju.",
+				"Brisanjem računa uklanjaju se ime i link na profil iz objava. Tekst pitanja i odgovora ostaje i može otkriti vaš identitet ako ste naveli lične podatke."
 			]
 		},
 		{
@@ -81,7 +79,7 @@
 			"id": "quiz",
 			"heading": "Kviz i preporuke",
 			"paragraphs": [
-				"Kviz koristi vaše odgovore, želje i podatke o primjerima programa. Postotak podudaranja pokazuje koliko se program uklapa u vaše odgovore. Iz njega se ne može zaključiti kolike su vam šanse za upis.",
+				"Kviz poredi vaše rezultate i želje s podacima o zanimanjima i prikazuje studijske programe koji mogu voditi do njih. Postotak podudaranja pokazuje koliko se zanimanje uklapa u vaše odgovore. Iz njega se ne može zaključiti kolike su vam šanse za upis.",
 				"Rezultati ne garantuju upis, uspjeh na studiju ni zaposlenje. Razmotrite svoje ciljeve, troškove i druge okolnosti. O mogućnostima razgovarajte s nastavnikom, savjetnikom ili studentima."
 			]
 		},
@@ -106,7 +104,7 @@
 			"id": "availability",
 			"heading": "Dostupnost platforme",
 			"paragraphs": [
-				"Funkcije i podaci mogu se mijenjati, a pristup može biti privremeno prekinut. Demo se oslanja na pohranu u pregledniku. Ako zatvorite karticu, obrišete podatke stranice ili blokirate pohranu, možete izgubiti izmjene i napredak. Važne podatke sačuvajte zasebno."
+				"Funkcije i informacije mogu se mijenjati. Brisanje podataka preglednika može ukloniti lokalne postavke i napredak u kvizu."
 			]
 		},
 		{

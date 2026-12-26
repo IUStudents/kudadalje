@@ -53,8 +53,11 @@ function useSessionState() {
 	const apply = useCallback(
 		(next: Session, key: string) => {
 			const previousOwner = owner.current;
+			if (previousOwner !== next.user?.id)
+				client.removeQueries({ queryKey: ["forum"] });
 			if (!next.user || previousOwner !== next.user.id) {
 				clearDashboardCache(client, previousOwner);
+				client.removeQueries({ queryKey: ["member-profile"] });
 				client.removeQueries({ queryKey: profileKey });
 				setLogoutError(false);
 			}

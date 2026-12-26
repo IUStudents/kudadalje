@@ -236,18 +236,33 @@ for (const [prefix, dict] of [
 			await page.locator(`header a[href="${prefix}/signup"]`).count(),
 			0,
 		);
+		assert.equal(await button(page, dict.header.menu).count(), 0);
 		await account(page).click();
 		await page.getByText("@member", { exact: true }).waitFor();
-		assert.equal(
-			await page.locator(`header a[href="${prefix}/settings"]`).count(),
-			0,
-		);
+		const accountPanelId = await account(page).getAttribute("aria-controls");
+		const accountPanel = page.locator(`#${accountPanelId}`);
+		await accountPanel.locator(`a[href="${prefix}/dashboard"]`).waitFor();
+		await accountPanel.locator(`a[href="${prefix}/settings"]`).waitFor();
+		await accountPanel.locator(`a[href="${prefix}/universities"]`).waitFor();
+		const accountOrder = await accountPanel
+			.locator("a, button")
+			.evaluateAll((items) => items.map((el) => el.textContent.trim()));
+		assert.deepEqual(accountOrder.slice(2, 7), [
+			dict.mobileNavigation.destinations.about,
+			dict.mobileNavigation.destinations.universities,
+			dict.mobileNavigation.destinations.compare,
+			dict.mobileNavigation.destinations.contact,
+			dict.mobileNavigation.destinations.quiz,
+		]);
 		await page.locator('header button:has(use[href$="#logout"])').click();
 		await page.waitForURL(`**${prefix}/login`);
 		await page.locator("#login-email").waitFor();
-		await button(page, dict.header.menu).click();
-		await page.locator(`dialog a[href="${prefix}/login"]`).waitFor();
-		await page.locator(`dialog a[href="${prefix}/signup"]`).waitFor();
+		const menuTrigger = button(page, dict.header.menu);
+		await menuTrigger.click();
+		const menuPanelId = await menuTrigger.getAttribute("aria-controls");
+		const menuPanel = page.locator(`#${menuPanelId}`);
+		await menuPanel.locator(`a[href="${prefix}/login"]`).waitFor();
+		await menuPanel.locator(`a[href="${prefix}/signup"]`).waitFor();
 	});
 
 test("profile retry, account switch, failed logout and expiry keep private data scoped to its owner", async (t) => {

@@ -1,10 +1,11 @@
-import { FORUM } from "../../config/constants.js";
 import type {
 	CreateQuestionBody,
 	CreateReplyBody,
+	EditQuestionBody,
 	Question,
 	QuestionsQuery,
 	Reply,
+	VoteValue,
 } from "../../contracts/forum.js";
 import {
 	BadRequestError,
@@ -22,7 +23,7 @@ export interface Actor {
 
 /**
  * Business rules for the forum. Every write enforces permissions server-side:
- * guests cannot post, answering requires student|alumni|eif, moderation is
+ * all authenticated roles can post and answer, moderation is
  * moderator/admin only.
  */
 export class ForumService {
@@ -31,6 +32,7 @@ export class ForumService {
 	async listQuestions(
 		universitySlug: string,
 		query: QuestionsQuery,
+		viewerId?: string,
 	): Promise<{
 		items: Question[];
 		page: number;
@@ -40,7 +42,11 @@ export class ForumService {
 		const universityId = await this.repo.findUniversityIdBySlug(universitySlug);
 		if (!universityId) throw new NotFoundError("University not found");
 
-		const { items, total } = await this.repo.listQuestions(universityId, query);
+		const { items, total } = await this.repo.listQuestions(
+			universityId,
+			query,
+			viewerId,
+		);
 		return {
 			items: items.map(toQuestion),
 			page: query.page ?? 1,
@@ -70,65 +76,38 @@ export class ForumService {
 		return toQuestion(question);
 	}
 
-	async listReplies(questionId: string): Promise<Reply[]> {
-		const question = await this.repo.findQuestion(questionId);
-		if (!question) throw new NotFoundError("Question not found");
-		const replies = await this.repo.listReplies(questionId);
-		return replies.map(toReply);
+	async getQuestion(id: string, viewerId?: string) {
+		const q = await this.repo.findQuestion(id, viewerId);
+		if (!q) throw new NotFoundError("Question unavailable");
+		return toQuestion(q);
 	}
-
+	async manageQuestion(
+		id: string,
+		actor: Actor,
+		edit: EditQuestionBody | null,
+	) {
+		return toQuestion(await this.repo.manageQuestion(id, actor.userId, edit));
+	}
+	async listReplies(questionId: string, viewerId?: string): Promise<Reply[]> {
+		return (await this.repo.listReplies(questionId, viewerId)).map(toReply);
+	}
 	async createReply(
 		questionId: string,
 		actor: Actor,
 		body: CreateReplyBody,
 	): Promise<Reply> {
-		if (!can(actor.role, "answerQuestion")) {
-			throw new ForbiddenError("Only members may answer questions");
-		}
-
-		const question = await this.repo.findQuestion(questionId);
-		if (!question) throw new NotFoundError("Question not found");
-		if (question.lockedAt) throw new ForbiddenError("Question is locked");
-
-		let depth = 0;
-		if (body.parentId) {
-			const parent = await this.repo.findParentReply(body.parentId);
-			if (!parent || parent.questionId !== questionId) {
-				throw new BadRequestError(
-					"Parent reply does not belong to this question",
-				);
-			}
-			depth = parent.depth + 1;
-			if (depth > FORUM.MAX_DEPTH) {
-				throw new BadRequestError(`Maximum reply depth is ${FORUM.MAX_DEPTH}`);
-			}
-		}
-
-		const reply = await this.repo.createReply(
-			questionId,
-			actor.userId,
-			body,
-			depth,
-		);
-		return toReply(reply);
+		if (!can(actor.role, "answerQuestion")) throw new ForbiddenError();
+		return toReply(await this.repo.createReply(questionId, actor.userId, body));
 	}
-
-	async voteQuestion(
+	vote(
 		actor: Actor,
-		questionId: string,
-		voteValue: 1 | -1,
-	): Promise<void> {
-		const question = await this.repo.findQuestion(questionId);
-		if (!question) throw new NotFoundError("Question not found");
-		await this.repo.upsertQuestionVote(questionId, actor.userId, voteValue);
-	}
-
-	async voteReply(
-		actor: Actor,
-		replyId: string,
-		voteValue: 1 | -1,
-	): Promise<void> {
-		await this.repo.upsertReplyVote(replyId, actor.userId, voteValue);
+		kind: "questions" | "replies",
+		id: string,
+		value: VoteValue | null,
+	) {
+		return kind === "questions"
+			? this.repo.voteQuestion(id, actor.userId, value)
+			: this.repo.voteReply(id, actor.userId, value);
 	}
 
 	async reportQuestion(

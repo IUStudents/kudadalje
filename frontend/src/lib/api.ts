@@ -1,4 +1,11 @@
 import { infiniteQueryOptions, type QueryClient } from "@tanstack/react-query";
+import type {
+	FilterMiss,
+	Preferences,
+	RiasecType,
+	Scores,
+	Subject,
+} from "./quiz/types";
 
 const authRoles = [
 	"user",
@@ -69,6 +76,34 @@ export interface SavedQuizResult {
 	createdAt: string;
 	hollandCode: string;
 	quizVersion: number;
+}
+
+export type CatalogSearchLocale = "bs" | "en";
+
+export interface CatalogSearchUniversityItem {
+	type: "university";
+	id: string;
+	slug: string;
+	name: string;
+}
+
+export interface CatalogSearchProgramItem {
+	type: "program";
+	id: string;
+	slug: string;
+	name: string;
+	universitySlug: string;
+	facultySlug: string;
+	universityName: string;
+}
+
+export type CatalogSearchItem =
+	CatalogSearchUniversityItem | CatalogSearchProgramItem;
+
+export interface CatalogSearchResponse {
+	query: string;
+	locale: CatalogSearchLocale;
+	items: CatalogSearchItem[];
 }
 
 /** GET /api/users/me response: profile plus saved quiz state. */
@@ -193,6 +228,8 @@ export interface DashboardAuthor {
 }
 
 export interface DashboardPost {
+	revision: number;
+	editedAt: string | null;
 	id: string;
 	universityId: string;
 	universitySlug: string;
@@ -219,6 +256,7 @@ export interface DashboardReply {
 	author: DashboardAuthor;
 	createdAt: string;
 	question: {
+		deletedAt: string | null;
 		id: string;
 		title: string;
 		universitySlug: string;
@@ -263,6 +301,64 @@ export type DashboardTabPage =
 	| PaginatedDashboardBookmarks;
 export type DashboardTabItem =
 	DashboardPost | DashboardReply | DashboardBookmark;
+
+export interface RecommendedProgram {
+	slug: string;
+	name: string;
+	facultySlug: string;
+	facultyName: string;
+	universitySlug: string;
+	universityCode: string;
+	universityName: string;
+	teachingLanguage: "bs" | "en";
+	/** Yearly full-time tuition; null when unknown. */
+	tuitionBam: number | null;
+	hasBudgetPlaces: boolean;
+	/** Preferences this program does not meet. */
+	misses: FilterMiss[];
+}
+
+export interface RecommendedOccupation {
+	slug: string;
+	name: string;
+	percent: number;
+	strongestType: RiasecType;
+	matchedSubjects: Subject[];
+	programs: RecommendedProgram[];
+}
+
+export interface SavedQuizResultCreated {
+	id: string;
+	hollandCode: string;
+	createdAt: string;
+	expiresAt: string | null;
+}
+
+export interface SharedQuizResult {
+	id: string;
+	scores: { r: number; i: number; a: number; s: number; e: number; c: number };
+	preferences: Preferences;
+	hollandCode: string;
+	quizVersion: number;
+	createdAt: string;
+	expiresAt: string | null;
+	occupations: RecommendedOccupation[];
+}
+
+export interface CatalogProgram {
+	slug: string;
+	name: string;
+	ects: number | null;
+	durationSemesters: number | null;
+	hasEntranceExam: boolean | null;
+	teachingLanguage: "bs" | "en";
+	description: string;
+	tuitionBam: number | null;
+	hasBudgetPlaces: boolean;
+	facultyName: string;
+	universityCode: string;
+	universityName: string;
+}
 
 export class ApiError extends Error {
 	constructor(
@@ -313,7 +409,7 @@ function isProblemDetails(value: unknown): value is ProblemDetails {
 	return typeof value === "object" && value !== null;
 }
 
-async function requestJson<T>(
+export async function requestJson<T>(
 	path: string,
 	init: RequestInit = {},
 ): Promise<T> {
@@ -432,19 +528,21 @@ export async function getCurrentUser(
 	);
 }
 
-export async function getLocalePreference(): Promise<{
-	locale: "bs" | "en" | null;
-}> {
-	return requestJson("/api/auth/locale");
-}
-
-export async function setLocalePreference(
-	locale: "bs" | "en",
-): Promise<{ locale: "bs" | "en" }> {
-	return requestJson("/api/auth/locale", {
-		method: "POST",
-		body: JSON.stringify({ locale }),
+export async function searchCatalog(
+	query: string,
+	locale: CatalogSearchLocale,
+	limit: number,
+	signal?: AbortSignal,
+): Promise<CatalogSearchResponse> {
+	const params = new URLSearchParams({
+		q: query,
+		locale,
+		limit: String(limit),
 	});
+	return requestJson<CatalogSearchResponse>(
+		`/api/catalog/search?${params.toString()}`,
+		{ signal },
+	);
 }
 
 export async function verifyEmail(token: string): Promise<{ verified: true }> {
@@ -452,6 +550,24 @@ export async function verifyEmail(token: string): Promise<{ verified: true }> {
 		method: "POST",
 		body: JSON.stringify({ token }),
 	});
+}
+
+export async function verifyEmailChange(
+	token: string,
+): Promise<{ verified: true; email: string }> {
+	const result = await requestJson<{ verified?: unknown; email?: unknown }>(
+		"/api/auth/verify-email-change",
+		{
+			method: "POST",
+			body: JSON.stringify({ token }),
+		},
+	);
+	if (result?.verified !== true || typeof result.email !== "string") {
+		throw new ApiProtocolError(
+			new Error("Invalid email change verification response"),
+		);
+	}
+	return { verified: true, email: result.email };
 }
 
 export async function resendVerification(
@@ -577,6 +693,7 @@ export function dashboardTabOptions(
 	tab: DashboardTab,
 	locale: "bs" | "en",
 ) {
+	const bookmarks = tab === "bookmarks";
 	return infiniteQueryOptions({
 		queryKey: [
 			...dashboardTabsKey,
@@ -598,8 +715,9 @@ export function dashboardTabOptions(
 			lastPage.page * lastPage.pageSize >= lastPage.total
 				? undefined
 				: lastPage.page + 1,
-		staleTime: 15_000,
-		gcTime: 300_000,
+		staleTime: bookmarks ? Number.POSITIVE_INFINITY : 15_000,
+		gcTime: bookmarks ? 0 : 300_000,
+		refetchOnMount: bookmarks ? false : undefined,
 		refetchOnWindowFocus: false,
 		refetchOnReconnect: false,
 		retry: false,
@@ -768,4 +886,128 @@ export async function logout(): Promise<void> {
 		`API request failed (${response.status})`,
 		response.status,
 	);
+}
+
+const CATALOG_CACHE_TTL_MS = 5 * 60_000;
+const catalogQueryDefaults = {
+	staleTime: CATALOG_CACHE_TTL_MS,
+	// Keep results long enough to come back to them after reading about programs.
+	// A finite time would leave a timer running for every server render.
+	gcTime: typeof window === "undefined" ? Infinity : 30 * 60_000,
+	refetchOnWindowFocus: false,
+	refetchOnReconnect: false,
+	retry: false,
+	networkMode: "always" as const,
+};
+
+/** Sends six scores and the preferences. Individual answers stay in the browser. */
+export function quizRecommendationsOptions(
+	scores: Scores,
+	preferences: Preferences,
+	locale: "bs" | "en",
+) {
+	const { R: r, I: i, A: a, S: s, E: e, C: c } = scores;
+	const { subjects, institutionType, language, budget } = preferences;
+	const body = {
+		locale,
+		scores: { r, i, a, s, e, c },
+		preferences: { subjects, institutionType, language, budget },
+	};
+	return {
+		...catalogQueryDefaults,
+		queryKey: ["quiz", "recommendations", body] as const,
+		queryFn: async ({ signal }: { signal: AbortSignal }) => {
+			const data = await requestJson<{ occupations: RecommendedOccupation[] }>(
+				"/api/quiz/recommendations",
+				{ method: "POST", body: JSON.stringify(body), signal },
+			);
+			if (!Array.isArray(data?.occupations))
+				throw new ApiProtocolError(new Error("Invalid recommendations"));
+			return data.occupations;
+		},
+	};
+}
+
+export async function saveQuizResult(
+	scores: Scores,
+	preferences: Preferences,
+	signal?: AbortSignal,
+): Promise<SavedQuizResultCreated> {
+	const { R: r, I: i, A: a, S: s, E: e, C: c } = scores;
+	const { subjects, institutionType, language, budget } = preferences;
+	const data = await requestJson<SavedQuizResultCreated>("/api/quiz/results", {
+		method: "POST",
+		body: JSON.stringify({
+			scores: { r, i, a, s, e, c },
+			preferences: { subjects, institutionType, language, budget },
+		}),
+		signal,
+	});
+	if (
+		typeof data?.id !== "string" ||
+		data.id.length === 0 ||
+		typeof data.hollandCode !== "string" ||
+		typeof data.createdAt !== "string" ||
+		!(data.expiresAt === null || typeof data.expiresAt === "string")
+	) {
+		throw new ApiProtocolError(new Error("Invalid saved quiz result"));
+	}
+	return data;
+}
+
+export function sharedQuizResultOptions(id: string, locale: "bs" | "en") {
+	return {
+		queryKey: ["quiz", "shared-result", id, locale] as const,
+		queryFn: async ({ signal }: { signal: AbortSignal }) => {
+			const data = await requestJson<SharedQuizResult>(
+				`/api/quiz/results/${encodeURIComponent(id)}?locale=${locale}`,
+				{ signal },
+			);
+			const s = data?.scores;
+			const p = data?.preferences;
+			if (
+				typeof data?.id !== "string" ||
+				!s ||
+				typeof s.r !== "number" ||
+				typeof s.i !== "number" ||
+				typeof s.a !== "number" ||
+				typeof s.s !== "number" ||
+				typeof s.e !== "number" ||
+				typeof s.c !== "number" ||
+				!p ||
+				!Array.isArray(p.subjects) ||
+				!Array.isArray(data.occupations) ||
+				typeof data.createdAt !== "string"
+			) {
+				throw new ApiProtocolError(new Error("Invalid shared quiz result"));
+			}
+			return data;
+		},
+		staleTime: CATALOG_CACHE_TTL_MS,
+		gcTime: typeof window === "undefined" ? Infinity : 10 * 60_000,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+		retry: false,
+		networkMode: "always" as const,
+	};
+}
+
+export function catalogProgramOptions(
+	{ uni, faculty, program }: { uni: string; faculty: string; program: string },
+	locale: "bs" | "en",
+) {
+	const path = [uni, faculty, program].map(encodeURIComponent).join("/");
+	return {
+		...catalogQueryDefaults,
+		queryKey: ["catalog", "program", path, locale] as const,
+		queryFn: async ({ signal }: { signal: AbortSignal }) => {
+			const data = await requestJson<CatalogProgram>(
+				`/api/catalog/programs/${path}?locale=${locale}`,
+				{ signal },
+			);
+			if (typeof data?.name !== "string")
+				throw new ApiProtocolError(new Error("Invalid program"));
+			return data;
+		},
+	};
 }

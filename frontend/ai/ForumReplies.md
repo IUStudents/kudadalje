@@ -1,415 +1,64 @@
-# Task 13 — Forum comments and replies
+# Task 13 — University discussions and public profiles
 
-**Status** · Planned, awaiting implementation
+**Implemented and verified locally · 25 December 2026 · `feat/forum-replies`**
 
-**Priority** · P2 · [Frontend priority queue](FrontendPriorityQueue.md#13-forum-comments-and-replies)
+A student can ask a question, another member can reply, and both can find their contributions on the dashboard. Deleting the question preserves the reply under a closed discussion. [Task 12](ForumQuestions.md) and [Step 12.5](Step12.5.md) describe the earlier demo. Its tab-local data is neither read by the live forum nor uploaded.
 
-**Dependencies** · [Task 12 — Forum questions](ForumQuestions.md) and [Task 12.5 — Edit and delete questions](Step12.5.md)
+## Release prerequisites
 
-**Estimated effort** · 4–6 working days, including the database migration and API integration
+1. Apply [the migration](../../backend/prisma/migrations/20261225132000_forum_questions/migration.sql) before rolling out the API. It preserves existing IDs and reply relationships, adds content revisions and edit and deletion timestamps, and replaces the question length checks.
+2. Deploy the backend before the frontend. Both use the unversioned API. [Task 14](ForumVoting.md) adds the voting response and removal endpoints. Reporting and staff interfaces are unchanged.
+3. Verify that `unsa`, `ius`, `ssst` and `ibu` exist as reviewed, published, non-deleted universities. [Catalog imports](../../backend/prisma/catalog/README.md) create drafts. The synthetic seed uses different slugs. Do not automatically publish imports or load test fixtures on staging.
+4. Confirm the student journey on staging with two accounts. Missing, draft, deleted or archived universities have an unavailable forum notice. The local university catalog remains usable.
 
-## 1. Summary
+## API and persistence
 
-Connect university forums to the existing Fastify API and PostgreSQL database. Preserve question creation, editing and deletion, then add replies and synchronize activity with the dashboard.
+[Fastify routes](../../backend/src/modules/forum/forum.routes.ts) and [Zod contracts](../../backend/src/contracts/forum.ts) use these paths relative to `/api/forum`.
 
-The forum currently uses demo accounts and tab-local storage. Authentication and dashboard activity already use the API. The original queue estimate of 1–1.5 days covers the reply interface. The expanded estimate includes moving the existing question features to the API.
-
-### Agreed decisions
-
-| Feature | Decision |
-| --- | --- |
-| Storage | PostgreSQL through the existing Fastify API |
-| Who can reply | All authenticated roles, including high school students |
-| Guests | Read questions and replies, sign in to participate |
-| Author identity | First name and last initial, with localized role |
-| Question title | Required, maximum 150 characters |
-| Question details | Optional, maximum 3,000 characters |
-| Reply | Required, maximum 2,000 characters |
-| Reply structure | One chronological list per question, oldest first |
-| Language | Preserve submitted text in its original language |
-| Question deletion | Remove the question text and author, retain existing replies under a localized notice and close the thread |
-
-Voting remains Task 14. Nested reply creation, reply editing and deletion, notifications and new moderation interfaces are outside Task 13.
-
-## 2. Phase A — Backend and database prerequisites
-
-**Estimated effort** · 1–1.5 days
-
-### Database migration
-
-Create a forward-compatible Prisma migration that preserves existing questions and replies.
-
-- Increase the question title limit from 100 to 150 characters.
-- Increase the body limit from 2,000 to 3,000 characters. Store omitted details as an empty string.
-- Add nullable `editedAt` and `deletedAt` timestamps to questions.
-- Allow empty titles exclusively for deleted questions.
-- Preserve existing UUIDs, author relationships, publication timestamps and reply relationships.
-- Keep the existing PostgreSQL trigger responsible for updating `reply_count` and `last_activity_at`. Avoid duplicate increments in application code.
-
-Existing database questions require no text conversion. Leave browser-stored demo submissions untouched and exclude them from the live forum.
-
-### API endpoints
-
-Extend the existing forum routes, service, repository and mappers. Keep Zod contracts and frontend types aligned.
-
-| Method | Endpoint | Work |
+| Method | Path | Behavior |
 | --- | --- | --- |
-| GET | `/api/forum/universities/:slug/questions` | Extend question and author responses |
-| POST | `/api/forum/universities/:slug/questions` | Update validation and allow optional details |
-| GET | `/api/forum/questions/:id` | Retrieve a single question for direct links |
-| PATCH | `/api/forum/questions/:id` | Allow the author to edit a question |
-| DELETE | `/api/forum/questions/:id` | Allow the author to delete a question |
-| GET | `/api/forum/questions/:id/replies` | Strengthen visibility checks and return author labels |
-| POST | `/api/forum/questions/:id/replies` | Strengthen validation and thread availability checks |
+| GET | `/universities/:slug/questions` | Visible questions, 20 per page by default. The UI requests recent first, with ID as a tie-breaker. |
+| POST | `/universities/:slug/questions` | Authenticated question. Trim the required title (150 maximum) and optional body (3,000 maximum, empty by default). |
+| GET | `/questions/:id` | Resolve a direct link, including the university slug. |
+| PATCH | `/questions/:id` | Author submits title, body and revision. A stale revision returns 409 and `stale_question`. Unchanged text preserves the revision and edited timestamp. |
+| DELETE | `/questions/:id` | Author clears attribution and text, locks the thread and receives the updated question. |
+| GET | `/questions/:id/replies` | All visible replies in chronological order, oldest first, then ID. |
+| POST | `/questions/:id/replies` | Authenticated, trimmed plain text, 1–2,000 characters. Omit `parentId` for a direct reply. For a nested reply, send the visible parent’s ID in the same question. The server assigns depth 0 through 5. |
 
-### Author information and permissions
+- [x] All six authenticated roles can ask and answer. The server enforces ownership, publication, visibility and thread availability. Guests can read.
+- [x] PostgreSQL locks serialize competing edits, replies and deletions. The existing trigger maintains visible reply counts and last activity. The application does not increment database counts.
+- [x] Author deletion is independent of moderation status. A deleted question is visible only as a closed notice while visible replies remain. It disappears from Posts. Reply authors retain their contributions. Deleting an account detaches its authorship while retaining the text.
+- [x] `GET /api/users/profile/:username` returns a limited profile or a members-only notice for guests. Forum labels show a first name, surname initial and localized role. The profile link retains the originating university, faculty, question and optional reply. Unavailable authors have no name, role or link.
 
-Extend public forum author responses with a server-generated display label.
+## Frontend behavior
 
-```ts
-type ForumAuthor = {
-  id: string | null;
-  displayName: string | null;
-  role: AuthRole;
-};
-```
+- [x] [University forum](../src/components/universities/UniversityForum.tsx) loads through [TanStack Query](../src/lib/forum/api.ts) after hydration. Replies start collapsed and load on expansion, direct navigation or successful posting. The forum provides localized empty, loading, retry and unavailable states.
+- [x] One question or reply editor can be active at a time. Keep drafts during faculty and language changes and recoverable errors. Escape or Cancel prompts before discarding changes. Enter inserts a newline. Ctrl/Cmd + Enter submits a reply. Pending writes cannot be submitted again.
+- [x] Login returns to the validated university and intended composer, including a selected parent reply. Ordinary sign-in keeps its dashboard destination. A bookmark intent takes priority.
+- [x] **Task 13.1** groups visible replies by parent, oldest siblings first. A visible reply whose parent is hidden starts its own branch. Direct replies can have five nested levels. Closed discussions and replies at depth five have no Reply action.
+- [x] Each inline editor opens below its target. Cancel returns focus to that target’s action. Posting expands the discussion and focuses the new reply. While editing a nested reply, the thread stays expanded. Narrow screens use smaller indents.
+- [x] Load more questions requests another 20 questions. Expanding a question fetches its full visible reply list, including descendants. The count includes all levels.
+- [x] Dashboard Posts uses the shared question editor and deletion dialog. Replies links to the exact contribution. Changes invalidate the owner’s Posts and Replies across locales. Public submissions keep their original text.
+- [x] Question links use `/universities/ius#<question-id>`. Reply links use `/en/universities/ius?question=<question-id>#reply-<reply-id>`. Off-page targets use the single-question endpoint and appear once. Missing targets get a localized notice.
+- [x] Bosnian and English notices describe public posting, profile visibility, CSV export and retained text after account deletion. [Task 14](ForumVoting.md) added voting on questions and nested replies. Reply editing, deletion and notifications remain outside this feature.
 
-For example, show **Amar K. · University student** on a question or reply.
+## Verification
 
-- Generate the abbreviated name on the server. The existing account display name can contain a full surname.
-- Exclude full surnames, email addresses and private profile fields from public responses.
-- For unavailable authors, display a localized deleted-user label and omit the role.
-- Render author information as plain text until real public profiles are integrated. Avoid linking real authors to demo identities.
-- Retain the existing `answerQuestion: "*"` capability and require authentication for writes.
-- Update outdated role descriptions in both blueprints and the forum service comments.
+The [frontend tracker](kudadalje-agent-docs/progress/feat/forum-replies.md) and [backend tracker](../../backend/ai/kudadalje-agent-docs/progress/feat/forum-replies.md) record the runs. No shared database or deployment was changed.
 
-### Question editing
-
-- Check ownership and thread availability on the server. Accept only editable content and the original version needed for conflict detection.
-- Preserve the question ID, university, author, publication date and chronological position.
-- Set `editedAt` only when normalized content changes. Show an edited indicator with an accessible edit date.
-- Reject stale edits and retain the draft so the author can review the latest saved version.
-- Prevent edits to locked, deleted or moderated questions.
-
-### Question deletion
-
-| Situation | Result |
+| Check | Local result |
 | --- | --- |
-| Question has no replies | Remove it from the public forum and the author's Posts |
-| Question has replies | Clear its title, details and author association, retain replies and lock the thread |
-| Another user attempts deletion | Reject the request |
-| Question is already deleted | Prevent further changes |
+| Prisma generation, backend typecheck and build | Passed. All eight migrations applied to disposable PostgreSQL 18. |
+| Backend Vitest | 145 passed, including publication, ownership, stale revisions, reply visibility, concurrent writes and account deletion. |
+| Frontend Biome CI, typecheck and production build | Passed |
+| Frontend tests | 15 Vitest and 60 Node tests passed. One additional concurrent SSR check passed. |
+| [Chrome integration](../tests/forum.browser.mjs) | Three accounts, 360/768/1024/1440px, light and dark, BS and EN. Covered nested guest return, all five indent levels, cancel and post focus, profile and dashboard returns, failed submission and retry, conflicting edits, page-two links and deletion preserving nested replies. |
 
-Coordinate deletion and concurrent reply creation in a database transaction. Preserve other authors' replies even if a reply arrives while deletion is in progress.
+The three browser sessions share the loopback address. After the pagination test, the suite uses the API rate-limit headers to wait for a fresh request window if necessary. Allow an extra minute for this step.
 
-Deleted questions with visible replies remain accessible under a localized notice. Remove them from the original author's Posts. Keep the replies in their respective authors' dashboards, with the deletion notice in place of the original title.
+For a repeat run, use a disposable database named `forum_test` with all migrations applied and a separate Redis instance. Point `DATABASE_URL_TEST` at this database for backend integration tests. Load the [four-university fixture](../../backend/test/fixtures/forum.sql) only there. Serve the built frontend and API on the same loopback origin with email verification disabled for synthetic accounts. From `frontend/` run `node --test tests/forum.ssr.mjs` after building. Set `FORUM_TEST_URL` to the isolated origin (127.0.0.1), make Playwright available to Node and run `node --test tests/forum.browser.mjs` with Chrome installed. This creates test accounts and posts.
 
-Keep author deletion separate from moderation status. A later moderation action must never restore the cleared content or reopen an author-deleted thread.
+### Remaining release checks
 
-### Reply creation
-
-Send a plain-text body to the existing reply endpoint.
-
-```json
-{
-  "body": "My experience with this faculty was very positive."
-}
-```
-
-- Derive the author from the authenticated session.
-- Trim surrounding whitespace and reject empty submissions or content exceeding 2,000 characters.
-- Preserve internal spacing, line breaks and Unicode characters.
-- Omit `parentId` for all new frontend submissions.
-- Reject replies to missing, hidden, deleted or locked questions. Verify that the university remains available.
-- Return the created reply with its generated ID, author and timestamp.
-
-Public reply retrieval must check the parent question's visibility. Keep visible replies readable on locked threads and retained deletion notices.
-
-## 3. Phase B — Connect the existing forum to the API
-
-**Estimated effort** · 1 day
-
-### Replace demo dependencies
-
-Refactor `UniversityForum`, `ForumThreadCard`, `ForumAuthor` and the question management components to use real authentication and API data.
-
-- Replace forum usage of `useDemoSession()` with `useAuth()`.
-- Replace local discussion generation with TanStack Query.
-- Reuse the authenticated API client, error handling and request cancellation. Keep browser-only requests out of SSR.
-- Remove demo storage notices from the live forum.
-- Preserve the current forum layout, typography, colors and spacing.
-- Leave unrelated demo features intact.
-
-Verify the four frontend university slugs against the target database. If any are missing, use the [existing catalog import process](../../backend/prisma/catalog/README.md).
-
-| University | Slug |
-| --- | --- |
-| University of Sarajevo | `unsa` |
-| International University of Sarajevo | `ius` |
-| Sarajevo School of Science and Technology | `ssst` |
-| International Burch University | `ibu` |
-
-### Question loading
-
-- Load 20 questions initially, newest first. Provide a localized **Load more questions** button.
-- Use stable UUIDs for React keys and direct links.
-- Display a loading skeleton, empty state and retryable error state.
-- Keep the university page usable when the forum API fails.
-- Preserve loaded questions and open editors during faculty selection changes.
-
-### Preserve Tasks 12 and 12.5
-
-Connect the existing question form, edit controls and delete confirmation dialog to the API. Preserve character counters, validation, cancellation, discard confirmation, focus restoration and duplicate submission prevention.
-
-Restore question management controls in Dashboard → Posts using the same shared logic. Explain the effect of deletion on existing replies in the confirmation dialog.
-
-## 4. Phase C — Reply interface
-
-**Estimated effort** · 1–1.5 days
-
-### Default question card
-
-Add **Reply** beside the reply count. Keep question management controls aligned to the right when available.
-
-```text
-┌───────────────────────────────────────────────────────────┐
-│ Amar K. · High school student                 23 Dec 2026 │
-│                                                           │
-│ Is the entrance exam difficult?                            │
-│                                                           │
-│ How much preparation would you recommend?                  │
-│                                                           │
-│ ───────────────────────────────────────────────────────── │
-│ 2 replies     ↩ Reply                    ✎ Edit   Delete  │
-│                                                           │
-│   Amina H. · University student               23 Dec 2026 │
-│   I started preparing about two months before the exam.   │
-│                                                           │
-│   Tarik M. · Alumni                           23 Dec 2026 │
-│   Practising previous exams helped me the most.           │
-└───────────────────────────────────────────────────────────┘
-```
-
-### Expanded reply form
-
-Clicking **Reply** opens an inline composer below the question footer and above its replies. Reuse the question form's input styling, focus treatment, buttons and theme tokens.
-
-```text
-┌───────────────────────────────────────────────────────────┐
-│ 2 replies     ↩ Reply                                     │
-│                                                           │
-│ Your reply                                                │
-│ ┌───────────────────────────────────────────────────────┐ │
-│ │ Write your reply...                                   │ │
-│ │                                                       │ │
-│ │                                                       │ │
-│ └───────────────────────────────────────────────────────┘ │
-│                                              0 / 2,000    │
-│                                                           │
-│                              [ Cancel ] [ Post reply ]    │
-│                                                           │
-│ ───────────────────────────────────────────────────────── │
-│   Existing replies...                                     │
-└───────────────────────────────────────────────────────────┘
-```
-
-### Composer behavior
-
-- Focus the textarea on opening. Allow one active question or reply editor per university page.
-- Expand the textarea as the user types, up to a maximum height. Show a live character counter.
-- Disable submission for empty, whitespace-only or invalid content.
-- Keep Enter available for line breaks. Support Ctrl/Cmd + Enter to submit.
-- Support Escape and Cancel to close. Restore focus to the initiating control.
-- Prompt before discarding unsaved changes or switching editors.
-- Preserve drafts during faculty changes, language switches and temporary authentication revalidation.
-- Clear drafts when leaving the university, signing out or changing accounts.
-
-### Submission states
-
-| State | Behavior |
-| --- | --- |
-| Empty | Disable submission |
-| Writing | Update counter and validation |
-| Submitting | Disable repeated submission and show progress |
-| Success | Close composer, display reply and update count |
-| Network failure | Preserve draft and allow retry |
-| Expired session | Prompt for authentication |
-| Locked or deleted thread | Refresh thread state and explain why submission failed |
-
-After success, scroll to and focus the new reply. Announce the result to screen readers and keep the reply clear of the sticky header.
-
-### Reply list
-
-- Display replies oldest first, breaking timestamp ties by ID.
-- Show abbreviated author names, localized roles and dates.
-- Preserve line breaks and wrap long words and URLs. Render submissions as escaped plain text.
-- Display existing nested database replies in the same flat chronological list.
-- Load replies when their thread is expanded or reaches the visible area.
-- Allow users to collapse and reopen replies without losing loaded data.
-- Avoid individual author and translation requests for each reply.
-
-### Guest experience
-
-Guests can read publicly available questions and replies. Replace **Reply** with **Sign in to reply**.
-
-Extend the existing forum login intent to carry the university, selected faculty and question. On successful login, return to the original localized page, focus the question and open the reply composer. Preserve normal dashboard redirects and existing bookmark intent behavior.
-
-### Deleted questions
-
-```text
-┌───────────────────────────────────────────────────────────┐
-│ This question was deleted by its author.                  │
-│ Existing replies are preserved. This discussion is closed.│
-│                                                           │
-│ 2 replies                                                 │
-│                                                           │
-│   Amina H. · University student               23 Dec 2026 │
-│   I started preparing about two months before the exam.   │
-└───────────────────────────────────────────────────────────┘
-```
-
-Hide the original question content, author identity and writing controls.
-
-## 5. Phase D — Dashboard and navigation integration
-
-**Estimated effort** · 0.5–1 day
-
-### Dashboard → Replies
-
-Reuse the authenticated `/api/users/me/replies` endpoint. Include replies written on the user's own questions.
-
-Each reply card should show the parent question title or localized deletion notice, original reply content, publication date, existing status and score, and a link to the exact reply in its university forum.
-
-### Dashboard → Posts
-
-- Refresh reply counts after successful submissions.
-- Reflect question edits and deletions. Display the edited indicator where applicable.
-- Preserve the selected dashboard tab and scroll position during management operations.
-
-### Direct links
-
-Preserve existing question links and introduce precise reply links.
-
-```text
-/universities/unsa#<question-id>
-/en/universities/unsa?question=<question-id>#reply-<reply-id>
-```
-
-Validate the new question search parameter alongside the existing faculty selection. If a linked question falls outside the initially loaded page, fetch it through the single-question endpoint, verify its university, render it once and focus the requested content. Expand the reply list before focusing a reply.
-
-Handle inaccessible or removed targets with a localized explanation.
-
-### Cache synchronization
-
-Use dedicated TanStack Query keys for forum questions, individual threads and reply lists.
-
-After a successful reply, perform the following steps.
-
-1. Insert the returned reply into the loaded list exactly once.
-2. Update the displayed reply count.
-3. Refresh the affected question and university discussion queries.
-4. Invalidate the authenticated user's dashboard Posts and Replies queries across both locales.
-5. Reconcile displayed data with the server response.
-
-Prevent concurrent duplicate submissions. Disable automatic retries for write requests. Ignore stale responses after an account or university change.
-
-## 6. Localization, accessibility and responsive design
-
-Add matching Bosnian and English translations to the existing university and profile namespaces. Include accessible labels, validation, loading states, confirmations and errors.
-
-| English | Bosnian |
-| --- | --- |
-| Reply | Odgovori |
-| Your reply | Tvoj odgovor |
-| Write your reply... | Napiši svoj odgovor... |
-| Post reply | Objavi odgovor |
-| Sign in to reply | Prijavi se da odgovoriš |
-| No replies yet | Još nema odgovora |
-| Your reply has been posted. | Tvoj odgovor je objavljen. |
-| This discussion is closed. | Ova rasprava je zatvorena. |
-| This question was deleted by its author. | Autor je izbrisao ovo pitanje. |
-| Deleted user | Izbrisani korisnik |
-
-Implement correct Bosnian and English reply-count pluralization. Language changes must preserve original question and reply content, identifiers, navigation targets and active drafts. Use unprefixed Bosnian routes and `/en` for English frontend routes.
-
-### Responsive requirements
-
-- Support widths from 360px and touch targets of at least 44 × 44px.
-- Allow footer actions to wrap naturally on mobile. Reduce reply indentation on narrow screens.
-- Prevent horizontal overflow from long submissions.
-- Support light and dark themes using existing design tokens.
-- Provide visible labels, keyboard focus states and accessible status announcements.
-
-## 7. Testing and acceptance criteria
-
-**Estimated effort** · 0.5–1 day
-
-### Backend coverage
-
-- [ ] Every authenticated role can ask and reply.
-- [ ] Guests can read but cannot submit.
-- [ ] Authors can edit and delete only their own questions.
-- [ ] Question and reply length boundaries are enforced.
-- [ ] Title-only questions are accepted.
-- [ ] Locked, hidden and deleted threads reject new replies.
-- [ ] Deleted questions preserve other users' replies.
-- [ ] Concurrent deletion and reply creation cannot lose contributions.
-- [ ] PostgreSQL maintains accurate visible reply counts.
-- [ ] Public responses contain no private author fields.
-
-### Frontend coverage
-
-- [ ] Open, write, cancel, discard and submit a reply.
-- [ ] Preserve drafts after recoverable failures.
-- [ ] Prevent double submissions.
-- [ ] Update reply counts immediately.
-- [ ] Verify persistence after refresh and signing in again.
-- [ ] Verify activity from two separate authenticated accounts.
-- [ ] Verify dashboard links to questions beyond the first page.
-- [ ] Verify guest login returns to the correct composer.
-- [ ] Preserve original submissions when switching between BS and EN.
-- [ ] Check question creation, editing and deletion for regressions.
-- [ ] Verify faculty switching and existing header controls.
-- [ ] Check SSR and hydration without browser-only API errors.
-- [ ] Test keyboard navigation, screen reader announcements and both themes.
-- [ ] Test at 360px, 768px, 1024px and desktop widths.
-
-### Verification commands
-
-Run the required frontend checks from `frontend/` after code changes.
-
-```sh
-npx @biomejs/biome ci .
-npm run check
-npm run build
-git diff --check
-```
-
-Run the applicable automated frontend suites and browser integration checks against `http://localhost:8080`.
-
-Backend verification includes `npm run typecheck`, `npm test` and `npm run build`. Follow the [backend guide](../../backend/ai/AGENTS.md) for explicit execution authorization and record any checks that were skipped.
-
-## 8. Implementation order and documentation
-
-| Order | Deliverable | Estimate |
-| --- | --- | --- |
-| 1 | Database migration and API contracts | 0.5 day |
-| 2 | Question management, deletion and permissions | 0.5–1 day |
-| 3 | Replace demo forum with live API data | 1 day |
-| 4 | Reply composer and reply list | 1–1.5 days |
-| 5 | Dashboard synchronization and navigation | 0.5–1 day |
-| 6 | Testing, accessibility and documentation | 0.5–1 day |
-| | **Total** | **4–6 days** |
-
-Deploy the database migration first, followed by the API changes and then the frontend integration.
-
-### Documentation checklist
-
-- [ ] Update this plan with the implementation handoff and verification results.
-- [ ] Update both blueprints with the agreed answering permissions.
-- [ ] Update Task 12 and 12.5 documentation to reflect database persistence.
-- [ ] Update relevant privacy and storage disclosures in both languages.
-- [ ] Record implementation actions and verification results in the current branch's frontend and backend trackers.
-- [ ] Mark Task 13 complete in the priority queue only after verification.
-
-**Completion criterion** · A signed-in high school student can ask a question, another authenticated user can reply from a separate session, both users can see the persisted discussion and accurate dashboard activity, and deleting the original question preserves the other user's contribution.
+- [ ] Verify published university coverage and the two-account flow on staging.
+- [ ] Manually verify announcements and focus with a screen reader in both languages.

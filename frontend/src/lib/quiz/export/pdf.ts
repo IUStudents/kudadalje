@@ -1,8 +1,10 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PageSizes, PDFDocument, type PDFFont, rgb } from "pdf-lib";
 import type { Locale } from "../../locale";
+import { formatMessage } from "../format";
 import type { QuizCopy, QuizResultSummary } from "../resultSummary";
 import { UnsupportedNameError } from "./download";
+import { renderEmblemPng } from "./emblem";
 import { canvasFont, type Face, installCanvasFont, loadFont } from "./fonts";
 import { colors, wrap } from "./layout";
 
@@ -69,10 +71,11 @@ export async function generateQuizPdf(
 			subset: true,
 			features: { liga: false, clig: false },
 		});
-	const [display, regular, bold] = await Promise.all([
+	const [display, regular, bold, watermark] = await Promise.all([
 		embed("display"),
 		embed("regular"),
 		embed("bold"),
+		renderEmblemPng(768).then((bytes) => doc.embedPng(bytes)),
 	]);
 
 	let page = doc.addPage(PageSizes.A4);
@@ -115,11 +118,22 @@ export async function generateQuizPdf(
 	function lines(value: string, font: PDFFont, size: number, available = span) {
 		return wrap(value, available, (line) => font.widthOfTextAtSize(line, size));
 	}
-	const footer = [t.results.placeholder, t.results.attribution].flatMap(
-		(line) => lines(line, regular, 9, span - 100),
+	const footer = [t.results.source, t.results.attribution].flatMap((line) =>
+		lines(line, regular, 9, span - 100),
 	);
 	const limit = height - left - footer.length * 13 - 24;
+	const watermarkSize = 340;
+	function drawWatermark() {
+		page.drawImage(watermark, {
+			x: (width - watermarkSize) / 2,
+			y: (height - watermarkSize) / 2,
+			width: watermarkSize,
+			height: watermarkSize,
+			opacity: 0.07,
+		});
+	}
 	function drawHeader() {
+		drawWatermark();
 		label("KudaDalje", left, 62, display, 20);
 		label(
 			".info",
@@ -186,6 +200,13 @@ export async function generateQuizPdf(
 	}
 	paragraph(t.results.profile.toUpperCase(), bold, 11, 19, wine);
 	paragraph(summary.profile.title, display, 24, 35);
+	if (summary.profile.code)
+		paragraph(
+			formatMessage(t.results.code, { code: summary.profile.code }),
+			bold,
+			11,
+			19,
+		);
 	for (const line of summary.profile.descriptions)
 		paragraph(line, regular, 11, 16);
 	if (summary.profile.flatMessage) {
@@ -204,23 +225,28 @@ export async function generateQuizPdf(
 		y += 22;
 	});
 	y += 16;
-	summary.programs.forEach((program, index) => {
+	summary.occupations.forEach((occupation, index) => {
+		const program = occupation.programs[0];
 		const inset = 34;
 		const title = lines(
-			program.name,
+			occupation.name,
 			bold,
 			12,
-			span - inset - bold.widthOfTextAtSize(program.matchLabel, 11) - 16,
+			span - inset - bold.widthOfTextAtSize(occupation.matchLabel, 11) - 16,
 		);
-		const reasons = lines(program.reason, regular, 10.5, span - inset);
-		const warnings = program.filterWarning
+		const reasons = [
+			occupation.reason,
+			program && `${t.results.studyHeading}: ${program.shortLabel}`,
+		].flatMap((text) => (text ? lines(text, regular, 10.5, span - inset) : []));
+		const warnings = program?.filterWarning
 			? lines(program.filterWarning, bold, 10.5, span - inset)
 			: [];
 		const block =
 			title.length * 17 + (reasons.length + warnings.length) * 15 + 26;
 		const showHeading = index === 0 || y + block > limit;
 		reserve(block + (showHeading ? 28 : 0));
-		if (showHeading) paragraph(t.results.programsHeading, bold, 13, 28, wine);
+		if (showHeading)
+			paragraph(t.results.occupationsHeading, bold, 13, 28, wine);
 		rect(left, y, span, 0.7);
 		y += 10;
 		rect(left, y - 1, 24, 19, gold);
@@ -230,7 +256,7 @@ export async function generateQuizPdf(
 			label(line, left + inset, y + 12, bold, 12);
 			y += 17;
 		}
-		aligned(program.matchLabel, matchBaseline, bold, 11);
+		aligned(occupation.matchLabel, matchBaseline, bold, 11);
 		y += 4;
 		for (const line of reasons) {
 			label(line, left + inset, y + 10.5, regular, 10.5);

@@ -29,5 +29,25 @@
 	"cons": "Nedostaci",
 	"pending": "Čekamo provjerene informacije o ovom programu.",
 	"insight": "Šta ti niko ne kaže",
-	"source": "Izvor"
+	"source": "Izvor",
+	"remote": {
+		"loading": "Učitavamo program…",
+		"errorTitle": "Program trenutno nije dostupan",
+		"errorText": "Nismo mogli učitati podatke o programu. Pokušaj ponovo.",
+		"retry": "Pokušaj ponovo",
+		"semesters": "Semestara: {count}",
+		"languages": {
+			"bs": "Bosanski / hrvatski / srpski",
+			"en": "Engleski"
+		},
+		"exam": {
+			"yes": "Da",
+			"no": "Ne"
+		},
+		"tuition": {
+			"yearly": "{amount} KM",
+			"budgetPlaces": "Ima budžetskih mjesta",
+			"both": "Ima budžetskih mjesta, inače {amount} KM"
+		}
+	}
 }

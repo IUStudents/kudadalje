@@ -122,11 +122,8 @@ services:
   seed:
     # Local-only profile; the staging workflow can invoke it only through an
     # explicit manual-dispatch opt-in. Production never starts this service.
+    # Reuses the migration image built by the `migrate` service above.
     image: ${MIGRATION_IMAGE:-kudadalje-backend-migration:local}
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      target: migration
     profiles: ["local"]
     restart: "no"
     environment:
@@ -156,7 +153,6 @@ services:
       REDIS_URL: ${REDIS_URL:?set REDIS_URL with redis service DNS in .env}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-sid}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
-      LOCALE_COOKIE_NAME: ${LOCALE_COOKIE_NAME:-kd_locale}
       EMAIL_VERIFICATION_ENABLED: ${EMAIL_VERIFICATION_ENABLED:-false}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8080}
       SMTP_HOST: ${SMTP_HOST:-smtp.example.com}

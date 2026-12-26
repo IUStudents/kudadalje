@@ -4,10 +4,22 @@
 		"remove": "Ukloni iz sačuvanih",
 		"signIn": "Prijavi se da sačuvaš „{name}“",
 		"added": "Sačuvano je „{name}“.",
-		"removed": "„{name}“ je uklonjeno iz sačuvanih."
+		"removed": "„{name}“ je uklonjeno iz sačuvanih.",
+		"checking": "Provjeravamo sačuvane stavke…",
+		"unavailable": "Ova stavka trenutno nije dostupna za čuvanje.",
+		"readFailure": "Ne možemo provjeriti sačuvane stavke.",
+		"writeFailure": "Čuvanje nije uspjelo. Pokušajte ponovo.",
+		"uncertain": "Rezultat čuvanja nije potvrđen."
 	},
 	"searchPlaceholder": "Pretraži program ili univerzitet",
 	"clearSearch": "Obriši pretragu",
+	"catalogSearch": {
+		"universityResults": "Univerziteti",
+		"programResults": "Studijski programi",
+		"loading": "Pretraga je u toku…",
+		"noResults": "Nema rezultata za ovu pretragu.",
+		"error": "Pretraga trenutno nije dostupna. Pokušajte ponovo."
+	},
 	"mobileNavigation": {
 		"destinations": {
 			"about": "O nama",

@@ -1,20 +1,17 @@
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
-import { localizeHref } from "../../data/navigation.ts";
+import {
+	localizeHref,
+	MOBILE_NAV_DESTINATIONS,
+} from "../../data/navigation.ts";
 import type { Locale } from "../../lib/locale.ts";
 import { Icon } from "../ui/Icon";
 import IconButton from "../ui/IconButton";
-import Logo from "./Logo";
 
-const destinations = [
-	"about",
-	"universities",
-	"compare",
-	"contact",
-	"quiz",
-] as const;
-const accountDestinations = ["login", "signup"] as const;
 const rootRoute = getRouteApi("__root__");
+
+const rowClass =
+	"flex min-h-11 w-full items-center rounded-leaf px-3 font-bold text-text no-underline hover:bg-alt focus-visible:outline-2 focus-visible:outline-text";
 
 export default function MenuButton({
 	onMenuClick,
@@ -29,38 +26,41 @@ export default function MenuButton({
 	const t = common.mobileNavigation;
 	const header = common.header;
 	const id = useId();
-	const dialog = useRef<HTMLDialogElement>(null);
+	const container = useRef<HTMLDivElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
-	const closeButton = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(false);
 	const router = useRouter();
 
 	useEffect(() => {
 		if (!open) return;
-		const panel = dialog.current;
-		const root = document.documentElement;
-		const previousOverflow = root.style.overflow;
-		root.style.overflow = "hidden";
-		const close = () => panel?.close();
-		const desktop = window.matchMedia("(min-width: 64rem)");
-		const onResize = () => {
-			if (desktop.matches) close();
-		};
-		const dismissOutside = (event: MouseEvent) => {
+		const closeOutside = (event: Event) => {
 			if (
-				event.target === panel &&
-				panel &&
-				event.clientY >= panel.getBoundingClientRect().bottom
+				event.target instanceof Node &&
+				!container.current?.contains(event.target)
 			)
-				close();
+				setOpen(false);
 		};
-		desktop.addEventListener("change", onResize);
-		panel?.addEventListener("click", dismissOutside);
-		const unsubscribe = router.subscribe("onBeforeNavigate", close);
+		const closeOnEscape = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") return;
+			setOpen(false);
+			trigger.current?.focus();
+		};
+		const desktop = window.matchMedia?.("(min-width: 64rem)");
+		const onResize = () => {
+			if (desktop?.matches) setOpen(false);
+		};
+		document.addEventListener("pointerdown", closeOutside);
+		document.addEventListener("focusin", closeOutside);
+		document.addEventListener("keydown", closeOnEscape);
+		desktop?.addEventListener("change", onResize);
+		const unsubscribe = router.subscribe("onBeforeNavigate", () =>
+			setOpen(false),
+		);
 		return () => {
-			root.style.overflow = previousOverflow;
-			desktop.removeEventListener("change", onResize);
-			panel?.removeEventListener("click", dismissOutside);
+			document.removeEventListener("pointerdown", closeOutside);
+			document.removeEventListener("focusin", closeOutside);
+			document.removeEventListener("keydown", closeOnEscape);
+			desktop?.removeEventListener("change", onResize);
 			unsubscribe();
 		};
 	}, [open, router]);
@@ -74,57 +74,42 @@ export default function MenuButton({
 			event.button !== 0
 		)
 			return;
-		dialog.current?.close();
+		setOpen(false);
 		if (event.currentTarget.pathname === window.location.pathname)
 			document
 				.querySelector<HTMLElement>("main h1")
 				?.focus({ preventScroll: true });
 	};
+
 	return (
-		<>
+		<div ref={container} className="relative lg:hidden">
 			<IconButton
 				ref={trigger}
 				aria-label={header.menu}
 				aria-controls={id}
 				aria-expanded={open}
-				aria-haspopup="dialog"
 				variant="alt"
-				className="lg:hidden"
 				onClick={() => {
 					trigger.current?.focus();
-					dialog.current?.showModal();
-					closeButton.current?.focus();
-					setOpen(true);
+					setOpen((prev) => !prev);
 					onMenuClick?.();
 				}}
 			>
 				<Icon name="mobile-menu" className="size-6" />
 			</IconButton>
-			<dialog
+			<div
 				id={id}
-				ref={dialog}
-				aria-label={header.primaryNavLabel}
-				onClose={() => setOpen(false)}
-				className="visible fixed inset-x-0 top-0 bottom-auto m-0 max-h-dvh w-full max-w-none overflow-y-auto overscroll-contain bg-transparent text-text backdrop:bg-menu-backdrop backdrop:backdrop-blur-lg"
+				hidden={!open}
+				className="absolute top-full right-0 mt-3 max-h-[calc(100dvh-5rem)] w-67 max-w-[calc(100vw-2.5rem)] overflow-y-auto overscroll-contain rounded-campus border-[1.5px] border-sage bg-surface p-2 text-text shadow-lg"
 			>
-				<div className="flex h-16 items-center justify-between px-5">
-					<Logo onClick={closeForLink} />
-					<IconButton
-						ref={closeButton}
-						aria-label={t.close}
-						onClick={() => dialog.current?.close()}
-					>
-						<Icon name="close" className="size-7" />
-					</IconButton>
-				</div>
-				<nav aria-label={header.primaryNavLabel} className="pt-4.5 pb-11">
-					<ul className="grid gap-1.75">
-						{destinations.map((key) => (
+				<nav aria-label={header.primaryNavLabel}>
+					<ul className="grid gap-0.5">
+						{MOBILE_NAV_DESTINATIONS.map((key) => (
 							<li key={key}>
 								<Link
 									to={localizeHref(`/${key}`, routeLocale)}
 									onClick={closeForLink}
-									className="flex min-h-12.5 items-center justify-center text-base font-bold hover:underline focus-visible:-outline-offset-2"
+									className={rowClass}
 								>
 									{t.destinations[key]}
 								</Link>
@@ -132,21 +117,25 @@ export default function MenuButton({
 						))}
 					</ul>
 					{showAuth && (
-						<div className="mx-auto mt-13.25 grid w-50 gap-1.25">
-							{accountDestinations.map((key) => (
-								<Link
-									key={key}
-									to={localizeHref(`/${key}`, routeLocale)}
-									onClick={closeForLink}
-									className={`flex min-h-13 items-center justify-center rounded-leaf border-2 text-base font-bold uppercase hover:underline ${key === "login" ? "border-btn-primary-border bg-btn-primary-bg text-btn-primary-text" : "border-btn-primary-bg text-text"}`}
-								>
-									{t.destinations[key]}
-								</Link>
-							))}
+						<div className="mt-2 grid gap-1.5 border-t border-sage pt-2">
+							<Link
+								to={localizeHref("/login", routeLocale)}
+								onClick={closeForLink}
+								className="flex min-h-11 w-full items-center justify-center rounded-leaf border-2 border-transparent px-3 font-bold text-text no-underline hover:bg-alt focus-visible:outline-2 focus-visible:outline-text"
+							>
+								{t.destinations.login}
+							</Link>
+							<Link
+								to={localizeHref("/signup", routeLocale)}
+								onClick={closeForLink}
+								className="flex min-h-11 w-full items-center justify-center rounded-leaf border-2 border-transparent bg-alt px-3 font-bold text-text no-underline transition-[filter,background-color,border-color] duration-200 hover:border-text hover:bg-transparent hover:brightness-95 focus-visible:outline-2 focus-visible:outline-text"
+							>
+								{t.destinations.signup}
+							</Link>
 						</div>
 					)}
 				</nav>
-			</dialog>
-		</>
+			</div>
+		</div>
 	);
 }

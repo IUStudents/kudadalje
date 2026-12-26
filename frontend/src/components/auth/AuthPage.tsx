@@ -14,6 +14,7 @@ import {
 	UnauthenticatedError,
 } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { sanitizeRedirect } from "../../lib/authRedirect";
 import { resolveBookmarkIntent } from "../../lib/bookmarkIntent";
 import { resolveForumIntent } from "../../lib/forum/intent";
 import type { Translations } from "../../lib/locale.ts";
@@ -25,6 +26,9 @@ import Container from "../ui/Container";
 import { link } from "../ui/FormField";
 import LoginForm from "./LoginForm";
 import RegisterForm from "./RegisterForm";
+import SignupVerificationModal, {
+	type VerificationDelivery,
+} from "./SignupVerificationModal";
 import type { Mode } from "./useAuthModeTransition";
 
 const localeRoute = getRouteApi("/{-$locale}");
@@ -112,11 +116,13 @@ export default function AuthPage({
 	const bookmarkIntent = useLocation({
 		select: (location) => location.state.bookmarkIntent,
 	});
-	const bookmark = !user
-		? resolveBookmarkIntent(bookmarkIntent, locale)
-		: undefined;
+	const bookmark = resolveBookmarkIntent(bookmarkIntent, locale);
 	const forumIntent = useLocation({
 		select: (location) => location.state.forumIntent,
+	});
+	const redirect = useLocation({
+		select: (location) =>
+			sanitizeRedirect(new URLSearchParams(location.searchStr).get("redirect")),
 	});
 	const forum =
 		!user && !bookmark ? resolveForumIntent(forumIntent, locale) : undefined;
@@ -141,16 +147,55 @@ export default function AuthPage({
 	const registrationNotice = useLocation({
 		select: (location) => location.state.registrationNotice,
 	});
+	const [verificationModal, setVerificationModal] = useState<{
+		email: string;
+		delivery: VerificationDelivery;
+	} | null>(null);
 
 	useEffect(() => {
 		if (!signup && verified && user) {
+			if (bookmark) {
+				void navigate({
+					...bookmark.destination,
+					state: { bookmarkIntent },
+					replace: true,
+				});
+				return;
+			}
+			const destination =
+				!bookmarkIntent && resolveForumIntent(forumIntent, locale);
+			if (destination) {
+				void navigate({
+					...destination,
+					state: forumIntent?.vote ? {} : { openComposer: destination.hash },
+					replace: true,
+				});
+				return;
+			}
+			if (redirect) {
+				void navigate({
+					href: redirect,
+					replace: true,
+				});
+				return;
+			}
 			void navigate({
 				to: "/{-$locale}/dashboard",
 				params: { locale: locale === "en" ? "en" : undefined },
 				replace: true,
 			});
 		}
-	}, [locale, navigate, signup, user, verified]);
+	}, [
+		bookmark,
+		bookmarkIntent,
+		forumIntent,
+		locale,
+		navigate,
+		redirect,
+		signup,
+		user,
+		verified,
+	]);
 
 	// A switch remounts the page, so focus the incoming form's first field on
 	// mount only when the previous page was the partner route.
@@ -169,8 +214,9 @@ export default function AuthPage({
 		void navigate({
 			to: nextMode === "signup" ? "/{-$locale}/signup" : "/{-$locale}/login",
 			params: (prev) => ({ ...prev }),
+			search: redirect ? { redirect } : {},
 			state: { bookmarkIntent, forumIntent },
-			replace: !!(bookmark || forum),
+			replace: !!(bookmark || forum || redirect),
 		});
 	}
 
@@ -209,16 +255,13 @@ export default function AuthPage({
 				void navigate({
 					to: "/{-$locale}/login",
 					params: { locale: locale === "en" ? "en" : undefined },
-					state: { registrationNotice: "created" },
+					search: redirect ? { redirect } : {},
+					state: { registrationNotice: "created", forumIntent, bookmarkIntent },
 				});
 			} else {
-				void navigate({
-					to: "/{-$locale}/signup/verification",
-					params: { locale: locale === "en" ? "en" : undefined },
-					state: {
-						registrationNotice:
-							result.emailDelivery === "sent" ? "sent" : "failed",
-					},
+				setVerificationModal({
+					email: result.user.email,
+					delivery: result.emailDelivery === "sent" ? "sent" : "failed",
 				});
 			}
 			return true;
@@ -307,7 +350,7 @@ export default function AuthPage({
 								{t.login.authCheckError}
 							</p>
 						)}
-						{bookmark && !signup && (
+						{bookmark && !signup && !user && (
 							<p
 								role="status"
 								className="mb-4 rounded-leaf bg-alt px-4 py-3 font-bold text-text wrap-anywhere"
@@ -371,6 +414,7 @@ export default function AuthPage({
 								className={link}
 								to={signup ? "/{-$locale}/login" : "/{-$locale}/signup"}
 								params={(prev) => ({ ...prev })}
+								search={redirect ? { redirect } : {}}
 								onClick={(event) => {
 									event.preventDefault();
 									switchModes();
@@ -398,6 +442,8 @@ export default function AuthPage({
 								className={`${link} mt-3 inline-block`}
 								to="/{-$locale}/signup/verification"
 								params={{ locale: locale === "en" ? "en" : undefined }}
+								search={redirect ? { redirect } : {}}
+								state={{ forumIntent, bookmarkIntent }}
 							>
 								{t.login.verificationAction}
 							</Link>
@@ -409,6 +455,28 @@ export default function AuthPage({
 				</p>
 			</section>
 			<Footer />
+			{signup && verificationModal && (
+				<SignupVerificationModal
+					email={verificationModal.email}
+					delivery={verificationModal.delivery}
+					copy={t.verification}
+					onClose={() => setVerificationModal(null)}
+					onGoToLogin={() => {
+						const { delivery } = verificationModal;
+						setVerificationModal(null);
+						void navigate({
+							to: "/{-$locale}/login",
+							params: { locale: locale === "en" ? "en" : undefined },
+							search: redirect ? { redirect } : {},
+							state: {
+								forumIntent,
+								bookmarkIntent,
+								registrationNotice: delivery,
+							},
+						});
+					}}
+				/>
+			)}
 		</BaseLayout>
 	);
 }

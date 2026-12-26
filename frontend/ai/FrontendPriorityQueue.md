@@ -2,9 +2,13 @@
 
 ## Strategy
 
-While the backend is in development, prioritize work that improves the student experience now and reduces rework during API integration. Each numbered task gets its own planning and implementation session.
+**Staging review · 25 December 2026.** Prioritize the [MVP student journey](OneWeekMVPDeliveryPlan.md#2-what-actually-needs-finishing). The numbered queue tracks the original UI tasks. A checked task can still depend on local data.
 
-The order reflects urgency, dependencies, development time and how much can be completed independently of the backend. Small fixes come first, followed by missing public pages, community features and staff tools.
+- Registration, signup verification, login, dashboard activity reads and settings are connected. Verify real email delivery, finish email-change confirmation and complete [dashboard acceptance](DashboardTabPlan.md).
+- Review the [draft catalog](../../backend/prisma/catalog/README.md) and enforce publication rules. Connect the program directory, [search](../../backend/ai/kudadalje-agent-docs/progress/feat/catalog-search-plan/catalog-search-plan.md), details and comparison.
+- Add persistent bookmark writes. Dashboard bookmark reads already use the API. The quiz and survey still need server integration. Check forum publication on staging.
+
+The phase totals below cover the original UI scope. Task 14’s revised estimate includes API integration and testing.
 
 | Priority | Focus | Estimated time |
 | --- | --- | --- |
@@ -32,14 +36,14 @@ The order reflects urgency, dependencies, development time and how much can be c
 | 11 | [x] [Quiz PDF and PNG export](QuizResultsExport.md) | 🟡 P2 | 1–2 days |
 | 12 | [x] [Forum question submission](ForumQuestions.md) | 🟡 P2 | 1–2 days |
 | 12.5 | [x] [Edit and delete forum questions](Step12.5.md) | 🟡 P2 | 4–6 h |
-| 13 | [Forum comments and replies](ForumReplies.md) | 🟡 P2 | 1–1.5 days |
-| 14 | Upvotes and downvotes | 🟡 P2 | 1–1.5 days |
+| 13 | [x] [Forum comments and replies](ForumReplies.md) | 🟡 P2 | 5–7 days |
+| 14 | [x] [Upvotes and downvotes](ForumVoting.md) | 🟡 P2 | 2–3 days |
 | 15 | Administrative architecture | 🔵 P3 | 1–2 days |
 | 16 | Admin panel | 🔵 P3 | 4–7 days |
 | 17 | Moderator panel | 🔵 P3 | 1–2 days |
 | 18 | Inline content editing | 🔵 P3 | 3–5 days |
 
-**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–9 are complete. Task 10 has a tested frontend with live coverage pending. Tasks 11, 12 and 12.5 are complete. Tasks 13–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
+**P0 completed on `fix/queue`.** See the [branch tracker](kudadalje-agent-docs/progress/fix/queue.md) for performance measurements and verification. Tasks 5–9 are complete. Task 10 has a tested frontend with live coverage pending. Tasks 11, 12 and 12.5 are complete. Tasks 13 and 14 passed local integration. Staging and manual screen-reader review remain open. Tasks 15–18 remain queued. The [legal page follow-ups](LegalPages.md#follow-up-checks) are tracked separately.
 
 ## Phase 1 — Fixes and shared UI improvements
 
@@ -169,31 +173,21 @@ Both languages support a printable A4 report and an anonymous 4:5 sharing card. 
 
 **1–2 days**
 
-All four demo roles can [ask a question](ForumQuestions.md) on a university page. The inline form requires a title of up to 150 characters and accepts optional details of up to 3,000 characters. Guests return to the same forum after demo login.
-
-Questions appear in the university forum, the author's Posts and the local account export. The demo preserves original text in the current tab. The handoff records API integration requirements and verification coverage.
+The [question form](ForumQuestions.md) submits to the API with a title up to 150 characters and optional details up to 3,000 characters.
 
 ### 12.5. [x] Edit and delete forum questions
 
-**4–6 hours · Builds on Task 12**
-
-[Step 12.5](Step12.5.md) lets authors edit and delete questions they submitted in the current tab. The controls appear on university forum cards and in Dashboard → Posts. Deletion requires confirmation with the question title. Prewritten examples remain read-only.
+[Question management](Step12.5.md) is shared between the university forum and Dashboard → Posts. A content revision prevents silent overwrites.
 
 ### 13. Forum comments and replies
 
-The [detailed implementation plan](ForumReplies.md) estimates 4–6 days including the migration of Tasks 12 and 12.5 to the live API. The estimate below covers the reply interface alone.
+**[x] Implemented and verified locally.** The [implementation handoff](ForumReplies.md) covers authenticated questions and nested replies, profile visibility, dashboard links, closed discussions, isolated test results and the remaining staging and accessibility checks.
 
-**1–1.5 days · Builds on Task 12**
+### 14. [x] Upvotes and downvotes
 
-Add a reply field below each question. Support writing, submitting and cancelling replies. Update reply counts and dashboard activity, show author details and roles, and preserve submissions in their original language.
+**2–3 days including integration · Builds on Tasks 12 and 13**
 
-Follow the agreed role permissions for answering questions. Start with one reply list per question.
-
-### 14. Upvotes and downvotes
-
-**1–1.5 days · Builds on Tasks 12 and 13**
-
-Create one voting component for questions and comments. Show upvote and downvote controls, visible counts and the user's current selection. Let users switch or remove a vote. Coordinate duplicate-vote prevention with the backend developer.
+[Forum voting](ForumVoting.md) is implemented and verified locally. Members can set, switch and remove a vote on other members’ questions and nested replies. The shared controls show the net score and the current member’s selection. Existing database keys prevent duplicates. Guests return to the same contribution after login and choose whether to vote.
 
 ## Phase 4 — Administration and content management
 
@@ -300,7 +294,7 @@ Administrative architecture
 
 ### Coordinate early with the backend developer
 
-Agree on program details and comparison data, forum submissions and voting, staff permissions, catalog editing, image uploads, translation management and administrative activity history. Early agreement reduces the risk of rebuilding frontend features during integration.
+Agree on program details and comparison data, staff permissions, catalog editing, image uploads, translation management and administrative activity history. Early agreement reduces the risk of rebuilding frontend features during integration.
 
 ### Definition of done for each task
 

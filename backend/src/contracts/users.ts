@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { passwordSchema } from "./auth.js";
-import { localeSchema, pageParamsSchema, uuidSchema } from "./common.js";
+import {
+	localeSchema,
+	pageParamsSchema,
+	slugSchema,
+	uuidSchema,
+} from "./common.js";
 
 export const profileSchema = z.object({
 	id: uuidSchema,
@@ -21,6 +26,24 @@ export const profileSchema = z.object({
 });
 
 export type Profile = z.infer<typeof profileSchema>;
+
+export const profileParamsSchema = z.object({
+	username: z.string().regex(/^[a-zA-Z0-9_]{3,30}$/),
+});
+export const publicProfileSchema = z.union([
+	z.object({ membersOnly: z.literal(true) }),
+	z.object({
+		membersOnly: z.literal(false),
+		profile: profileSchema.pick({
+			username: true,
+			firstName: true,
+			lastName: true,
+			role: true,
+			bio: true,
+			avatarUrl: true,
+		}),
+	}),
+]);
 
 export const updateProfileBodySchema = z.object({
 	avatarUrl: z.url().nullable().optional(),
@@ -61,6 +84,8 @@ const dashboardAuthorSchema = z.object({
 });
 
 export const dashboardPostSchema = z.object({
+	revision: z.number().int(),
+	editedAt: z.iso.datetime().nullable(),
 	id: uuidSchema,
 	universityId: uuidSchema,
 	universitySlug: z.string(),
@@ -88,6 +113,7 @@ export const dashboardReplySchema = z.object({
 	author: dashboardAuthorSchema,
 	createdAt: z.string().datetime(),
 	question: z.object({
+		deletedAt: z.iso.datetime().nullable(),
 		id: uuidSchema,
 		title: z.string(),
 		universitySlug: z.string(),
@@ -105,6 +131,58 @@ export const dashboardBookmarkSchema = z.object({
 	createdAt: z.string().datetime(),
 });
 export type DashboardBookmark = z.infer<typeof dashboardBookmarkSchema>;
+
+export const bookmarkKeysQuerySchema = z
+	.object({
+		universitySlug: slugSchema,
+	})
+	.strict();
+export type BookmarkKeysQuery = z.infer<typeof bookmarkKeysQuerySchema>;
+
+const bookmarkKeysUniversitySchema = z
+	.object({
+		id: uuidSchema,
+		saved: z.boolean(),
+	})
+	.strict();
+
+const bookmarkKeysProgramSchema = z
+	.object({
+		facultySlug: slugSchema,
+		programSlug: slugSchema,
+		id: uuidSchema,
+		saved: z.boolean(),
+	})
+	.strict();
+
+export const bookmarkKeysResponseSchema = z
+	.object({
+		universitySlug: slugSchema,
+		university: bookmarkKeysUniversitySchema,
+		programs: z.array(bookmarkKeysProgramSchema),
+	})
+	.strict();
+export type BookmarkKeysResponse = z.infer<typeof bookmarkKeysResponseSchema>;
+
+export const bookmarkTargetSchema = z
+	.object({
+		type: z.enum(["university", "program"]),
+		id: uuidSchema,
+	})
+	.strict();
+export type BookmarkTarget = z.infer<typeof bookmarkTargetSchema>;
+
+export const bookmarkSavedResponseSchema = bookmarkTargetSchema
+	.extend({ saved: z.literal(true) })
+	.strict();
+export type BookmarkSavedResponse = z.infer<typeof bookmarkSavedResponseSchema>;
+
+export const bookmarkRemovedResponseSchema = bookmarkTargetSchema
+	.extend({ saved: z.literal(false) })
+	.strict();
+export type BookmarkRemovedResponse = z.infer<
+	typeof bookmarkRemovedResponseSchema
+>;
 
 function paginatedSchema<T extends z.ZodType>(item: T) {
 	return z.object({

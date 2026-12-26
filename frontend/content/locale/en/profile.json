@@ -16,7 +16,7 @@
 	"review": "Review",
 	"share": "Share",
 	"retake": "Retake",
-	"noQuiz": "Complete the match quiz to see your top three programs here.",
+	"noQuiz": "Complete the match quiz to see your top three occupations here.",
 	"mine": "My profile",
 	"public": "Public profile",
 	"viewPublic": "View public profile",
@@ -67,6 +67,7 @@
 		"email": "Email",
 		"memberSince": "Member since",
 		"hollandCode": "Holland code",
+		"viewQuizResult": "View results",
 		"logoutError": "We could not log you out. Try again in a moment.",
 		"roles": {
 			"user": "Member",
@@ -82,7 +83,9 @@
 			"errorText": "This section is temporarily unavailable. Try again in a moment.",
 			"retry": "Try again",
 			"loadMore": "Load more",
-			"loadingMore": "Loading more…"
+			"loadingMore": "Loading more…",
+			"removeError": "The bookmark could not be removed. Try again.",
+			"undoError": "The bookmark could not be restored. Try again."
 		},
 		"status": {
 			"visible": "Visible",
@@ -93,5 +96,6 @@
 		"replyCount": "Replies",
 		"score": "Score",
 		"savedAt": "Saved"
-	}
+	},
+	"deletedQuestion": "This question was deleted by its author."
 }

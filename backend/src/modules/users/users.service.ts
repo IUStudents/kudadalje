@@ -1,4 +1,9 @@
 import type {
+	BookmarkKeysQuery,
+	BookmarkKeysResponse,
+	BookmarkRemovedResponse,
+	BookmarkSavedResponse,
+	BookmarkTarget,
 	DashboardBookmarksQuery,
 	DashboardQuery,
 	PaginatedDashboardBookmarks,
@@ -48,6 +53,17 @@ export class UsersService {
 		private options: UsersServiceOptions = {},
 	) {}
 
+	async getPublicProfile(username: string, member: boolean) {
+		const user = await this.repo.findPublicProfile(username);
+		if (!user) throw new NotFoundError("Profile unavailable");
+		const { profileVisibility, role, ...profile } = user;
+		if (profileVisibility === "members" && !member)
+			return { membersOnly: true as const };
+		return {
+			membersOnly: false as const,
+			profile: { ...profile, role: role as Profile["role"] },
+		};
+	}
 	async getSettingsAggregate(
 		userId: string,
 		currentSessionId?: string,
@@ -240,6 +256,35 @@ export class UsersService {
 			query.page,
 			query.pageSize,
 		);
+	}
+
+	async getMyBookmarkKeys(
+		userId: string,
+		query: BookmarkKeysQuery,
+	): Promise<BookmarkKeysResponse> {
+		const result = await this.repo.findMyBookmarkKeys(
+			userId,
+			query.universitySlug,
+		);
+		if (!result) throw new NotFoundError("Bookmark university unavailable");
+		return result;
+	}
+
+	async saveMyBookmark(
+		userId: string,
+		target: BookmarkTarget,
+	): Promise<BookmarkSavedResponse> {
+		const available = await this.repo.saveMyBookmark(userId, target);
+		if (!available) throw new NotFoundError("Bookmark target unavailable");
+		return { ...target, saved: true };
+	}
+
+	async removeMyBookmark(
+		userId: string,
+		target: BookmarkTarget,
+	): Promise<BookmarkRemovedResponse> {
+		await this.repo.removeMyBookmark(userId, target);
+		return { ...target, saved: false };
 	}
 
 	async updateMe(userId: string, body: UpdateProfileBody): Promise<Profile> {

@@ -23,7 +23,12 @@ test("concurrent university requests render localized login links without person
 			const html = await response.text();
 			const section = html.match(/<section id="forum"[\s\S]*?<\/section>/)?.[0];
 			assert.ok(section?.includes(copy.forum.signIn));
-			assert.ok(section.includes(`href="${prefix}/login"`));
+			const expectedRedirect = encodeURIComponent(
+				`${prefix}/universities/ius?faculty=fba#forum`,
+			);
+			assert.ok(
+				section.includes(`href="${prefix}/login?redirect=${expectedRedirect}"`),
+			);
 			assert.doesNotMatch(section, /<form|<article|question-title/);
 		}),
 	);

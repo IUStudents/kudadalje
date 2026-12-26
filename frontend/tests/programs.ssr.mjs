@@ -29,10 +29,11 @@ async function request(path) {
 }
 
 test("concurrent SSR keeps the language and university of each request", async () => {
-	const [bs, en, invalid] = await Promise.all([
+	const [bs, en, invalid, remote] = await Promise.all([
 		request("/programs/ius/fba/ekonomija"),
 		request("/en/programs/unsa/efsa/ekonomija"),
-		request("/programs/ius/efsa/ekonomija"),
+		request("/programs/unknown/efsa/ekonomija"),
+		request("/programs/unsa/ff/psihologija-iz-baze"),
 	]);
 	assert.equal(bs.status, 200);
 	assert.match(bs.html, /<title>Ekonomija · IUS · KudaDalje.info<\/title>/);
@@ -50,6 +51,11 @@ test("concurrent SSR keeps the language and university of each request", async (
 	assert.ok(en.html.includes("Save program"));
 	assert.equal(invalid.status, 404);
 	assert.ok(invalid.html.includes("Stranica nije pronađena"));
+	// Programs outside the local data load in the browser and stay out of search.
+	assert.equal(remote.status, 200);
+	assert.match(remote.html, /<meta name="robots" content="noindex"/);
+	assert.ok(remote.html.includes("Učitavamo program…"));
+	assert.doesNotMatch(bs.html, /noindex/);
 });
 
 test("program pages omit the category above the title and show ECTS first", async () => {
@@ -285,7 +291,7 @@ test("homepage wordmarks describe returning to the top only on the localized hom
 		const home = await request(prefix || "/");
 		const about = await request(`${prefix}/about`);
 		const name = `aria-label="KudaDalje.info — ${label}"`;
-		assert.equal(home.html.split(name).length - 1, 3);
+		assert.equal(home.html.split(name).length - 1, 2);
 		assert.ok(!about.html.includes(name));
 	}
 });

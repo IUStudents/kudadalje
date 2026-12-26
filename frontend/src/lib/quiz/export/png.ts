@@ -1,4 +1,5 @@
 import type { QuizCopy, QuizResultSummary } from "../resultSummary";
+import { loadEmblemImage } from "./emblem";
 import { canvasFont, type Face, installCanvasFont } from "./fonts";
 import { colors as c, wrap } from "./layout";
 
@@ -12,10 +13,11 @@ function encodePng(canvas: HTMLCanvasElement) {
 }
 
 export async function generateQuizPng(summary: QuizResultSummary, t: QuizCopy) {
-	await Promise.all([
+	const [, , , emblem] = await Promise.all([
 		installCanvasFont("display"),
 		installCanvasFont("regular"),
 		installCanvasFont("bold"),
+		loadEmblemImage(),
 	]);
 	const canvas = document.createElement("canvas");
 	canvas.width = 1080;
@@ -23,7 +25,7 @@ export async function generateQuizPng(summary: QuizResultSummary, t: QuizCopy) {
 	const ctx = canvas.getContext("2d");
 	if (!ctx) throw new Error("Canvas unavailable");
 	try {
-		drawCard(ctx, summary, t);
+		drawCard(ctx, summary, t, emblem);
 		return await encodePng(canvas);
 	} finally {
 		canvas.width = canvas.height = 0;
@@ -34,6 +36,7 @@ function drawCard(
 	ctx: CanvasRenderingContext2D,
 	summary: QuizResultSummary,
 	t: QuizCopy,
+	emblem: HTMLImageElement,
 ) {
 	const { sharing } = t;
 	const left = 72,
@@ -85,20 +88,20 @@ function drawCard(
 		}
 		throw new Error("Export label exceeds card");
 	}
+	function ellipsis(label: string, maxWidth: number, size: number) {
+		ctx.font = canvasFont("regular", size);
+		if (ctx.measureText(label).width <= maxWidth) return label;
+		let end = label.length;
+		while (end && ctx.measureText(`${label.slice(0, end)}…`).width > maxWidth)
+			end--;
+		return `${label.slice(0, end).trimEnd()}…`;
+	}
 	box(0, 0, 1080, 1350, c.cream);
 	const brandWidth = text("KudaDalje", left, 112, 54, "display");
 	text(".info", left + brandWidth + 3, 112, 32, "regular", c.wine);
-	// A small three-leaf mark echoes the site's asymmetric corners.
-	for (const [index, color] of [c.sage, c.gold, c.coral].entries()) {
-		box(
-			right - 126 + index * 46,
-			100 - index * 14,
-			34,
-			28 + index * 14,
-			color,
-			[18, 4],
-		);
-	}
+	// Top-right KD monogram emblem inline with KudaDalje.info.
+	const emblemSize = 64;
+	ctx.drawImage(emblem, right - emblemSize, 66, emblemSize, emblemSize);
 	box(left, 150, 936, 3, c.sage);
 	text(sharing.myProfile.toUpperCase(), left, 209, 29, "bold", c.wine);
 	const title = fitText(summary.profile.title, 936, 86, 58, 1, "display");
@@ -122,20 +125,21 @@ function drawCard(
 		text(`${value}/100`, 971, y, 31, "bold", c.wine, "right");
 	});
 
-	text(sharing.myPrograms, left, 823, 54, "display");
-	summary.programs.forEach(({ name, percent, filterWarning }, index) => {
+	if (summary.occupations.length)
+		text(sharing.myOccupations, left, 823, 54, "display");
+	summary.occupations.forEach(({ name, percent, programs }, index) => {
 		const y = 852 + index * 108;
 		box(left, y, 936, 2, c.sage);
 		const { lines, fontSize } = fitText(name, 690, 36, 30, 2, "bold");
-		const warning = Boolean(filterWarning);
-		const start = y + 54 - (lines.length - 1) * 19 - (warning ? 15 : 0) + 12;
+		const program = programs[0]?.shortLabel;
+		const start = y + 54 - (lines.length - 1) * 19 - (program ? 15 : 0) + 12;
 		text(`0${index + 1}`, left, y + 65, 32, "bold", c.wine);
 		lines.forEach((line, i) => {
 			text(line, 147, start + i * 38, fontSize, "bold");
 		});
-		if (warning)
+		if (program)
 			text(
-				sharing.mismatch,
+				ellipsis(program, 690, 25),
 				147,
 				start + (lines.length - 1) * 38 + 29,
 				25,
@@ -145,7 +149,7 @@ function drawCard(
 		box(867, y + 23, 141, 62, c.gold, [12, 32]);
 		text(`${percent}%`, 937, y + 67, 37, "bold", c.ink, "center");
 	});
-	text(sharing.sample, left, 1222, 27, "regular", c.wine);
+	text(sharing.source, left, 1222, 27, "regular", c.wine);
 	box(left, 1256, 640, 4, c.wine);
 	text("KudaDalje.info", right, 1269, 37, "display", c.wine, "right");
 }

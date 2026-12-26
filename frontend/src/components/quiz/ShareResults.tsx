@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { UnauthenticatedError } from "../../lib/api";
 import type { Locale } from "../../lib/locale";
 import {
 	type Download,
@@ -10,28 +11,53 @@ import {
 	type QuizResultSummary,
 	shareText,
 } from "../../lib/quiz/resultSummary";
-import { Icon } from "../ui/Icon";
+import { Icon, type IconName } from "../ui/Icon";
 
 type ShareResultsProps = {
 	summary: QuizResultSummary;
 	locale: Locale;
 	t: QuizCopy;
 	pdfDisplayName?: string;
+	/** Provided only for authenticated users; lazily saves and returns the shareable URL. */
+	getShareUrl?: () => Promise<string>;
+	/** Optional already-saved URL so native share can include it synchronously. */
+	cachedShareUrl?: string;
 	label: string;
 	className: string;
 };
 
-const actions = [
-	["direct", "share", "directDescription"],
+type Action = "copyLink" | "copy" | "direct" | "pdf" | "png";
+type ActionItem = readonly [
+	Action,
+	IconName,
+	(
+		| "copyLinkDescription"
+		| "copyDescription"
+		| "directDescription"
+		| "pdfDescription"
+		| "pngDescription"
+	),
+];
+
+const guestActions: readonly ActionItem[] = [
 	["copy", "copy", "copyDescription"],
 	["pdf", "report", "pdfDescription"],
 	["png", "image", "pngDescription"],
-] as const;
-type Action = (typeof actions)[number][0];
+];
+
+const memberActions: readonly ActionItem[] = [
+	["copyLink", "link", "copyLinkDescription"],
+	["copy", "copy", "copyDescription"],
+	["direct", "share", "directDescription"],
+	["pdf", "report", "pdfDescription"],
+	["png", "image", "pngDescription"],
+];
+
 type Feedback = {
 	message: string;
 	error?: boolean;
-	manual?: boolean;
+	manualText?: string;
+	manualLabel?: string;
 	file?: Download;
 };
 
@@ -63,11 +89,14 @@ function ShareDialog({
 	locale,
 	t,
 	pdfDisplayName,
+	getShareUrl,
+	cachedShareUrl,
 	trigger,
 	onClose,
 }: ShareResultsProps & { trigger: HTMLButtonElement; onClose: () => void }) {
 	const copy = t.sharing;
 	const text = shareText(summary);
+	const visibleActions = getShareUrl ? memberActions : guestActions;
 	const dialog = useRef<HTMLDialogElement>(null);
 	const fromBackdrop = useRef(false);
 	const id = useId();
@@ -102,7 +131,27 @@ function ShareDialog({
 			await navigator.clipboard.writeText(text);
 			setFeedback({ message: prefix + copy.copied });
 		} catch {
-			setFeedback({ message: prefix + copy.copyManually, manual: true });
+			setFeedback({
+				message: prefix + copy.copyManually,
+				manualText: text,
+				manualLabel: copy.copyManually,
+			});
+		}
+	}
+
+	async function copyLink() {
+		if (!getShareUrl) return;
+		const url = await getShareUrl();
+		if (!dialog.current?.open) return;
+		try {
+			await navigator.clipboard.writeText(url);
+			setFeedback({ message: copy.linkCopied });
+		} catch {
+			setFeedback({
+				message: copy.copyLinkManually,
+				manualText: url,
+				manualLabel: copy.copyLinkManually,
+			});
 		}
 	}
 
@@ -111,10 +160,16 @@ function ShareDialog({
 		setFeedback(undefined);
 		setBusy(action);
 		try {
-			if (action === "direct") {
+			if (action === "copyLink") {
+				await copyLink();
+			} else if (action === "direct") {
 				if (navigator.share) {
 					try {
-						await navigator.share({ title: copy.reportTitle, text });
+						await navigator.share({
+							title: copy.reportTitle,
+							text,
+							...(cachedShareUrl ? { url: cachedShareUrl } : {}),
+						});
 						onClose();
 						return;
 					} catch (error) {
@@ -145,13 +200,16 @@ function ShareDialog({
 				});
 			}
 		} catch (error) {
-			setFeedback({
-				message:
-					error instanceof UnsupportedNameError
-						? copy.unsupportedName
-						: copy.failed,
-				error: true,
-			});
+			if (!dialog.current?.open) return;
+			const message =
+				error instanceof UnsupportedNameError
+					? copy.unsupportedName
+					: action === "copyLink"
+						? error instanceof UnauthenticatedError
+							? copy.sessionExpired
+							: copy.linkFailed
+						: copy.failed;
+			setFeedback({ message, error: true });
 		} finally {
 			setBusy(undefined);
 		}
@@ -197,7 +255,7 @@ function ShareDialog({
 					{copy.description}
 				</p>
 				<div className="flex flex-col gap-3">
-					{actions.map(([action, icon, description]) => (
+					{visibleActions.map(([action, icon, description]) => (
 						<div
 							key={action}
 							className={
@@ -230,23 +288,25 @@ function ShareDialog({
 					))}
 				</div>
 				<div role="status" className="mt-4 text-sm font-bold empty:mt-0">
-					{busy === "pdf"
-						? copy.preparingPdf
-						: busy === "png"
-							? copy.preparingPng
-							: !feedback?.error && feedback?.message}
+					{busy === "copyLink"
+						? copy.preparingLink
+						: busy === "pdf"
+							? copy.preparingPdf
+							: busy === "png"
+								? copy.preparingPng
+								: !feedback?.error && feedback?.message}
 				</div>
 				{feedback?.error && (
 					<p role="alert" className="mt-4 text-sm font-bold text-danger">
 						{feedback.message}
 					</p>
 				)}
-				{feedback?.manual && (
+				{feedback?.manualText && (
 					<textarea
 						readOnly
-						aria-label={copy.copyManually}
-						rows={5}
-						value={text}
+						aria-label={feedback.manualLabel ?? copy.copyManually}
+						rows={feedback.manualText.includes("\n") ? 5 : 2}
+						value={feedback.manualText}
 						onFocus={(event) => event.target.select()}
 						className="mt-2 w-full rounded-leaf border border-sage bg-bg p-3"
 					/>

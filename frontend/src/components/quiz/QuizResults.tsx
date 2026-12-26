@@ -1,11 +1,19 @@
-import type { Ref } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type Ref, useCallback, useMemo, useState } from "react";
+import { localizeHref } from "../../data/navigation";
+import {
+	profileKey,
+	saveQuizResult,
+	UnauthenticatedError,
+} from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { useDemoSession } from "../../lib/demoSession";
 import type { Locale, Translations } from "../../lib/locale.ts";
-import {
-	buildQuizResultSummary,
-	studentName,
-} from "../../lib/quiz/resultSummary";
-import type { Profile, ProgramMatch, Scores } from "../../lib/quiz/types.ts";
+import { formatMessage } from "../../lib/quiz/format.ts";
+import { authStudentName, studentName } from "../../lib/quiz/resultSummary";
+import type { Preferences, Scores } from "../../lib/quiz/types.ts";
+import { useQuizResult } from "../../lib/quiz/useQuizResult.ts";
+import OccupationMatches from "./OccupationMatches.tsx";
 import {
 	primaryButtonClassInverse,
 	secondaryButtonClassInverse,
@@ -17,8 +25,7 @@ type QuizResultsProps = {
 	profileHeadingRef: Ref<HTMLHeadingElement>;
 	t: Translations<"quiz">["quiz"];
 	scores: Scores;
-	profile: Profile;
-	matches: readonly ProgramMatch[];
+	preferences: Preferences;
 	onRetake: () => void;
 };
 
@@ -27,12 +34,63 @@ export default function QuizResults({
 	profileHeadingRef,
 	t,
 	scores,
-	profile,
-	matches,
+	preferences,
 	onRetake,
 }: QuizResultsProps) {
+	const { user, status: authStatus, verified, expireSession } = useAuth();
 	const { viewer } = useDemoSession();
-	const summary = buildQuizResultSummary(t, scores, profile, matches);
+	const queryClient = useQueryClient();
+	const { summary, status, retry } = useQuizResult(
+		t,
+		scores,
+		preferences,
+		locale,
+	);
+	const isSignedIn = verified && authStatus === "authenticated" && !!user;
+	const attemptKey = useMemo(
+		() =>
+			user ? JSON.stringify({ userId: user.id, scores, preferences }) : null,
+		[user, scores, preferences],
+	);
+	const [savedLink, setSavedLink] = useState<{
+		key: string;
+		id: string;
+	} | null>(null);
+	const savedId =
+		savedLink && attemptKey && savedLink.key === attemptKey
+			? savedLink.id
+			: undefined;
+	const buildUrl = useCallback(
+		(resultId: string) =>
+			`${window.location.origin}${localizeHref(`/quiz/results/${resultId}`, locale)}`,
+		[locale],
+	);
+	const cachedShareUrl =
+		savedId && typeof window !== "undefined" ? buildUrl(savedId) : undefined;
+	const getShareUrl = useCallback(async () => {
+		if (!attemptKey) throw new UnauthenticatedError();
+		if (savedId) return buildUrl(savedId);
+		try {
+			const created = await saveQuizResult(scores, preferences);
+			setSavedLink({ key: attemptKey, id: created.id });
+			void queryClient.invalidateQueries({ queryKey: profileKey });
+			return buildUrl(created.id);
+		} catch (error) {
+			if (error instanceof UnauthenticatedError) expireSession();
+			throw error;
+		}
+	}, [
+		attemptKey,
+		buildUrl,
+		expireSession,
+		preferences,
+		queryClient,
+		savedId,
+		scores,
+	]);
+	const pdfDisplayName = isSignedIn
+		? authStudentName(user)
+		: studentName(viewer);
 
 	return (
 		<div className="flex flex-col gap-10">
@@ -51,6 +109,11 @@ export default function QuizResults({
 				<p className="font-display text-3xl font-bold italic uppercase text-text">
 					{summary.profile.title}
 				</p>
+				{summary.profile.code && (
+					<p className="font-bold text-muted">
+						{formatMessage(t.results.code, { code: summary.profile.code })}
+					</p>
+				)}
 				{summary.profile.descriptions.map((description) => (
 					<p key={description} className="font-sans text-text">
 						{description}
@@ -97,40 +160,14 @@ export default function QuizResults({
 				</dl>
 			</section>
 
-			<section
-				aria-labelledby="quiz-programs-heading"
-				className="flex flex-col gap-4"
-			>
-				<h2
-					id="quiz-programs-heading"
-					className="font-display text-2xl font-semibold text-text"
-				>
-					{t.results.programsHeading}
-				</h2>
-				<ol className="flex flex-col gap-4">
-					{summary.programs.map((match) => (
-						<li
-							key={match.slug}
-							className="flex flex-col gap-2 rounded-leaf border border-text bg-surface p-4 shadow-lg"
-						>
-							<div className="flex flex-wrap items-baseline justify-between gap-2">
-								<h3 className="font-sans text-lg font-bold text-text">
-									{match.name}
-								</h3>
-								<span className="font-sans font-bold text-muted">
-									{match.matchLabel}
-								</span>
-							</div>
-							<p className="font-sans text-sm text-text">{match.reason}</p>
-							{match.filterWarning ? (
-								<p className="font-sans text-sm font-bold text-muted italic">
-									{match.filterWarning}
-								</p>
-							) : null}
-						</li>
-					))}
-				</ol>
-			</section>
+			<OccupationMatches
+				occupations={summary.occupations}
+				status={status}
+				onRetry={retry}
+				locale={locale}
+				t={t.results}
+				level={2}
+			/>
 
 			<div className="flex flex-col gap-4">
 				<div className="flex w-full flex-row flex-wrap gap-4">
@@ -141,15 +178,20 @@ export default function QuizResults({
 					>
 						{t.results.retake}
 					</button>
-					<ShareResults
-						className={`${primaryButtonClassInverse} flex-1 py-3`}
-						label={t.results.share}
-						summary={summary}
-						t={t}
-						locale={locale}
-						pdfDisplayName={studentName(viewer)}
-					/>
+					{status === "ready" && (
+						<ShareResults
+							className={`${primaryButtonClassInverse} flex-1 py-3`}
+							label={t.results.share}
+							summary={summary}
+							t={t}
+							locale={locale}
+							pdfDisplayName={pdfDisplayName}
+							getShareUrl={isSignedIn ? getShareUrl : undefined}
+							cachedShareUrl={cachedShareUrl}
+						/>
+					)}
 				</div>
+				<p className="font-sans text-xs text-muted">{t.results.source}</p>
 				<p className="font-sans text-xs text-muted">{t.results.attribution}</p>
 			</div>
 		</div>

@@ -1,5 +1,6 @@
 import {
 	type InfiniteData,
+	useInfiniteQuery,
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
@@ -20,7 +21,10 @@ import {
 	UnauthenticatedError,
 } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { waitForBookmarkWrites } from "../../lib/bookmarks";
+import { useDashboardBookmarks } from "../../lib/useDashboardBookmarks";
 import AccountSections from "../ui/AccountSections";
+import { Icon } from "../ui/Icon";
 import { AccountLayout } from "./AccountPage";
 import Avatar from "./Avatar";
 import DashboardContent, { formatDate } from "./DashboardContent";
@@ -32,16 +36,40 @@ type DashboardSection = DashboardTab | "results";
 export default function DashboardPage() {
 	const { locale } = route.useRouteContext();
 	const {
-		t: { profile: t },
+		t: { profile: t, universityDetail },
 	} = route.useLoaderData();
 	const navigate = useNavigate();
 	const { user, status, verified, refreshSession, expireSession } = useAuth();
 	const queryClient = useQueryClient();
 	const selectedTab = route.useSearch().tab ?? "posts";
 	const userId = verified ? user?.id : undefined;
+	const activeDashboardTab = selectedTab === "results" ? "posts" : selectedTab;
+	const dashboardTabQuery = useInfiniteQuery({
+		...dashboardTabOptions(userId ?? "", activeDashboardTab, locale),
+		enabled:
+			!!userId &&
+			selectedTab !== "results" &&
+			activeDashboardTab !== "bookmarks",
+	});
 	const { data, error, refetch } = useQuery({
 		...dashboardQuery(userId ?? ""),
 		enabled: !!userId,
+	});
+	const bookmarkBranch = useDashboardBookmarks({
+		ownerId: userId,
+		locale,
+		active:
+			selectedTab === "bookmarks" &&
+			verified &&
+			status === "authenticated" &&
+			!!userId &&
+			!!data &&
+			data.profile.id === userId,
+		messages: {
+			removed: t.removed,
+			removeError: t.dashboard.content.removeError,
+			undoError: t.dashboard.content.undoError,
+		},
 	});
 	const sections = [
 		"posts",
@@ -84,16 +112,26 @@ export default function DashboardPage() {
 			if (state?.fetchStatus === "fetching") return false;
 			const pages = state?.data?.pages.length ?? 0;
 			if (pages > 1) return false;
-			return !state?.dataUpdatedAt || Date.now() - state.dataUpdatedAt > 15_000;
+			const staleAfter =
+				tab === "bookmarks" ? Number.POSITIVE_INFINITY : 15_000;
+			return (
+				!state?.dataUpdatedAt || Date.now() - state.dataUpdatedAt > staleAfter
+			);
 		},
 		[data, locale, queryClient, selectedTab, status, userId, verified],
 	);
 	const prefetchTab = useCallback(
 		(tab: DashboardTab) => {
 			if (!userId || !canPrefetch(tab)) return;
-			void queryClient
-				.infiniteQuery(dashboardTabOptions(userId, tab, locale))
-				.catch(() => undefined);
+			const prefetch = async () => {
+				if (tab === "bookmarks")
+					await waitForBookmarkWrites(queryClient, userId, "dashboard");
+				if (!canPrefetch(tab)) return;
+				await queryClient.prefetchInfiniteQuery(
+					dashboardTabOptions(userId, tab, locale),
+				);
+			};
+			void prefetch().catch(() => undefined);
 		},
 		[canPrefetch, locale, queryClient, userId],
 	);
@@ -304,16 +342,28 @@ export default function DashboardPage() {
 							<div className="rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8">
 								<ul className="grid gap-3">
 									{quizResults.map((result) => (
-										<li
-											key={result.id}
-											className="flex flex-wrap items-center justify-between gap-2 rounded-leaf bg-alt px-4 py-3"
-										>
-											<span className="font-bold">
-												{t.dashboard.hollandCode}: {result.hollandCode}
-											</span>
-											<span className="text-sm text-muted">
-												{formatDate(result.createdAt, locale)}
-											</span>
+										<li key={result.id}>
+											<Link
+												to="/{-$locale}/quiz/results/$resultId"
+												params={{
+													locale: locale === "en" ? "en" : undefined,
+													resultId: result.id,
+												}}
+												className="group flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-leaf bg-alt px-4 py-3 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2"
+											>
+												<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+													<span className="font-bold">
+														{t.dashboard.hollandCode}: {result.hollandCode}
+													</span>
+													<span className="text-sm text-muted">
+														{formatDate(result.createdAt, locale)}
+													</span>
+												</span>
+												<span className="inline-flex items-center gap-1 text-sm font-bold text-muted group-hover:text-text">
+													{t.dashboard.viewQuizResult}
+													<Icon name="arrow-right" className="size-4" />
+												</span>
+											</Link>
 										</li>
 									))}
 								</ul>
@@ -328,11 +378,15 @@ export default function DashboardPage() {
 						)
 					) : (
 						<DashboardContent
-							key={`${userId}-${locale}-${tab}`}
+							key={`${user.id}:${tab}`}
+							universityDetail={universityDetail}
 							tab={tab}
-							userId={user.id}
 							locale={locale}
 							t={t}
+							query={
+								tab === "bookmarks" ? bookmarkBranch.query : dashboardTabQuery
+							}
+							bookmarkBranch={tab === "bookmarks" ? bookmarkBranch : undefined}
 							onAuthFailure={onAuthFailure}
 						/>
 					)

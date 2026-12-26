@@ -31,6 +31,8 @@ const envSchema = z.object({
 		),
 	DATABASE_URL_TEST: z.url().optional(),
 	REDIS_URL: z.string().min(1),
+	PUBLIC_CATALOG_CACHE_ENABLED: strictBoolean.default("false"),
+	PUBLIC_FORUM_CACHE_ENABLED: strictBoolean.default("false"),
 	EMAIL_VERIFICATION_ENABLED: strictBoolean.default("false"),
 	APP_PUBLIC_URL: z.string().optional(),
 	SMTP_HOST: z.string().optional(),
@@ -40,7 +42,6 @@ const envSchema = z.object({
 	SMTP_PASS: z.string().optional(),
 	SMTP_FROM: z.string().optional(),
 	SESSION_COOKIE_NAME: z.string().min(1).default("sid"),
-	LOCALE_COOKIE_NAME: z.string().min(1).default("kd_locale"),
 	// Only disable for explicit local HTTP development. Defaults to secure in production.
 	SESSION_COOKIE_SECURE: z.enum(["true", "false"]).optional(),
 	LOG_LEVEL: z

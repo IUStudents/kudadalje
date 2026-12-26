@@ -1,6 +1,19 @@
 # KudaDalje — University catalog migration and import plan
 
-**Status — Planned.** This document describes a future migration. No schema changes or imports have been applied.
+## Current implementation · 25 December 2026
+
+The [catalog import guide](../prisma/catalog/README.md) describes the SQL available on staging’s branch. The combined transaction and individual scripts use the existing schema, generate UUIDv7 IDs for new rows and skip conflicting keys. New entries are drafts. The [API visibility gap](blueprint.md#catalog-and-service-targets) still needs attention before public use.
+
+| Input | UNSA | IUS | IBU | SSST | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Programs | 170 | 41 | 12 | 9 | 232 |
+| Offerings | 582 | 41 | 48 | 36 | 707 |
+
+The scripts also include four universities, 40 faculties and paired Bosnian and English translations. Source counts do not confirm a database import. Verify the target database and publication state separately.
+
+## Original proposal
+
+Sections 1–5 record the earlier 237-row source review and proposed schema changes. Use the import guide for current paths and commands. The current schema still uses a single teaching language and BAM tuition fields. The broader migration and reconciliation of the original records remain unverified.
 
 ## 1. Objective and source data
 

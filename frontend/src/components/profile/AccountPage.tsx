@@ -1,9 +1,9 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { getAuthHrefs } from "../../data/navigation";
 import BaseLayout from "../../layouts/BaseLayout";
 import { useAuth } from "../../lib/auth";
+import { buildLoginRedirect } from "../../lib/authRedirect";
 import {
 	getTranslations,
 	type Locale,
@@ -12,7 +12,6 @@ import {
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
-import Button from "../ui/Button";
 import Container from "../ui/Container";
 
 const localeRoute = getRouteApi("/{-$locale}");
@@ -80,8 +79,9 @@ export default function AccountPage({
 	}, [locale]);
 
 	const { user, status } = useAuth();
-
-	const authHrefs = getAuthHrefs(locale);
+	const redirect = useLocation({
+		select: (location) => buildLoginRedirect(location),
+	});
 
 	if (loaded?.locale !== locale) return null;
 	const { profile: t } = loaded.t;
@@ -101,13 +101,14 @@ export default function AccountPage({
 			) : (
 				<div className="flex flex-wrap items-center justify-between gap-5 rounded-campus border-[1.5px] border-sage bg-surface p-6 lg:p-8">
 					<p className="text-lg text-text">{t.guest}</p>
-					<Button
-						href={authHrefs.login}
-						variant="primary-dark"
-						className="sm:w-auto"
+					<Link
+						to="/{-$locale}/login"
+						params={{ locale: locale === "en" ? "en" : undefined }}
+						search={redirect ? { redirect } : {}}
+						className="flex h-13 w-full cursor-pointer items-center justify-center rounded-leaf border-2 border-btn-primary-border bg-btn-primary-bg px-5 text-center font-sans text-[16px] font-bold text-btn-primary-text shadow-[0_4px_10px_rgba(0,0,0,0.20)] transition-[filter,transform] hover:brightness-95 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text sm:w-auto"
 					>
 						{common.header.login}
-					</Button>
+					</Link>
 				</div>
 			)}
 		</AccountLayout>

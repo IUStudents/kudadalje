@@ -92,14 +92,6 @@ export const meResponseSchema = z.object({
 	user: sessionUserSchema,
 });
 
-export const localeCookieBodySchema = z.object({
-	locale: localeSchema,
-});
-
-export const localeCookieResponseSchema = z.object({
-	locale: localeSchema.nullable(),
-});
-
 export type MeResponse = z.infer<typeof meResponseSchema>;
 
 export const authResponseSchema = z.object({

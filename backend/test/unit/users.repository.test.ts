@@ -90,13 +90,23 @@ describe("users dashboard repository filters", () => {
 		expect(result.total).toBe(3);
 		expect(prisma.question.findMany).toHaveBeenCalledWith(
 			expect.objectContaining({
-				where: { authorId: ownerId, status: { in: ["visible", "pending"] } },
+				where: {
+					authorId: ownerId,
+					deletedAt: null,
+					university: { status: "published", deleted: false },
+					status: { in: ["visible", "pending"] },
+				},
 				skip: 2,
 				take: 2,
 			}),
 		);
 		expect(prisma.question.count).toHaveBeenCalledWith({
-			where: { authorId: ownerId, status: { in: ["visible", "pending"] } },
+			where: {
+				authorId: ownerId,
+				deletedAt: null,
+				university: { status: "published", deleted: false },
+				status: { in: ["visible", "pending"] },
+			},
 		});
 	});
 
@@ -110,7 +120,10 @@ describe("users dashboard repository filters", () => {
 		const expectedWhere = {
 			authorId: ownerId,
 			status: { in: ["visible", "pending"] },
-			question: { status: { in: ["visible", "pending"] } },
+			question: {
+				university: { status: "published", deleted: false },
+				status: { in: ["visible", "pending"] },
+			},
 		};
 		expect(prisma.reply.findMany).toHaveBeenCalledWith(
 			expect.objectContaining({ where: expectedWhere, skip: 0, take: 20 }),

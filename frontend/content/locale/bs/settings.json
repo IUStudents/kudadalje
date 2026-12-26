@@ -66,7 +66,7 @@
 	"deactivate": "Deaktiviraj račun",
 	"deactivateText": "Profil će biti skriven do naredne prijave. Sačuvane stavke će vas čekati.",
 	"delete": "Obriši račun",
-	"deleteText": "Profil, objave, odgovori i sačuvane stavke bit će trajno uklonjeni. Ova radnja je nepovratna.",
+	"deleteText": "Tvoj profil i sačuvane stavke bit će izbrisani. Pitanja i odgovori ostaju bez imena i linka na tvoj profil. Ovu radnju ne možeš poništiti.",
 	"cancel": "Odustani",
 	"close": "Zatvori",
 	"previewOnly": "Ova opcija nije dostupna.",
@@ -105,5 +105,19 @@
 	"zoneHint": "Podešava se u postavkama profila.",
 	"timeError": "Odaberite različito vrijeme početka i završetka.",
 	"english": "English",
-	"bosnian": "Bosanski"
+	"bosnian": "Bosanski",
+	"emailChangeVerify": {
+		"title": "Potvrda promjene emaila",
+		"loading": "Potvrđujemo vašu novu email adresu…",
+		"successHeading": "Email adresa je ažurirana",
+		"successBody": "Email adresa vašeg računa je promijenjena u {email}.",
+		"invalid": "Ovaj link za potvrdu nije ispravan, istekao je ili je već iskorišten. Možete zatražiti novu promjenu emaila u postavkama računa.",
+		"conflict": "Ovu email adresu već koristi drugi račun. Zatražite drugu adresu u postavkama računa.",
+		"rateLimited": "Previše pokušaja potvrde. Sačekajte minut pa pokušajte ponovo.",
+		"serviceError": "Trenutno ne možemo potvrditi promjenu emaila. Pokušajte ponovo za trenutak.",
+		"noToken": "Otvorite link za potvrdu poslan na vašu novu email adresu ili zatražite promjenu emaila u postavkama računa.",
+		"backToSettings": "Nazad na postavke računa",
+		"goToLogin": "Prijavite se",
+		"retry": "Pokušaj ponovo"
+	}
 }

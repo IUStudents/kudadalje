@@ -4,11 +4,17 @@ Use the current frontend for shared styling, navigation and interaction. Use the
 
 ## Current sign-in and dashboard
 
-Use the Docker site at `http://localhost:8080`. [Login](../src/components/auth/AuthPage.tsx) posts credentials to `/api/auth/login`. The [shared session provider](../src/lib/auth.tsx) checks `/api/auth/me` after hydration, on completed navigations including public pages and when the window regains focus. Concurrent checks share one request. A 401 means guest. Other failures offer a retry. The [account menu](../src/components/header/AccountMenu.tsx) shows the signed-in identity, **My profile** and **Log out** in both languages.
+**Staging review · 25 December 2026.** Use the Docker site at `http://localhost:8080` for integration checks. [Registration](UniversalAuthentication.md#registration) leads to verification or Login. The [session provider](../src/lib/auth.tsx) checks `/api/auth/me` after hydration, on window focus and on navigation. It reuses verification for search-only changes on the same verified dashboard or settings page. The [account menu](../src/components/header/AccountMenu.tsx) includes My profile, Settings and Log out.
 
-The [dashboard](../src/components/profile/DashboardPage.tsx) waits for the current route’s check before requesting `/api/users/me`. It shows the profile and saved quiz summaries. The browser caches profile data by user ID for 30 seconds and clears it on sign-out or an identity change. Logout posts to `/api/auth/logout`. Guests go to the localized Login page.
+| Page | Current behavior |
+| --- | --- |
+| [Dashboard](../src/components/profile/DashboardPage.tsx) | `/dashboard` defaults to Posts. `?tab=replies`, `?tab=bookmarks` and `?tab=results` restore the selection through browser history. Posts, Replies and Bookmarks use paginated owner queries, with optional hover or focus prefetch. Results lists saved Holland codes and dates from `/api/users/me`. |
+| [Settings](../src/components/settings/SettingsPage.tsx) | `/settings` defaults to Profile. Account, Security and Notifications use `?tab=account`, `?tab=security` and `?tab=notifications`. Sections load through `/api/users/me/settings/<tab>`. Guests are redirected to Login. |
+| [Public profile](../src/components/profile/ProfilePage.tsx) | Reads the real profile endpoint. Guests see a sign-in notice for members-only profiles. Back to forum retains the original university, faculty and discussion. |
 
-Signup, Settings, public profiles, bookmarks, forum posting and quiz progress still use their previous local behavior. Real login does not sign in a sample account or replay its pending actions. The earlier preview instructions below describe the legacy screens and data. The demo selector and demo dashboard are retired, including in builds with the former preview flag.
+Profile, account and notification edits, CSV export, password changes, session revocation, deactivation and deletion have [server endpoints](../../backend/ai/blueprint.md#dashboard-and-settings). Two-factor authentication is unavailable. The email-change confirmation link opens the public `/settings/account/verify-email` page (`/en/...` in English), which calls `POST /api/auth/verify-email-change`; live delivery is still pending staging verification. Saving an account language leaves the [browser language preference](blueprint.md#route-locale-and-navigation) separate.
+
+[Forum activity](ForumReplies.md) now supports editing and deleting open questions from Posts. Replies link to exact contributions, including those under author-deleted questions. Catalog bookmark buttons and quiz progress still use local state. The remaining sections preserve the original preview and design references.
 
 ## Legacy account preview
 

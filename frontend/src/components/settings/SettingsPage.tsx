@@ -31,7 +31,7 @@ import NotificationSettings from "./NotificationSettings";
 import ProfileSettings from "./ProfileSettings";
 import SecuritySettings from "./SecuritySettings";
 
-const route = getRouteApi("/{-$locale}/settings");
+const route = getRouteApi("/{-$locale}/settings/");
 const localeRoute = getRouteApi("/{-$locale}");
 const tabs = ["profile", "account", "security", "notifications"] as const;
 
@@ -157,6 +157,13 @@ export default function SettingsPage() {
 				| SettingsNotifications,
 		) => {
 			if (!userId) return;
+			if (tab === "profile" || tab === "account") {
+				queryClient.removeQueries({
+					queryKey: ["member-profile"],
+					type: "inactive",
+				});
+				void queryClient.invalidateQueries({ queryKey: ["forum"] });
+			}
 			queryClient.setQueryData(
 				[...settingsTabOptions(userId, tab).queryKey],
 				data,

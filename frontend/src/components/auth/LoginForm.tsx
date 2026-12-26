@@ -14,11 +14,11 @@ import {
 import PasswordField from "./PasswordField";
 
 type Copy = Translations<"auth">["auth"];
-type LoginField = "email" | "password";
+type LoginField = "identifier" | "password";
 type LoginErrors = Partial<Record<LoginField, string>>;
 
 /** Only the text inputs validate on blur; the remember checkbox does not. */
-const textFields: LoginField[] = ["email", "password"];
+const textFields: LoginField[] = ["identifier", "password"];
 
 type LoginFormProps = {
 	t: Copy;
@@ -37,7 +37,6 @@ export default function LoginForm({
 }: LoginFormProps) {
 	const copy = t.login;
 	const form = useRef<HTMLFormElement>(null);
-	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [remember, setRemember] = useState(false);
 	const [showPassword, setShowPassword] = useState(false);
@@ -46,26 +45,15 @@ export default function LoginForm({
 
 	function validate(): LoginErrors {
 		const issues: LoginErrors = {};
-		const el = form.current;
-		if (!el) return issues;
-		// Read the live DOM so the change handler sees the value just typed.
-		const emailInput = el.elements.namedItem(
-			"email",
-		) as HTMLInputElement | null;
-		const passwordInput = el.elements.namedItem(
-			"password",
-		) as HTMLInputElement | null;
+		const identifier = fieldValue("identifier").trim();
+		const passwordLength = fieldValue("password").length;
 		if (
-			!emailInput?.value.trim() ||
-			emailInput.value.trim().length > 254 ||
-			!emailInput.validity.valid
+			identifier.length < 3 ||
+			identifier.length > 254 ||
+			!/^[^\s@]+(?:@[^\s@]+)?$/.test(identifier)
 		)
-			issues.email = t.emailError;
-		if (
-			!passwordInput?.value ||
-			passwordInput.value.length < 8 ||
-			passwordInput.value.length > 128
-		)
+			issues.identifier = copy.identifierError;
+		if (passwordLength < 8 || passwordLength > 128)
 			issues.password = t.passwordError;
 		return issues;
 	}
@@ -98,8 +86,8 @@ export default function LoginForm({
 			return;
 		}
 		void onSubmit({
-			identifier: email.trim(),
-			password,
+			identifier: fieldValue("identifier").trim(),
+			password: fieldValue("password"),
 			rememberMe: remember,
 		});
 	}
@@ -129,24 +117,27 @@ export default function LoginForm({
 			>
 				<div>
 					<label className="mb-1 block text-sm font-bold" htmlFor="login-email">
-						{t.email}
+						{copy.identifier}
 					</label>
 					<input
-						className={v.fieldClass("email", authField)}
+						className={v.fieldClass("identifier", authField)}
 						id="login-email"
-						name="email"
-						type="email"
-						value={email}
+						name="identifier"
+						type="text"
 						disabled={pending}
-						onChange={(event) => setEmail(event.target.value)}
-						placeholder={t.emailPlaceholder}
-						autoComplete="email"
+						placeholder={copy.identifierPlaceholder}
+						autoComplete="username"
+						autoCapitalize="none"
+						autoCorrect="off"
+						spellCheck={false}
 						required
-						aria-invalid={!!errors.email}
-						aria-describedby={errors.email ? "login-email-error" : undefined}
-						onAnimationEnd={() => v.stopShake("email")}
+						aria-invalid={!!errors.identifier}
+						aria-describedby={
+							errors.identifier ? "login-identifier-error" : undefined
+						}
+						onAnimationEnd={() => v.stopShake("identifier")}
 					/>
-					<ErrorSlot id="login-email-error">{errors.email}</ErrorSlot>
+					<ErrorSlot id="login-identifier-error">{errors.identifier}</ErrorSlot>
 				</div>
 				<PasswordField
 					id="login-password"

@@ -104,6 +104,7 @@ model Program {
   id                  String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
   facultyId           String               @map("faculty_id") @db.Uuid
   slug                String
+  shortCode           String?              @map("short_code")
   level               String
   durationSemesters   Int?                 @map("duration_semesters") @db.SmallInt
   ects                Int?                 @db.SmallInt
@@ -114,6 +115,7 @@ model Program {
   updatedAt           DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deleted             Boolean              @default(false)
   programBookmarks    ProgramBookmark[]
+  programOccupations  ProgramOccupation[]
   programOfferings    ProgramOffering[]
   programTranslations ProgramTranslation[]
   faculty             Faculty              @relation(fields: [facultyId], references: [id], onUpdate: NoAction)
@@ -323,8 +325,21 @@ model Occupation {
   e                      Int                     @db.SmallInt
   c                      Int                     @db.SmallInt
   occupationTranslations OccupationTranslation[]
+  programOccupations     ProgramOccupation[]
 
   @@map("occupations")
+}
+
+/// Study programs that can lead to an occupation.
+model ProgramOccupation {
+  occupationId String     @map("occupation_id") @db.Uuid
+  programId    String     @map("program_id") @db.Uuid
+  occupation   Occupation @relation(fields: [occupationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  program      Program    @relation(fields: [programId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([occupationId, programId])
+  @@index([programId])
+  @@map("program_occupations")
 }
 
 model OccupationTranslation {
@@ -398,6 +413,9 @@ model ProgramBookmark {
 }
 
 model Question {
+  revision Int @default(1)
+  editedAt DateTime? @map("edited_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
   id                                              String             @id @default(dbgenerated("uuidv7()")) @db.Uuid
   universityId                                    String             @map("university_id") @db.Uuid
   authorId                                        String?            @map("author_id") @db.Uuid

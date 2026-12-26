@@ -16,7 +16,7 @@
 	"review": "Pregledaj",
 	"share": "Podijeli",
 	"retake": "Ponovi kviz",
-	"noQuiz": "Završite kviz da biste ovdje vidjeli tri programa koja vam najviše odgovaraju.",
+	"noQuiz": "Završite kviz da biste ovdje vidjeli tri zanimanja koja vam najviše odgovaraju.",
 	"mine": "Moj profil",
 	"public": "Javni profil",
 	"viewPublic": "Pogledaj javni profil",
@@ -67,6 +67,7 @@
 		"email": "Email",
 		"memberSince": "Član od",
 		"hollandCode": "Hollandov kod",
+		"viewQuizResult": "Pogledaj rezultate",
 		"logoutError": "Nismo vas mogli odjaviti. Pokušajte ponovo.",
 		"roles": {
 			"user": "Član",
@@ -82,7 +83,9 @@
 			"errorText": "Ova sekcija je privremeno nedostupna. Pokušajte ponovo.",
 			"retry": "Pokušaj ponovo",
 			"loadMore": "Učitaj još",
-			"loadingMore": "Učitavamo još…"
+			"loadingMore": "Učitavamo još…",
+			"removeError": "Stavku nije moguće ukloniti. Pokušajte ponovo.",
+			"undoError": "Stavku nije moguće vratiti. Pokušajte ponovo."
 		},
 		"status": {
 			"visible": "Vidljivo",
@@ -93,5 +96,6 @@
 		"replyCount": "Odgovori",
 		"score": "Bodovi",
 		"savedAt": "Sačuvano"
-	}
+	},
+	"deletedQuestion": "Autor je izbrisao ovo pitanje."
 }

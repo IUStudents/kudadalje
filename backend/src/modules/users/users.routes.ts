@@ -1,6 +1,12 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
 import {
+	bookmarkKeysQuerySchema,
+	bookmarkKeysResponseSchema,
+	bookmarkRemovedResponseSchema,
+	bookmarkSavedResponseSchema,
+	bookmarkTargetSchema,
 	changePasswordBodySchema,
 	changePasswordResponseSchema,
 	dashboardBookmarksQuerySchema,
@@ -8,7 +14,9 @@ import {
 	dashboardPostsResponseSchema,
 	dashboardQuerySchema,
 	dashboardRepliesResponseSchema,
+	profileParamsSchema,
 	profileSchema,
+	publicProfileSchema,
 	revokeAllSessionsResponseSchema,
 	revokeSessionParamsSchema,
 	revokeSessionResponseSchema,
@@ -49,7 +57,7 @@ function createUsersService(req: FastifyRequest, withEmailDelivery = false) {
 		{
 			...(env.APP_PUBLIC_URL ? { publicUrl: env.APP_PUBLIC_URL } : {}),
 			sendEmailChangeVerification: (message) =>
-				mail.sendVerificationEmail(message),
+				mail.sendEmailChangeVerification(message),
 			logMailFailure: () =>
 				req.log.warn(
 					{ event: "email_change_verification_failed" },
@@ -66,6 +74,23 @@ function clearAuthCookies(req: FastifyRequest, reply: FastifyReply) {
 
 export const usersRoutes: FastifyPluginAsync = async (app) => {
 	const typed = app.withTypeProvider<ZodTypeProvider>();
+	typed.get(
+		"/profile/:username",
+		{
+			schema: {
+				params: profileParamsSchema,
+				response: { 200: publicProfileSchema },
+			},
+		},
+		async (req, reply) => {
+			reply.header("Cache-Control", "private, no-store");
+			if (req.session) await app.requireAuth(req, reply);
+			return createUsersService(req).getPublicProfile(
+				req.params.username,
+				!!req.principal,
+			);
+		},
+	);
 
 	typed.get(
 		"/me/settings",
@@ -331,6 +356,61 @@ export const usersRoutes: FastifyPluginAsync = async (app) => {
 			const principal = getPrincipal(req);
 			const svc = createUsersService(req);
 			return svc.getMyReplies(principal.userId, req.query);
+		},
+	);
+
+	typed.get(
+		"/me/bookmarks/keys",
+		{
+			schema: {
+				querystring: bookmarkKeysQuerySchema,
+				response: { 200: bookmarkKeysResponseSchema },
+			},
+			preHandler: [app.requireAuth],
+		},
+		async (req, reply) => {
+			reply.header("Cache-Control", "private, no-store");
+			return createUsersService(req).getMyBookmarkKeys(
+				getPrincipal(req).userId,
+				req.query,
+			);
+		},
+	);
+
+	typed.post(
+		"/me/bookmarks",
+		{
+			schema: {
+				body: bookmarkTargetSchema,
+				response: { 200: bookmarkSavedResponseSchema },
+			},
+			preHandler: [app.requireAuth],
+		},
+		async (req, reply) => {
+			reply.header("Cache-Control", "private, no-store");
+			return createUsersService(req).saveMyBookmark(
+				getPrincipal(req).userId,
+				req.body,
+			);
+		},
+	);
+
+	typed.delete(
+		"/me/bookmarks",
+		{
+			schema: {
+				body: z.object({}).strict().nullable().optional(),
+				querystring: bookmarkTargetSchema,
+				response: { 200: bookmarkRemovedResponseSchema },
+			},
+			preHandler: [app.requireAuth],
+		},
+		async (req, reply) => {
+			reply.header("Cache-Control", "private, no-store");
+			return createUsersService(req).removeMyBookmark(
+				getPrincipal(req).userId,
+				req.query,
+			);
 		},
 	);
 
