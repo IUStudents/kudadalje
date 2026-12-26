@@ -18,6 +18,7 @@ export function toUniversitySummary(
 		| "address"
 		| "websiteUrl"
 		| "logoUrl"
+		| "backdropUrl"
 	> & { name: string },
 ): UniversitySummary {
 	return {
@@ -30,6 +31,7 @@ export function toUniversitySummary(
 		address: u.address,
 		websiteUrl: u.websiteUrl,
 		logoUrl: u.logoUrl,
+		backdropUrl: u.backdropUrl,
 	};
 }
 
@@ -78,7 +80,6 @@ export function toUniversityDetail(
 		latitude: uni.latitude,
 		longitude: uni.longitude,
 		placeId: uni.placeId,
-		backdropUrl: uni.backdropUrl,
 		faculties: uni.faculty.map((f) => ({
 			id: f.id,
 			slug: f.slug,
@@ -121,6 +122,7 @@ export interface UniversityRow {
 	address: string;
 	website_url: string | null;
 	logo_url: string | null;
+	backdrop_url: string | null;
 }
 
 export interface CatalogSearchUniversityRow {
@@ -180,6 +182,7 @@ export function toUniversitySummaryFromRow(
 		address: row.address,
 		websiteUrl: row.website_url,
 		logoUrl: row.logo_url,
+		backdropUrl: row.backdrop_url,
 	};
 }
 

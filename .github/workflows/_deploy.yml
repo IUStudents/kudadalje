@@ -62,6 +62,16 @@ on:
         required: false
         type: boolean
         default: false
+      rebuild_database:
+        description: Rebuild the database schema and import catalog SQL files on every deploy (staging only; refused on production/main)
+        required: false
+        type: boolean
+        default: false
+      sync_catalog_sql:
+        description: Copy catalog import SQL files to VPS_APP_DIR/backend/prisma/catalog only when missing or changed (production manual import workflow)
+        required: false
+        type: boolean
+        default: false
       infra_changed:
         required: true
         type: boolean
@@ -212,6 +222,90 @@ jobs:
           # where the host Caddy imports it via `import /opt/kudadalje/*.caddy`
           strip_components: 0
 
+      # On production, catalog SQL files are never auto-imported during deploy.
+      # Compare SHA-256 hashes per file against the VPS so unchanged files are
+      # not re-copied, while missing or changed files are uploaded/overwritten.
+      - name: Check catalog SQL files against VPS
+        id: catalog_sql
+        if: ${{ inputs.sync_catalog_sql }}
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          APP_DIR: ${{ secrets.VPS_APP_DIR }}
+        run: |
+          set -euo pipefail
+          KEY_FILE="$(mktemp)"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+
+          LOCAL_ALL="$(sha256sum backend/prisma/catalog/import-all.sql | awk '{print $1}')"
+          LOCAL_OCC="$(sha256sum backend/prisma/catalog/import-occupations.sql | awk '{print $1}')"
+          APP_DIR_Q="$(printf '%q' "$APP_DIR")"
+
+          REMOTE_HASHES="$(ssh \
+            -i "$KEY_FILE" \
+            -p "$VPS_PORT" \
+            -o StrictHostKeyChecking=accept-new \
+            -o BatchMode=yes \
+            "$VPS_USER@$VPS_HOST" \
+            "sh -s -- $APP_DIR_Q" <<'EOF'
+          set -eu
+          app_dir="$1"
+          for f in import-all.sql import-occupations.sql; do
+            p="$app_dir/backend/prisma/catalog/$f"
+            if [ -f "$p" ]; then
+              printf '%s:%s\n' "$f" "$(sha256sum "$p" | awk '{print $1}')"
+            else
+              mkdir -p "$app_dir/backend/prisma/catalog"
+              printf '%s:MISSING\n' "$f"
+            fi
+          done
+          EOF
+          )"
+
+          REMOTE_ALL="$(printf '%s\n' "$REMOTE_HASHES" | awk -F: '$1 == "import-all.sql" {print $2}')"
+          REMOTE_OCC="$(printf '%s\n' "$REMOTE_HASHES" | awk -F: '$1 == "import-occupations.sql" {print $2}')"
+
+          FILES=""
+          if [ "$REMOTE_ALL" = "MISSING" ]; then
+            echo ">> import-all.sql missing on VPS - will upload"
+            FILES="backend/prisma/catalog/import-all.sql"
+          elif [ "$LOCAL_ALL" != "$REMOTE_ALL" ]; then
+            echo ">> import-all.sql changed (local ${LOCAL_ALL:0:12}, remote ${REMOTE_ALL:0:12}) - will overwrite"
+            FILES="backend/prisma/catalog/import-all.sql"
+          else
+            echo ">> import-all.sql unchanged (${LOCAL_ALL:0:12}) - skipping upload"
+          fi
+
+          if [ "$REMOTE_OCC" = "MISSING" ]; then
+            echo ">> import-occupations.sql missing on VPS - will upload"
+            FILES="${FILES:+$FILES,}backend/prisma/catalog/import-occupations.sql"
+          elif [ "$LOCAL_OCC" != "$REMOTE_OCC" ]; then
+            echo ">> import-occupations.sql changed (local ${LOCAL_OCC:0:12}, remote ${REMOTE_OCC:0:12}) - will overwrite"
+            FILES="${FILES:+$FILES,}backend/prisma/catalog/import-occupations.sql"
+          else
+            echo ">> import-occupations.sql unchanged (${LOCAL_OCC:0:12}) - skipping upload"
+          fi
+
+          echo "files=$FILES" >> "$GITHUB_OUTPUT"
+
+      - name: Sync changed catalog SQL files to VPS
+        if: ${{ inputs.sync_catalog_sql && steps.catalog_sql.outputs.files != '' }}
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          source: ${{ steps.catalog_sql.outputs.files }}
+          target: ${{ secrets.VPS_APP_DIR }}
+          overwrite: true
+          strip_components: 0
+
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1
         with:
@@ -219,7 +313,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || '22' }}
-          envs: GHCR_USER,GHCR_TOKEN,FRONTEND_REF,BACKEND_REF,MIGRATION_REF,SHA_TAG,DOMAIN,CADDYFILE_NAME,DOCKER_CADDY,CADDY_CHANGED_IN_PUSH,FRONTEND_LOCAL_PORT,BACKEND_LOCAL_PORT,FRONTEND_CHANGED,BACKEND_CHANGED,SEED_TEST_DATA,DEPLOY_ENVIRONMENT,APP_DIR
+          envs: GHCR_USER,GHCR_TOKEN,FRONTEND_REF,BACKEND_REF,MIGRATION_REF,SHA_TAG,DOMAIN,CADDYFILE_NAME,DOCKER_CADDY,CADDY_CHANGED_IN_PUSH,FRONTEND_LOCAL_PORT,BACKEND_LOCAL_PORT,FRONTEND_CHANGED,BACKEND_CHANGED,SEED_TEST_DATA,REBUILD_DATABASE,DEPLOY_ENVIRONMENT,DEPLOY_REF,APP_DIR
           script: |
             set -e
             cd "$APP_DIR"
@@ -290,6 +384,12 @@ jobs:
             set_env BACKEND_LOCAL_PORT  "$BACKEND_LOCAL_PORT"
             set_env SESSION_COOKIE_SECURE true
             grep -q '^DOMAIN=' .env || set_env DOMAIN "$DOMAIN"
+            PUBLIC_API_ORIGIN_UPDATED=0
+            if [ "$DOCKER_CADDY" != "true" ] && [ -z "$(get_env PUBLIC_API_ORIGIN)" ]; then
+              set_env PUBLIC_API_ORIGIN "https://$DOMAIN"
+              PUBLIC_API_ORIGIN_UPDATED=1
+              echo ">> set PUBLIC_API_ORIGIN=https://$DOMAIN"
+            fi
 
             # Fail safely before Compose interpolation if database/cache inputs are
             # absent or the DB URL points outside the Compose network. Never print
@@ -314,6 +414,19 @@ jobs:
               echo ">> refusing production configuration with SEED_TEST_USERS=true" >&2
               exit 1
             fi
+            if [ "$(get_env PUBLIC_CATALOG_CACHE_ENABLED)" = "true" ] || [ "$(get_env PUBLIC_FORUM_CACHE_ENABLED)" = "true" ]; then
+              PUBLIC_ORIGIN_VALUE="$(get_env PUBLIC_API_ORIGIN)"
+              case "$PUBLIC_ORIGIN_VALUE" in
+                https://*) ;;
+                *) echo ">> PUBLIC_API_ORIGIN must use https:// when public caching is enabled" >&2; exit 1 ;;
+              esac
+              for key in CLOUDFLARE_ZONE_ID CLOUDFLARE_CACHE_PURGE_TOKEN; do
+                if [ -z "$(get_env "$key")" ]; then
+                  echo ">> required $key is missing from $APP_DIR/.env while public caching is enabled" >&2
+                  exit 1
+                fi
+              done
+            fi
 
             # ------------------------------------------------------------------
             # <env>.caddy: repo wins. The file is pushed unchanged into APP_DIR
@@ -337,10 +450,43 @@ jobs:
             # named volumes are intentionally never deleted by deployment.
             docker compose --profile prod up -d --wait --wait-timeout 120 postgres redis
 
-            # Apply pending migrations on every deploy with the pinned migration
-            # image. migrate deploy is idempotent and never resets existing data.
+            HAS_BACKEND=0
+            if docker compose --profile prod config --services | grep -qx backend; then HAS_BACKEND=1; fi
+
             docker compose --profile prod pull migrate
+
+            # Staging rebuilds the database schema from scratch on every deploy
+            # and imports the catalog + occupations SQL bundled in the migrate
+            # image. Production/main must never reset or auto-import.
+            BACKEND_STOPPED_FOR_REBUILD=0
+            if [ "$REBUILD_DATABASE" = "true" ]; then
+              if [ "$DEPLOY_ENVIRONMENT" != "staging" ] || [ "$DEPLOY_REF" = "refs/heads/main" ]; then
+                echo ">> refusing to rebuild database outside staging or on main" >&2
+                exit 1
+              fi
+
+              if [ "$HAS_BACKEND" = "1" ]; then
+                echo ">> Stopping backend before staging database rebuild..."
+                docker compose --profile prod stop backend 2>/dev/null || true
+                BACKEND_STOPPED_FOR_REBUILD=1
+              fi
+
+              echo ">> Rebuilding staging database schema (public)..."
+              printf 'DROP SCHEMA IF EXISTS public CASCADE;\nCREATE SCHEMA public;\n' \
+                | docker compose --profile prod run --rm --no-deps -T migrate ./node_modules/.bin/prisma db execute --stdin
+            fi
+
+            # Apply pending migrations on every deploy with the pinned migration
+            # image. migrate deploy is idempotent and never resets existing data
+            # (on staging it replays all migrations onto the freshly rebuilt schema).
             docker compose --profile prod run --rm --no-deps -T migrate
+
+            if [ "$REBUILD_DATABASE" = "true" ]; then
+              echo ">> Importing catalog SQL (import-all.sql) into staging database..."
+              docker compose --profile prod run --rm --no-deps -T migrate ./node_modules/.bin/prisma db execute --file prisma/catalog/import-all.sql
+              echo ">> Importing occupations SQL (import-occupations.sql) into staging database..."
+              docker compose --profile prod run --rm --no-deps -T migrate ./node_modules/.bin/prisma db execute --file prisma/catalog/import-occupations.sql
+            fi
 
             # Test data is never part of production deployment. Staging seeding is
             # an explicit workflow_dispatch opt-in plus a server-side env opt-in.
@@ -358,16 +504,28 @@ jobs:
               fi
             fi
 
-            HAS_BACKEND=0
-            if docker compose --profile prod config --services | grep -qx backend; then HAS_BACKEND=1; fi
+            PULL_ARGS=""
+            [ "$FRONTEND_CHANGED" = "true" ] && PULL_ARGS="$PULL_ARGS frontend"
+            [ "$BACKEND_CHANGED"  = "true" ] && [ "$HAS_BACKEND" = "1" ] && PULL_ARGS="$PULL_ARGS backend"
 
-            UP_ARGS=""
-            [ "$FRONTEND_CHANGED" = "true" ] && UP_ARGS="$UP_ARGS frontend"
-            [ "$BACKEND_CHANGED"  = "true" ] && [ "$HAS_BACKEND" = "1" ] && UP_ARGS="$UP_ARGS backend"
+            UP_ARGS="$PULL_ARGS"
+            if [ "$BACKEND_STOPPED_FOR_REBUILD" = "1" ] && [ "$BACKEND_CHANGED" != "true" ]; then
+              UP_ARGS="$UP_ARGS backend"
+            fi
+            if [ "$PUBLIC_API_ORIGIN_UPDATED" = "1" ]; then
+              case " $UP_ARGS " in *" frontend "*) ;; *) UP_ARGS="$UP_ARGS frontend" ;; esac
+              if [ "$HAS_BACKEND" = "1" ]; then
+                case " $UP_ARGS " in *" backend "*) ;; *) UP_ARGS="$UP_ARGS backend" ;; esac
+              fi
+            fi
+
+            if [ -n "$PULL_ARGS" ]; then
+              echo ">> pulling:$PULL_ARGS"
+              docker compose --profile prod pull $PULL_ARGS
+            fi
 
             if [ -n "$UP_ARGS" ]; then
-              echo ">> pulling + restarting:$UP_ARGS"
-              docker compose --profile prod pull $UP_ARGS
+              echo ">> starting/restarting:$UP_ARGS"
               docker compose --profile prod up -d --no-deps $UP_ARGS
             else
               echo ">> no app image changed, containers left running"
@@ -431,5 +589,7 @@ jobs:
           FRONTEND_CHANGED: ${{ inputs.frontend_changed }}
           BACKEND_CHANGED: ${{ inputs.backend_changed }}
           SEED_TEST_DATA: ${{ inputs.seed_test_data }}
+          REBUILD_DATABASE: ${{ inputs.rebuild_database }}
           DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+          DEPLOY_REF: ${{ github.ref }}
           APP_DIR: ${{ secrets.VPS_APP_DIR }}

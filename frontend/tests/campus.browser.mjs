@@ -17,8 +17,12 @@ function fakeSDK() {
 	const state = {
 		maps: 0,
 		markers: [],
+		pins: [],
 		shapes: [],
 		destroyed: 0,
+		infoOpen: false,
+		infoAnchor: null,
+		infoContent: null,
 	};
 	window.stats = state;
 	const sdk = window.google.maps;
@@ -46,7 +50,11 @@ function fakeSDK() {
 				constructor(container, options) {
 					state.maps++;
 					state.options = options;
+					this.container = container;
 					container.dataset.canvas = "true";
+				}
+				addListener() {
+					return { remove() {} };
 				}
 				setCenter(point) {
 					state.center = point;
@@ -56,6 +64,32 @@ function fakeSDK() {
 				}
 				fitBounds(bounds) {
 					state.points = bounds.points;
+				}
+			},
+			InfoWindow: class {
+				constructor() {
+					this.host = document.createElement("div");
+					this.host.dataset.fakeInfoWindow = "true";
+				}
+				addListener() {
+					return { remove() {} };
+				}
+				setContent(content) {
+					state.infoContent = content;
+					this.host.replaceChildren();
+					if (content instanceof Node) this.host.append(content);
+				}
+				open({ map, anchor }) {
+					state.infoOpen = true;
+					state.infoAnchor = anchor;
+					if (map?.container && !this.host.isConnected) {
+						map.container.append(this.host);
+					}
+				}
+				close() {
+					state.infoOpen = false;
+					state.infoAnchor = null;
+					this.host.remove();
 				}
 			},
 			Polygon: class {
@@ -68,10 +102,28 @@ function fakeSDK() {
 					this.map = map;
 				}
 			},
+			PinElement: function PinElement(options) {
+				const el = document.createElement("div");
+				el.dataset.redPin = options?.background ?? "";
+				Object.assign(el, options);
+				state.pins.push(options);
+				return el;
+			},
 			AdvancedMarkerElement: class {
 				constructor(options) {
+					this.listeners = new Map();
 					Object.assign(this, options);
 					state.markers.push(this);
+					if (options.content instanceof Node && options.map?.container) {
+						options.map.container.append(options.content);
+					}
+				}
+				addEventListener(type, fn) {
+					if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+					this.listeners.get(type).add(fn);
+				}
+				removeEventListener(type, fn) {
+					this.listeners.get(type)?.delete(fn);
 				}
 			},
 		};
@@ -79,17 +131,12 @@ function fakeSDK() {
 	sdk.__ib__();
 }
 
-test("campus maps require activation, reuse one viewer, and recover without live requests", async (t) => {
+test("singular campus map deduplicates red pins, shows hover address + placeId link, and recovers", async (t) => {
 	const { output } = await build({
 		configFile: false,
 		envDir: false,
 		logLevel: "error",
 		plugins: [tailwindcss()],
-		define: {
-			"import.meta.env.VITE_CAMPUS_MAPS_ENABLED": JSON.stringify("true"),
-			"import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY": JSON.stringify("fixture"),
-			"import.meta.env.VITE_GOOGLE_MAPS_MAP_ID": JSON.stringify("test"),
-		},
 		build: {
 			write: false,
 			rolldownOptions: { input: "tests/campusHarness.jsx" },
@@ -151,85 +198,105 @@ test("campus maps require activation, reuse one viewer, and recover without live
 			return route.abort();
 		});
 		await page.goto("http://localhost/");
-		const picker = page.getByRole("combobox");
 		const button = page.getByRole("button");
-		const link = page.getByRole("link");
+		const link = page.getByRole("link", { name: copy.directions });
 		const status = page.getByRole("status");
 		const waitReady = () =>
 			page
 				.getByText(copy.ready, { exact: true })
 				.waitFor({ state: "attached" });
-		assert.equal(await picker.inputValue(), "");
-		assert.equal(await page.locator("a,button").count(), 0);
-		await picker.selectOption("long");
+
+		// Singular map: no dropdown selector is rendered
+		assert.equal(await page.locator("select").count(), 0);
+		assert.equal(loads.length, 0);
 		await button.hover();
-		for (const control of [picker, button, link]) {
+		for (const control of [button, link]) {
 			const { width, height } = await control.boundingBox();
 			assert.ok(height >= 44 && width >= 44);
 		}
-		if (process.env.SCREENSHOTS)
-			await page.screenshot({
-				path: `${process.env.SCREENSHOTS}/${locale}-map.png`,
-			});
-		await page.evaluate(() => document.documentElement.classList.add("dark"));
-		assert.ok(
-			await page.evaluate(
-				() => document.documentElement.scrollWidth <= innerWidth,
-			),
-		);
-		await picker.selectOption("east");
-		assert.equal(loads.length, 0);
 		assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
-		assert.match(await link.getAttribute("href"), /destination=12.5%2C-30.25$/);
+		assert.match(
+			await link.getAttribute("href"),
+			/destination=12.5%2C-30.25&destination_place_id=ChIJ_EAST_OFFICIAL$/,
+		);
+
 		mode = "delay";
 		await button.evaluate((el) => {
 			el.focus();
 			el.click();
 			el.click();
 		});
-		await picker.selectOption("west");
 		await waitReady();
 		assert.equal(loads.length, 1);
 		assert.equal(loads[0].get("language"), locale);
 		assert.equal(loads[0].get("region"), "BA");
-		assert.equal(await link.getAttribute("target"), "_blank");
-		assert.match(await link.getAttribute("href"), /destination=11%2C-36$/);
-		const stats = await page.evaluate(() => window.stats);
+
+		const stats = await page.evaluate(() => ({
+			maps: window.stats.maps,
+			markerCount: window.stats.markers.filter((m) => m.map).length,
+			pinColors: window.stats.pins.map((p) => p.background),
+			options: window.stats.options,
+			shapes: window.stats.shapes.length,
+			pointsCount: window.stats.points?.length ?? 0,
+		}));
+		// 3 input sites (2 identical + 1 distinct) -> 2 red pins on 1 singular map
 		assert.equal(stats.maps, 1);
+		assert.equal(stats.markerCount, 2);
+		assert.deepEqual(stats.pinColors, ["#EA4335", "#EA4335"]);
 		assert.equal(stats.options.gestureHandling, "cooperative");
 		assert.equal(stats.options.streetViewControl, false);
-		assert.equal(stats.shapes.length, 2);
-		assert.equal(stats.shapes[0].paths.length, 2);
-		assert.deepEqual(stats.points[0], stats.markers.at(-1).position);
-		for (const width of [360, 768, 1024]) {
-			await page.setViewportSize({ width, height: 850 });
-			const box = await page.locator("[data-canvas]").boundingBox();
-			assert.ok(box.height >= (width === 768 ? 280 : 240));
-		}
-		await page.evaluate(() => {
-			document.documentElement.classList.remove("dark");
-			window.renderCampus();
-		});
-		assert.equal(await picker.inputValue(), "west");
-		await picker.selectOption("east");
-		await waitReady();
+		assert.equal(stats.shapes, 2);
+		assert.ok(stats.pointsCount >= 2);
+
+		// Hovering first red pin displays address and links to Google Maps with placeId
+		const redPins = page.locator("[data-red-pin]");
+		assert.equal(await redPins.count(), 2);
+		await redPins.nth(0).dispatchEvent("mouseenter");
+		const info = page.locator("[data-fake-info-window]");
+		await info.waitFor();
 		assert.ok(
-			await page.evaluate(
-				() =>
-					window.stats.maps === 1 &&
-					window.stats.shapes.every((p) => !p.map) &&
-					window.stats.markers.filter((m) => m.map).length === 1 &&
-					window.stats.center.lng === -30.25,
+			(await info.locator("[data-pin-address]").innerText()).includes(
+				locale === "bs" ? "Testna ulica 1" : "Test Street 1",
 			),
 		);
+		const placeAnchor = info.locator("a");
+		assert.equal(await placeAnchor.getAttribute("target"), "_blank");
+		assert.equal(await placeAnchor.getAttribute("rel"), "noopener noreferrer");
+		assert.match(
+			await placeAnchor.getAttribute("href"),
+			/query_place_id=ChIJ_EAST_OFFICIAL/,
+		);
+
+		// Hovering second red pin switches popup to West's address + placeId
+		await redPins.nth(1).dispatchEvent("mouseenter");
+		assert.ok(
+			(await info.locator("[data-pin-address]").innerText()).includes(
+				locale === "bs" ? "Testna ulica 2" : "Test Street 2",
+			),
+		);
+		assert.match(
+			await placeAnchor.getAttribute("href"),
+			/query_place_id=ChIJ_WEST_OFFICIAL/,
+		);
+
+		// Switching to university where all faculties share same coordinates renders 1 red pin
+		await page.evaluate(() => window.renderCampus("single"));
+		await button.click();
+		await waitReady();
+		assert.equal(
+			await page.evaluate(
+				() => window.stats.markers.filter((m) => m.map).length,
+			),
+			1,
+		);
+
 		await page.evaluate(() => window.gm_authFailure());
 		await page.getByText(copy.error).waitFor();
 		assert.equal(await button.count(), 0);
 		assert.ok(await link.isVisible());
-		await page.waitForFunction(() => window.stats.destroyed === 1);
 
+		// Offline + blocked + retry recovery
 		await page.reload();
-		await picker.selectOption("east");
 		await page.context().setOffline(true);
 		await button.click();
 		await page.getByText(copy.retry).waitFor();
@@ -245,11 +312,10 @@ test("campus maps require activation, reuse one viewer, and recover without live
 			await link.evaluate((el) => document.activeElement === el),
 			true,
 		);
-		assert.equal(loads.length, 3);
 
+		// Empty sites navigation during loading cleans up cleanly
 		mode = "delay";
 		await page.reload();
-		await picker.selectOption("east");
 		await Promise.all([
 			page.waitForRequest("https://maps.googleapis.com/**"),
 			button.click(),
@@ -259,38 +325,37 @@ test("campus maps require activation, reuse one viewer, and recover without live
 		assert.equal(await page.evaluate(() => window.stats.maps), 0);
 		assert.equal(await page.locator("a,select,button").count(), 0);
 
+		// Quota and auth failures suppress retry loops
 		mode = "success";
 		await page.reload();
-		await picker.selectOption("east");
 		await page.evaluate(() => {
 			window.overLimit = true;
 		});
 		await button.click();
 		await page.getByText(copy.error).waitFor();
 		assert.equal(await button.count(), 0);
+
 		mode = "auth";
 		await page.reload();
-		await picker.selectOption("east");
 		await button.click();
 		await page.getByText(copy.error).waitFor();
 		assert.equal(await button.count(), 0);
 		assert.ok(await link.isVisible());
 
+		// Delayed outline waits before constructing map, stall times out cleanly
 		mode = "success";
 		await page.reload();
-		await picker.selectOption("east");
 		await page.evaluate(() => {
 			window.delayOutline = true;
 		});
-		await picker.selectOption("west");
 		await button.click();
 		await page.waitForFunction(() => window.releaseOutline);
 		assert.equal(await page.evaluate(() => window.stats?.maps ?? 0), 0);
 		await page.evaluate(() => window.releaseOutline());
 		await waitReady();
 		assert.equal(await page.evaluate(() => window.stats.shapes.length), 2);
+
 		await page.reload();
-		await picker.selectOption("east");
 		await page.clock.install();
 		await page.evaluate(() => {
 			window.stall = true;

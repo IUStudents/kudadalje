@@ -2,11 +2,11 @@
 
 KudaDalje helps high school students choose a program at a Sarajevo university. The catalog covers UNSA, IUS, SSST and International Burch University (IBU).
 
-**Staging review · 25 December 2026.** This page describes the checked-in implementation. See the [delivery plan](OneWeekMVPDeliveryPlan.md) for open integration and release checks.
+**Staging review · 26 December 2026.** This page describes the checked-in implementation on `feat/uni-full-api` (Phases 1–6 verified in isolated local fixtures; live staging and production rollout remain pending). See the [delivery plan](OneWeekMVPDeliveryPlan.md) and [edge runbook](../../backend/ai/kudadalje-agent-docs/progress/feat/universities-ssr-plan/edge-runbook.md) for open integration and release checks.
 
 ## Architecture
 
-TanStack Start renders the React frontend with SSR. TanStack Router maps files to URLs and Tailwind CSS v4 provides the theme. Each SSR request gets a separate router and TanStack Query client. The frontend uses local catalog data first. Program pages missing from it load in the browser from `/api/catalog/programs/:uni/:faculty/:program`.
+TanStack Start renders the React frontend with SSR. TanStack Router maps files to URLs and Tailwind CSS v4 provides the theme. Each SSR request gets a separate router and TanStack Query client. University directory and detail routes load published, localized data during SSR via `PUBLIC_API_ORIGIN` from the public catalog API (`private, no-store` HTML). Homepage curated links, `/compare`, and local fallback program pages still use local catalog data; program pages missing from local data load in the browser from `/api/catalog/programs/:uni/:faculty/:program`.
 
 | Location (repository root) | Contents |
 | --- | --- |
@@ -23,7 +23,7 @@ TanStack Start renders the React frontend with SSR. TanStack Router maps files t
 | --- | --- |
 | `/` | Hero, six curated program links from the local catalog, the scrolling university logo and acronym strip (`UniversityStrip`), How It Works and Beta Feedback |
 | `/about` | About page |
-| `/universities`, `/universities/$uni` | Filterable four-university directory and detail pages with a [responsive campus overview](UniversityDetailLayout.md), linkable faculties, program anchors, demo bookmarks, [API-backed questions and replies](ForumQuestions.md) and forum links to public profiles |
+| `/universities`, `/universities/$uni` | SSR-rendered published university directory and detail pages from `/api/catalog/university-directory` and `/api/catalog/universities/:slug`, with [responsive campus overview](UniversityDetailLayout.md), linkable faculty tabs (0 extra tab GETs), program anchors, demo bookmarks, [split public/private discussions with lazy replies and owner reply deletion](ForumReplies.md) and forum links to public profiles |
 | `/programs` | Coming-soon directory |
 | `/programs/$uni/$faculty/$program` | Localized program, institution, admission facts, advantages, disadvantages, bookmark and return link to the exact faculty card |
 | `/programs/$program` | Legacy link. Unique slugs redirect to detail, ambiguous slugs to universities and legacy category links to the directory. Unknown slugs return 404. |
@@ -64,7 +64,7 @@ The following table includes planned pages and extensions to existing screens.
 | `/settings` | Profile, Account, Security and Notifications preferences. |
 | `/survey` | Short anonymous survey for high school students. Ask how easy it was to find a program and how useful the site was (1–5 each). Add optional “What did you like?” and “What didn’t you like?” fields. |
 
-**Forums and bookmarks.** [Task 13](ForumReplies.md) connects questions, editing, deletion, nested replies and author profiles to Fastify. [Task 14](ForumVoting.md) adds net scores and per-member voting on other authors’ questions and replies in open discussions. Votes sit on the right below the divider. Question authors manage open posts from the three-dot menu beneath the date. Only published, non-deleted universities have a forum. Questions load in pages of 20. Expanding a question loads its visible replies, with up to five levels below each direct reply. Dashboard activity and Settings CSV exports use server records. Bookmark buttons and quiz progress still use local demo state.
+**Forums and bookmarks.** [Task 13](ForumReplies.md) connects questions, editing, deletion, nested replies, owner reply deletion and author profiles to Fastify, splitting public content projections (`GET /api/forum/public/...`) from private live metadata (`POST /api/forum/universities/:slug/discussion-state`). [Task 14](ForumVoting.md) adds net scores and per-member voting on other authors’ questions and replies in open discussions. Votes sit on the right below the divider. Question authors manage open posts from the three-dot menu beneath the date. Only published, non-deleted universities have a forum. The public feed reveals 20 questions at a time locally; expanding a question lazily loads its visible replies, with up to five levels below each direct reply. Dashboard activity and Settings CSV exports use server records. Bookmark buttons and quiz progress still use local demo state.
 
 **Accessibility.** Design from 360px with touch targets of at least 44 × 44px. Offer selectable palettes for red–green and blue–yellow color vision differences alongside light/dark themes. Use text or icons as well as color for errors, selected items and comparison differences. Give forms visible labels, use semantic headings and landmarks, and announce quiz results and new chat replies. Test the quiz and forum with keyboard navigation and a screen reader in BS and EN.
 
@@ -76,7 +76,7 @@ The following table includes planned pages and extensions to existing screens.
 
 The [header language switcher](../src/components/header/LanguageSwitch.tsx) shows the destination language beside the theme button on desktop and mobile. **EN** adds the English prefix and **BS** removes it. The route determines the rendered language. The switcher preserves the page, search parameters, anchor and scroll position, dropping signup verification tokens. It writes the browser-managed [`kd_locale` cookie](../src/lib/localeCookie.ts) and leaves the account preference and theme unchanged.
 
-After hydration, `LocaleCookieSync` in the root document replaces an unprefixed URL with its English equivalent when `kd_locale=en`, retaining the query and hash. An explicit `/en` URL stays English even with a Bosnian preference. The backend does not set this cookie.
+For unprefixed `/universities` and `/universities/$uni` requests carrying `kd_locale=en`, [server.ts](../src/server.ts) returns a pre-SSR `307` (`Cache-Control: private, no-store`) redirect to the `/en` equivalent (preserving query parameters) so Bosnian HTML never flashes; university SSR HTML also returns `private, no-store`. After hydration on other routes, `LocaleCookieSync` in the root document replaces an unprefixed URL with its English equivalent when `kd_locale=en`, retaining the query and hash. An explicit `/en` URL stays English even with a Bosnian preference. The backend does not set this cookie.
 
 The [optional locale route](../src/routes/%7B-$locale%7D/route.tsx) sets `context.locale` for its children. For example, `/universities/ius` uses `bs` and `/en/universities/ius` uses `en`. An explicit `/bs` prefix is invalid. The [root document](../src/routes/__root.tsx) sets `<html lang>` and loads `common` for shared UI. The locale route also loads `common` for cookie preferences.
 
@@ -141,7 +141,7 @@ Some components load text after mounting. Follow [AccountMenu](../src/components
 
 The [comparison model](../src/data/comparison.ts) identifies an offering by university slug, faculty ID and program slug. The program detail link passes these IDs once through router state. General visits start empty. Selections last only while the comparison page is open. Only known, unequal values receive a difference label. Comparison shares the study fact order, pros and cons and missing-data messages with program detail.
 
-The frontend still uses four local university records. [Import scripts](../../backend/prisma/catalog/README.md) contain draft data for 40 faculties, 232 programs and 707 offerings. These counts describe the input files. They do not establish publication or staging database contents. The [catalog and comparison queries](../../backend/ai/blueprint.md#localization) select Bosnian. The dashboard sends the route locale for bookmark names. The [bilingual autocomplete plan](../../backend/ai/kudadalje-agent-docs/progress/feat/catalog-search-plan/catalog-search-plan.md), full program directory, catalog integration and shared API types remain open.
+The university directory and detail pages now render published records from the public catalog API (`feat/uni-full-api`, locally verified; staging verification pending), while homepage curated links, `/compare`, and local fallback program pages still reference the four local university records. [Import scripts](../../backend/prisma/catalog/README.md) contain data for 40 faculties, 232 programs and 707 offerings. These counts describe the input files and do not establish staging or production database contents. Older [catalog list and comparison queries](../../backend/ai/blueprint.md#localization) still select Bosnian; the newer university directory, university detail, autocomplete, and dashboard bookmark APIs support `bs` and `en`. The [bilingual autocomplete plan](../../backend/ai/kudadalje-agent-docs/progress/feat/catalog-search-plan/catalog-search-plan.md), full program directory, comparison API integration, DB-only program detail fallback, and shared API types remain open.
 
 ## Part 4 · Users, authentication and access control
 
@@ -156,5 +156,5 @@ The [account handoff](Dashboard.md) lists supported actions. Changing an existin
 ## Remaining integration and verification
 
 1. Verify registration and real email delivery on staging, including the email-change confirmation page at `/settings/account/verify-email`.
-2. Review and publish catalog data, connect the directory, search, details and comparison, and persist bookmark changes across sessions.
+2. Complete staging Cloudflare edge caching, single-file purge, and Fastify `trustProxy` verification per the [edge runbook](../../backend/ai/kudadalje-agent-docs/progress/feat/universities-ssr-plan/edge-runbook.md); connect `/compare`, full `/programs`, and persistent bookmarks.
 3. Connect quiz saving and verify forum availability on staging. Survey submission, catalog Q&A and staff tools remain planned. Check the student journey at 360px and desktop widths in both languages with keyboard and screen-reader navigation.

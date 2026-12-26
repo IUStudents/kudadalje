@@ -1,5 +1,6 @@
 import cookie from "@fastify/cookie";
 import fp from "fastify-plugin";
+import { isPublicCacheRoute } from "../lib/public-cache.js";
 import {
 	AUTH_TOKEN_TTL_S,
 	type SessionData,
@@ -35,8 +36,13 @@ export const sessionPlugin = fp(async (app) => {
 	app.decorateRequest("userRole", null);
 
 	app.addHook("preHandler", async (req, reply) => {
-		// Readiness must not depend on optional browser session credentials.
-		if (req.routeOptions.url === "/health") return;
+		// Readiness and canonical public cache GETs must not depend on optional
+		// browser session credentials or emit Set-Cookie on stray cookies.
+		if (
+			req.routeOptions.url === "/health" ||
+			isPublicCacheRoute(req.method, req.routeOptions.url)
+		)
+			return;
 		const token = req.cookies[cookieName];
 		const authToken = req.cookies.auth_token;
 		const session = token ? await app.sessions.get(token, authToken) : null;

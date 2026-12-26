@@ -154,7 +154,7 @@ export default function ProgramDetail({
 	const localFaculty = getUniversityBySlug(uni)?.faculties.find(
 		({ id }) => id === faculty,
 	);
-	const tabLabel = localFaculty?.tabLabel[locale];
+	const tabLabel = localFaculty?.tabLabel[locale] ?? program.faculty;
 
 	return (
 		<BaseLayout>
@@ -164,8 +164,8 @@ export default function ProgramDetail({
 					<Link
 						to="/{-$locale}/universities/$uni"
 						params={{ locale: locale === "en" ? "en" : undefined, uni }}
-						search={localFaculty ? { faculty } : {}}
-						hash={program.id && `program-${program.id}`}
+						search={{ faculty }}
+						hash={program.id ? `program-${program.id}` : `program-${slug}`}
 						className="inline-flex min-h-11 items-center gap-2 rounded-leaf font-bold text-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 					>
 						<span aria-hidden="true">‹</span>

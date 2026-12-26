@@ -17,6 +17,7 @@ export const universitySummarySchema = z.object({
 	address: z.string(),
 	websiteUrl: z.string().nullable(),
 	logoUrl: z.string().nullable(),
+	backdropUrl: z.string().nullable(),
 });
 
 export type UniversitySummary = z.infer<typeof universitySummarySchema>;
@@ -59,7 +60,6 @@ export const universityDetailSchema = universitySummarySchema.extend({
 	latitude: z.number(),
 	longitude: z.number(),
 	placeId: z.string().nullable(),
-	backdropUrl: z.string().nullable(),
 	faculties: z.array(
 		facultySummarySchema.extend({
 			latitude: z.number(),
@@ -202,3 +202,59 @@ export const catalogSearchResponseSchema = z.object({
 });
 
 export type CatalogSearchResponse = z.infer<typeof catalogSearchResponseSchema>;
+
+export const catalogCachePurgeBodySchema = z
+	.discriminatedUnion("action", [
+		z.strictObject({
+			action: z.literal("directory_only"),
+		}),
+		z.strictObject({
+			action: z.literal("university_updated"),
+			slug: slugSchema,
+		}),
+		z.strictObject({
+			action: z.literal("university_renamed"),
+			oldSlug: slugSchema,
+			newSlug: slugSchema,
+			includeForumFeed: z.boolean().default(true),
+		}),
+		z.strictObject({
+			action: z.literal("university_withdrawn"),
+			slug: slugSchema,
+			questionIds: z.array(uuidSchema).max(500).default([]),
+		}),
+	])
+	.refine(
+		(data) =>
+			data.action !== "university_renamed" || data.oldSlug !== data.newSlug,
+		{
+			message: "oldSlug and newSlug must differ",
+			path: ["newSlug"],
+		},
+	);
+
+export type CatalogCachePurgeBody = z.infer<typeof catalogCachePurgeBodySchema>;
+
+export const catalogCachePurgeTargetResultSchema = z.object({
+	path: z.string(),
+	status: z.enum(["purged", "failed", "skipped"]),
+	errorCode: z.string().optional(),
+});
+
+export const catalogCachePurgeResponseSchema = z.object({
+	action: z.enum([
+		"directory_only",
+		"university_updated",
+		"university_renamed",
+		"university_withdrawn",
+	]),
+	enabled: z.boolean(),
+	purgedCount: z.number().int().min(0),
+	failedCount: z.number().int().min(0),
+	skippedCount: z.number().int().min(0),
+	targets: z.array(catalogCachePurgeTargetResultSchema),
+});
+
+export type CatalogCachePurgeResponse = z.infer<
+	typeof catalogCachePurgeResponseSchema
+>;

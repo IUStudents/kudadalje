@@ -1,5 +1,4 @@
 import { programLink } from "../data/navigation";
-import { getUniversityBySlug } from "../data/universities";
 import {
 	assertBookmarkLocator,
 	type BookmarkLocator,
@@ -97,23 +96,16 @@ export function resolveBookmarkIntent(
 	if (!validIntent(value)) return undefined;
 	const intent = value;
 	const locator = intent.locator;
-	const university = getUniversityBySlug(locator.universitySlug);
-	if (!university) return undefined;
 
 	if (locator.type === "university") {
 		if (intent.source !== "university") return undefined;
-		if (
-			intent.faculty &&
-			!university.faculties.some((faculty) => faculty.id === intent.faculty)
-		)
-			return undefined;
 		return {
 			...intent,
 			name: intent.label,
 			destination: {
 				to: "/{-$locale}/universities/$uni",
 				params: {
-					uni: university.slug,
+					uni: locator.universitySlug,
 					locale: locale === "en" ? "en" : undefined,
 				},
 				search: { faculty: intent.faculty },
@@ -122,27 +114,20 @@ export function resolveBookmarkIntent(
 		};
 	}
 
-	const faculty = university.faculties.find(
-		(item) => item.id === locator.facultySlug,
-	);
-	const program = faculty?.programs.find(
-		(item) => item.slug === locator.programSlug,
-	);
-	if (!faculty || !program) return undefined;
 	if (intent.source === "program") {
 		return {
 			...intent,
 			name: intent.label,
 			destination: programLink(
 				locale,
-				university.slug,
-				faculty.id,
-				program.slug,
+				locator.universitySlug,
+				locator.facultySlug,
+				locator.programSlug,
 			),
 		};
 	}
-	if (intent.faculty !== faculty.id) return undefined;
-	const expectedAnchor = `program-${program.id}`;
+	if (intent.faculty !== locator.facultySlug) return undefined;
+	const expectedAnchor = `program-${locator.programSlug}`;
 	if (intent.anchor !== expectedAnchor) return undefined;
 	return {
 		...intent,
@@ -150,10 +135,10 @@ export function resolveBookmarkIntent(
 		destination: {
 			to: "/{-$locale}/universities/$uni",
 			params: {
-				uni: university.slug,
+				uni: locator.universitySlug,
 				locale: locale === "en" ? "en" : undefined,
 			},
-			search: { faculty: faculty.id },
+			search: { faculty: locator.facultySlug },
 			hash: expectedAnchor,
 		},
 	};

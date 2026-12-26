@@ -1,13 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { discussionDate } from "../../lib/activity";
-import { type DashboardPost, UnauthenticatedError } from "../../lib/api";
+import {
+	type DashboardPost,
+	dashboardTabsKey,
+	UnauthenticatedError,
+} from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import {
 	deleteQuestion,
+	type ForumWriteResult,
 	type Question,
-	reconcile,
-	refreshForum,
+	reconcileQuestionWrite,
+	refreshQuestionEditError,
 } from "../../lib/forum/api";
 import type { Locale, Translations } from "../../lib/locale";
 import { formatMessage } from "../../lib/quiz/format";
@@ -111,18 +116,33 @@ export function useQuestionManager(
 		if (dirty.current) setDiscard({ next });
 		else switchTo(next);
 	}
-	function saved(id: string) {
+	function saved(id: string, cacheRefreshPending: boolean) {
 		dirty.current = false;
 		setEditor(undefined);
-		setMessage(editor === "create" ? copy.success : copy.updated);
+		setMessage(
+			cacheRefreshPending
+				? copy.savedRefreshPending
+				: editor === "create"
+					? copy.success
+					: copy.updated,
+		);
 		setDestination(editor === "create" ? { id, action: "created" } : { id });
 	}
 
-	async function changed(q: Question, kind: "create" | "edit" | "delete") {
+	async function changed(
+		result: ForumWriteResult<Question>,
+		kind: "create" | "edit" | "delete",
+	) {
 		if (!alive.current || !user) return;
-		await reconcile(client, user.id, q, kind);
+		await reconcileQuestionWrite(
+			client,
+			user.id,
+			result.data,
+			kind,
+			result.cacheRefreshPending,
+		);
 		if (!alive.current) return;
-		if (kind !== "delete") saved(q.id);
+		if (kind !== "delete") saved(result.data.id, result.cacheRefreshPending);
 	}
 	async function confirmDelete(question: Editable) {
 		if (deleting.current || !canWrite) return;
@@ -132,19 +152,25 @@ export function useQuestionManager(
 		const index = threads.findIndex((thread) => thread.id === question.id);
 		const neighbor = threads[index + 1] ?? threads[index - 1];
 		try {
-			const q = await deleteQuestion(question.id);
-			await changed(q, "delete");
+			const result = await deleteQuestion(question.id);
+			await changed(result, "delete");
 			if (!alive.current) return;
 			if (replying === question.id) switchTo();
 			setRemoving(undefined);
-			setMessage(copy.deleted);
+			setMessage(
+				result.cacheRefreshPending ? copy.deletedRefreshPending : copy.deleted,
+			);
 			setDestination(neighbor ? { id: neighbor.id } : "start");
 			onDeleted?.(question.id);
 		} catch (error) {
 			if (!alive.current) return;
 			if (error instanceof UnauthenticatedError) expireSession();
-			if (user)
-				refreshForum(client, question.universitySlug, question.id, user.id);
+			if (user) {
+				refreshQuestionEditError(client, user.id, question.universitySlug);
+				void client.invalidateQueries({
+					queryKey: [...dashboardTabsKey, user.id, "replies"],
+				});
+			}
 			setFailed(true);
 		} finally {
 			deleting.current = false;
@@ -288,9 +314,16 @@ export function QuestionDate({
 type ActionProps = {
 	question: Editable;
 	manager: QuestionManager;
+	canEdit?: boolean;
+	canDelete?: boolean;
 };
 
-export function QuestionActionMenu({ question, manager }: ActionProps) {
+export function QuestionActionMenu({
+	question,
+	manager,
+	canEdit = true,
+	canDelete = true,
+}: ActionProps) {
 	const id = useId();
 	const root = useRef<HTMLDivElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
@@ -319,6 +352,8 @@ export function QuestionActionMenu({ question, manager }: ActionProps) {
 			document.removeEventListener("keydown", closeOnEscape);
 		};
 	}, [open, dismiss]);
+
+	if (!canEdit && !canDelete) return null;
 
 	return (
 		<div ref={root} className="relative shrink-0">
@@ -358,6 +393,8 @@ export function QuestionActionMenu({ question, manager }: ActionProps) {
 				<QuestionActions
 					question={question}
 					manager={manager}
+					canEdit={canEdit}
+					canDelete={canDelete}
 					onSelect={dismiss}
 				/>
 			</div>
@@ -369,12 +406,15 @@ const action = `inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.
 export function QuestionActions({
 	question,
 	manager,
+	canEdit = true,
+	canDelete = true,
 	onSelect,
 }: ActionProps & { onSelect?: () => void }) {
 	const { copy, pending } = manager;
 	const button = onSelect
 		? `${action} w-full justify-start`
 		: `${action} justify-center`;
+	if (!canEdit && !canDelete) return null;
 	return (
 		<>
 			{manager.account && manager.editing?.id !== question.id && (
@@ -383,38 +423,42 @@ export function QuestionActions({
 						onSelect ? "grid gap-1" : "flex w-full flex-wrap gap-1 @xs:w-auto"
 					}
 				>
-					<button
-						type="button"
-						data-action="edit"
-						className={`${button} text-muted scroll-mt-28`}
-						disabled={pending}
-						aria-label={formatMessage(copy.editLabel, {
-							title: question.title,
-						})}
-						onClick={() => {
-							onSelect?.();
-							manager.request(question);
-						}}
-					>
-						<Icon name="pen" className="size-4" />
-						{copy.edit}
-					</button>
-					<button
-						type="button"
-						data-action="delete"
-						className={`${button} text-danger scroll-mt-28`}
-						disabled={pending || !!manager.editor}
-						aria-label={formatMessage(copy.deleteLabel, {
-							title: question.title,
-						})}
-						onClick={() => {
-							onSelect?.();
-							manager.remove(question);
-						}}
-					>
-						<Icon name="trash" className="size-4" />
-						{copy.delete}
-					</button>
+					{canEdit && (
+						<button
+							type="button"
+							data-action="edit"
+							className={`${button} text-muted scroll-mt-28`}
+							disabled={pending}
+							aria-label={formatMessage(copy.editLabel, {
+								title: question.title,
+							})}
+							onClick={() => {
+								onSelect?.();
+								manager.request(question);
+							}}
+						>
+							<Icon name="pen" className="size-4" />
+							{copy.edit}
+						</button>
+					)}
+					{canDelete && (
+						<button
+							type="button"
+							data-action="delete"
+							className={`${button} text-danger scroll-mt-28`}
+							disabled={pending || !!manager.editor}
+							aria-label={formatMessage(copy.deleteLabel, {
+								title: question.title,
+							})}
+							onClick={() => {
+								onSelect?.();
+								manager.remove(question);
+							}}
+						>
+							<Icon name="trash" className="size-4" />
+							{copy.delete}
+						</button>
+					)}
 				</div>
 			)}
 		</>

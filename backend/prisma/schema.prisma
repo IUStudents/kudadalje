@@ -456,6 +456,7 @@ model Reply {
   body                                              String
   status                                            String             @default("visible")
   score                                             Int                @default(0)
+  deletedAt                                         DateTime?          @map("deleted_at") @db.Timestamptz(6)
   createdAt                                         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                                         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   moderationActions                                 ModerationAction[]
@@ -616,4 +617,25 @@ enum UserProfileVisibility {
   members
 
   @@map("user_profile_visibility")
+}
+
+model ForumCachePurgeEvent {
+  id             String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  targetKind     String    @map("target_kind")
+  targetKey      String    @map("target_key")
+  status         String    @default("pending")
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  leasedUntil    DateTime? @map("leased_until") @db.Timestamptz(6)
+  leaseOwner     String?   @map("lease_owner")
+  lastHttpStatus Int?      @map("last_http_status") @db.SmallInt
+  lastErrorCode  String?   @map("last_error_code")
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([nextAttemptAt, createdAt, id], map: "forum_cache_purge_outbox_due_idx", where: raw("(status = 'pending'::text)"))
+  @@index([leasedUntil, id], map: "forum_cache_purge_outbox_lease_idx", where: raw("(status = 'processing'::text)"))
+  @@index([updatedAt(sort: Desc), id(sort: Desc)], map: "forum_cache_purge_outbox_failed_idx", where: raw("(status = 'failed'::text)"))
+  @@map("forum_cache_purge_outbox")
 }

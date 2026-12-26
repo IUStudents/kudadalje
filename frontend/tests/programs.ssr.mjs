@@ -341,28 +341,30 @@ test("campus SSR shows only local actions for the configured site and locale", a
 	const { createElement } = await import("react");
 	const { renderToStaticMarkup } = await import("react-dom/server");
 	const { east, west } = await import("./campusFixtures.mjs");
+	const vite = await createServer({
+		configFile: false,
+		envDir: false,
+		server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+		optimizeDeps: { noDiscovery: true },
+	});
+	t.after(() => vite.close());
+	const { default: CampusMap } = await vite.ssrLoadModule(
+		"/src/components/universities/CampusMap.tsx",
+	);
 	for (const configured of [true, false]) {
-		const vite = await createServer({
-			configFile: false,
-			envDir: false,
-			server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-			optimizeDeps: { noDiscovery: true },
-			define: {
-				"import.meta.env.VITE_CAMPUS_MAPS_ENABLED": JSON.stringify("true"),
-				"import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY": JSON.stringify(
-					configured ? "test" : "",
-				),
-				"import.meta.env.VITE_GOOGLE_MAPS_MAP_ID": JSON.stringify("test"),
-			},
-		});
-		t.after(() => vite.close());
-		const { default: CampusMap } = await vite.ssrLoadModule(
-			"/src/components/universities/CampusMap.tsx",
-		);
+		const mapsConfig = configured
+			? { enabled: true, browserKey: "test", mapId: "test" }
+			: { enabled: false };
 		for (const [locale, { campusMap: copy }] of Object.entries({ bs, en })) {
 			function render(sites) {
 				const html = renderToStaticMarkup(
-					createElement(CampusMap, { sites, locale, copy, location: "" }),
+					createElement(CampusMap, {
+						sites,
+						locale,
+						copy,
+						location: "",
+						mapsConfig,
+					}),
 				);
 				assert.doesNotMatch(
 					html,
@@ -371,9 +373,26 @@ test("campus SSR shows only local actions for the configured site and locale", a
 				return html;
 			}
 			assert.doesNotMatch(render([]), /<button|<select|<a\b|tabindex/);
-			const chooser = render([east, west]);
-			assert.ok(chooser.includes(copy.choose));
-			assert.doesNotMatch(chooser, /<button|<a\b/);
+			const multi = render([east, west]);
+			assert.doesNotMatch(multi, /<select/);
+			assert.ok(multi.includes(copy.locationsCount.replace("{count}", "2")));
+			assert.ok(multi.includes("destination=12.5%2C-30.25"));
+			assert.equal(multi.includes(copy.load), configured);
+			assert.equal(multi.includes(copy.unavailable), !configured);
+			const deduplicated = render([
+				east,
+				{
+					...east,
+					id: "east-duplicate",
+					name: { bs: "Istok 2", en: "East 2" },
+				},
+			]);
+			assert.doesNotMatch(deduplicated, /<select/);
+			assert.ok(
+				deduplicated.includes(
+					copy.entrance.replace("{campus}", east.name[locale]),
+				),
+			);
 			const single = render([east]);
 			assert.doesNotMatch(single, /<select/);
 			assert.ok(single.includes(east.address[locale]));

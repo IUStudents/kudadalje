@@ -4,7 +4,7 @@
 #
 #   http://localhost:8080   -> frontend
 #   http://localhost:8080/api/* -> backend
-http://{$DOMAIN:localhost} {
+http://{$DOMAIN:localhost}, http://caddy {
 	encode zstd gzip
 
 	handle /api/* {

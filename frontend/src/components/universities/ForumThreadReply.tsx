@@ -9,11 +9,12 @@ import {
 import { ApiError, UnauthenticatedError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import {
+	type ForumThread,
 	postReply,
-	type Question,
 	type Reply,
-	reconcile,
-	refreshForum,
+	reconcileReplyCreate,
+	refreshDiscussionState,
+	refreshThreadRepliesOnParentError,
 } from "../../lib/forum/api";
 import type { ReplyNode } from "../../lib/forum/replies";
 import type { Locale } from "../../lib/locale";
@@ -44,14 +45,16 @@ export default function ForumThreadReply({
 			className="scroll-mt-28 border-t border-sage py-3 wrap-anywhere focus-visible:outline-2"
 		>
 			<div className="flex flex-wrap items-center gap-x-3 text-sm font-bold text-muted">
-				<ForumAuthor
-					author={reply.author}
-					question={reply.questionId}
-					reply={reply.id}
-					uni={uni}
-					t={t}
-					locale={locale}
-				/>
+				{reply.live && (
+					<ForumAuthor
+						author={reply.live.author}
+						question={reply.questionId}
+						reply={reply.id}
+						uni={uni}
+						t={t}
+						locale={locale}
+					/>
+				)}
 				<span className="ml-auto text-right">
 					<QuestionDate
 						date={reply.createdAt}
@@ -81,12 +84,14 @@ export default function ForumThreadReply({
 
 export function ReplyComposer({
 	thread,
+	viewerKey,
 	unavailable = false,
 	manager,
 	t,
 	posted,
 }: {
-	thread: Question;
+	thread: ForumThread;
+	viewerKey: string;
 	unavailable?: boolean;
 	manager: QuestionManager;
 	t: ForumCopy;
@@ -116,13 +121,21 @@ export function ReplyComposer({
 		form.onPending(true);
 		setFailed(false);
 		try {
-			const reply = await postReply(thread.id, value, manager.parentId);
+			const result = await postReply(thread.id, value, manager.parentId);
 			if (!input.current) return;
-			await reconcile(client, user.id, thread, "reply", reply);
+			await reconcileReplyCreate(
+				client,
+				user.id,
+				thread.universitySlug,
+				result.data,
+				result.cacheRefreshPending,
+			);
 			if (!input.current) return;
 			manager.finishReply();
-			manager.setMessage(forum.posted);
-			posted(reply.id);
+			manager.setMessage(
+				result.cacheRefreshPending ? forum.postedRefreshPending : forum.posted,
+			);
+			posted(result.data.id);
 		} catch (error) {
 			if (!input.current) return;
 			if (error instanceof UnauthenticatedError) expireSession();
@@ -132,14 +145,24 @@ export function ReplyComposer({
 				error.status === 400
 			) {
 				setFailed(true);
-				refreshForum(client, thread.universitySlug, thread.id, user.id);
+				void refreshThreadRepliesOnParentError(
+					client,
+					thread.universitySlug,
+					thread.id,
+					viewerKey,
+				);
 			} else if (
 				error instanceof ApiError &&
 				[404, 409, 403].includes(error.status)
 			) {
 				manager.finishReply();
 				manager.setMessage(forum.closed);
-				refreshForum(client, thread.universitySlug, thread.id, user.id);
+				refreshDiscussionState(
+					client,
+					user.id,
+					thread.universitySlug,
+					thread.id,
+				);
 			} else setFailed(true);
 		} finally {
 			sending.current = false;

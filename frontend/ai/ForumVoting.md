@@ -1,6 +1,6 @@
 # Task 14 — Forum voting
 
-**Implemented and verified locally · 25 December 2026 · `feat/forum-replies`**
+**Implemented and verified locally · 25 December 2026 (`feat/forum-replies`) · Updated 26 December 2026 (`feat/uni-full-api`, isolated fixtures only; staging proof pending)**
 
 [Task 13](ForumReplies.md) provides the discussion tree and authenticated posting. [ForumVote](../src/components/universities/ForumVote.tsx) provides the same controls on questions and replies at all depths. The question and nested Reply actions use matching type, spacing and 44 px minimum targets.
 
@@ -22,11 +22,12 @@ The [Fastify routes](../../backend/src/modules/forum/forum.routes.ts) and [respo
 | POST with `{"voteValue":1}` or `{"voteValue":-1}` | Set or switch the authenticated member’s vote. Repeating the same value leaves the score unchanged. |
 | DELETE without a body | Remove the member’s vote. Repeating a removal is safe. |
 | Both write responses | HTTP 200 with `score` and `viewerVote`. POST previously returned 204. |
-| Question list, question detail and reply list | Each item includes `score` and the current viewer’s `viewerVote` of 1, −1 or null. Guests receive null. Forum responses use private, no-store caching. |
+| Legacy private question list, question detail and reply list | Each item includes `score` and the current viewer’s `viewerVote` of 1, −1 or null. Guests receive null. All private forum responses use `private, no-store` caching. |
+| Split public content & `POST /universities/:slug/discussion-state` | Public `GET /api/forum/public/...` projections never include `score` or `viewerVote`. Live scores, `viewerVote`, and `canVote` are fetched exclusively through private `discussion-state` (`private, no-store`). |
 
-The [repository](../../backend/src/modules/forum/forum.repository.ts) checks publication, author and discussion state inside a transaction. Invalid input returns 400, missing authentication 401, self-voting 403, unavailable content 404 and closed discussions 409. Existing composite keys allow one vote per member and target. Existing PostgreSQL triggers update the net score. Task 14 requires no schema migration.
+The [repository](../../backend/src/modules/forum/forum.repository.ts) checks publication, author and discussion state inside a transaction. Invalid input returns 400, missing authentication 401, self-voting 403, unavailable content 404 and closed discussions 409. Existing composite keys allow one vote per member and target. Existing PostgreSQL triggers update the net score. Votes enqueue **zero** public cache purges. Task 14 requires no schema migration.
 
-[Forum queries](../src/lib/forum/api.ts) are scoped to the viewer. Changing accounts clears the forum cache. Successful votes update loaded pages, direct links or the expanded reply list and mark the relevant dashboard tab stale. Other sessions see changes on their next fetch.
+[Forum private queries](../src/lib/forum/api.ts) (`["forum", ...]`) are scoped to the viewer and cleared on account change, while shared public content caches (`["forum-public", ...]`) never store votes or viewer fields. Successful votes update private state in place and mark the relevant dashboard tab stale; `403`/`404`/`409` vote errors refresh only private `discussion-state` without refetching public `F(slug)` or `R(questionId)` keys. Other sessions see changes on their next private state fetch.
 
 ## Verification and release
 

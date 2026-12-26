@@ -3,6 +3,8 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { CATALOG_SEARCH } from "../../config/constants.js";
 import {
+	catalogCachePurgeBodySchema,
+	catalogCachePurgeResponseSchema,
 	catalogSearchQuerySchema,
 	catalogSearchResponseSchema,
 	programDetailParamsSchema,
@@ -18,8 +20,11 @@ import {
 	universityListQuerySchema,
 	universitySummarySchema,
 } from "../../contracts/catalog.js";
-import { TooManyRequestsError } from "../../lib/errors.js";
-import { catalogCacheHeaders } from "../../lib/public-cache.js";
+import { TooManyRequestsError, UnauthorizedError } from "../../lib/errors.js";
+import {
+	catalogCacheHeaders,
+	PRIVATE_NO_STORE_CACHE_CONTROL,
+} from "../../lib/public-cache.js";
 import { CatalogRepository } from "./catalog.repository.js";
 import { CatalogService } from "./catalog.service.js";
 
@@ -130,6 +135,49 @@ export const catalogRoutes: FastifyPluginAsync = async (app) => {
 		async (req) => {
 			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
 			return svc.getProgram(req.params, req.query.locale);
+		},
+	);
+
+	typed.post(
+		"/admin/cache-purge",
+		{
+			preHandler: async (req, reply) => {
+				if (typeof req.server.requireRole !== "function") {
+					throw new UnauthorizedError();
+				}
+				await req.server.requireRole(["admin"])(req, reply);
+			},
+			onSend: async (_req, reply) => {
+				reply.header("Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
+			},
+			schema: {
+				body: catalogCachePurgeBodySchema,
+				response: { 200: catalogCachePurgeResponseSchema },
+			},
+		},
+		async (req) => {
+			const svc = new CatalogService(new CatalogRepository(req.server.prisma));
+			const cacheEnabled =
+				req.server.env.PUBLIC_CATALOG_CACHE_ENABLED === "true" ||
+				req.server.env.PUBLIC_FORUM_CACHE_ENABLED === "true";
+			const result = await svc.purgeCatalogCache(req.body, {
+				enabled: cacheEnabled,
+				publicApiOrigin: req.server.env.PUBLIC_API_ORIGIN,
+				provider: req.server.catalogPurgeProvider,
+			});
+			req.log.info(
+				{
+					event: "catalog_admin_cache_purge",
+					actorId: req.principal?.userId,
+					action: result.action,
+					enabled: result.enabled,
+					purgedCount: result.purgedCount,
+					failedCount: result.failedCount,
+					skippedCount: result.skippedCount,
+				},
+				"catalog admin cache purge completed",
+			);
+			return result;
 		},
 	);
 };

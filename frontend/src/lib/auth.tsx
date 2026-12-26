@@ -122,9 +122,15 @@ function useSessionState() {
 					/^\/(?:en\/)?settings$/.test(toLocation.pathname) &&
 					fromLocation.searchStr !== toLocation.searchStr &&
 					checkedKeyRef.current === locationKey(fromLocation);
+				const isVerifiedUniversityTabNavigation =
+					fromLocation?.pathname === toLocation.pathname &&
+					/^\/(?:en\/)?universities\/[^/]+$/.test(toLocation.pathname) &&
+					fromLocation.searchStr !== toLocation.searchStr &&
+					checkedKeyRef.current === locationKey(fromLocation);
 				if (
 					isVerifiedDashboardTabNavigation ||
-					isVerifiedSettingsTabNavigation
+					isVerifiedSettingsTabNavigation ||
+					isVerifiedUniversityTabNavigation
 				) {
 					const key = locationKey(toLocation);
 					checkedKeyRef.current = key;

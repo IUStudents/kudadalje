@@ -1,20 +1,76 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import NotFound from "../../../components/NotFound";
-import ApiProgramDetail from "../../../components/programs/ApiProgramDetail";
-import ProgramDetail from "../../../components/programs/ProgramDetail";
+import ApiProgramDetail, {
+	catalogProgramToView,
+} from "../../../components/programs/ApiProgramDetail";
+import ProgramDetail, {
+	type ProgramView,
+} from "../../../components/programs/ProgramDetail";
 import { resolveProgram } from "../../../data/programs";
-import { getUniversityBySlug } from "../../../data/universities";
 import { getTranslations } from "../../../lib/locale";
+import {
+	PublicApiHttpError,
+	PublicApiNotFoundError,
+} from "../../../lib/publicApi";
+import {
+	fetchProgramDetail,
+	isCatalogSlug,
+} from "../../../lib/universityCatalog";
 
 export const Route = createFileRoute(
 	"/{-$locale}/programs/$uni/$faculty/$program",
 )({
 	loader: async ({ context: { locale }, params }) => {
-		const program = resolveProgram(params, locale);
-		// The browser looks up other programs of a known university in the API.
-		if (!program && !getUniversityBySlug(params.uni)) throw notFound();
-		const { programDetail } = await getTranslations(locale, ["programDetail"]);
-		return { locale, program, copy: programDetail };
+		const staticProgram = resolveProgram(params, locale);
+		if (staticProgram) {
+			const { programDetail } = await getTranslations(locale, [
+				"programDetail",
+			]);
+			return {
+				locale,
+				program: staticProgram as ProgramView,
+				copy: programDetail,
+			};
+		}
+
+		if (
+			!isCatalogSlug(params.uni) ||
+			!isCatalogSlug(params.faculty) ||
+			!isCatalogSlug(params.program)
+		) {
+			throw notFound();
+		}
+
+		const [{ programDetail }, remoteResult] = await Promise.all([
+			getTranslations(locale, ["programDetail"]),
+			fetchProgramDetail(params, locale).then(
+				(data) => ({ ok: true as const, data }),
+				(error: unknown) => ({ ok: false as const, error }),
+			),
+		]);
+
+		if (remoteResult.ok) {
+			return {
+				locale,
+				program: catalogProgramToView(
+					remoteResult.data,
+					programDetail,
+					locale,
+					`${params.uni}/${params.faculty}/${params.program}`,
+				),
+				copy: programDetail,
+			};
+		}
+
+		if (
+			remoteResult.error instanceof PublicApiNotFoundError ||
+			(remoteResult.error instanceof PublicApiHttpError &&
+				[400, 404, 414].includes(remoteResult.error.status))
+		) {
+			throw notFound();
+		}
+
+		return { locale, program: undefined, copy: programDetail };
 	},
 	notFoundComponent: NotFound,
 	head: ({ loaderData }) => ({
@@ -25,7 +81,7 @@ export const Route = createFileRoute(
 							? `${loaderData.program.name} · ${loaderData.program.abbreviation} · KudaDalje.info`
 							: `${loaderData.copy.fields.general} · KudaDalje.info`,
 					},
-					// The server cannot tell yet whether this program exists.
+					// Only mark noindex if transient API failure deferred loading to client.
 					...(loaderData.program
 						? []
 						: [{ name: "robots", content: "noindex" }]),

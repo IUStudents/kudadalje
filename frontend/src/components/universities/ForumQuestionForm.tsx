@@ -3,9 +3,10 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError, UnauthenticatedError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import {
+	type ForumWriteResult,
 	type Question,
 	questionOptions,
-	refreshForum,
+	refreshQuestionEditError,
 	writeQuestion,
 } from "../../lib/forum/api";
 import { questionErrors, questionLimits } from "../../lib/forum/questions";
@@ -37,7 +38,10 @@ export default function ForumQuestionForm({
 	canWrite: boolean;
 	locale: Locale;
 	t: Translations<"profile" | "universityDetail">;
-	onSaved: (question: Question, kind: "create" | "edit") => Promise<void>;
+	onSaved: (
+		result: ForumWriteResult<Question>,
+		kind: "create" | "edit",
+	) => Promise<void>;
 	onCancel: () => void;
 	onDirty: (dirty: boolean) => void;
 	onPending: (pending: boolean) => void;
@@ -172,7 +176,7 @@ export default function ForumQuestionForm({
 			if (!title.current) return;
 			if (error instanceof UnauthenticatedError) expireSession();
 			if (question && error instanceof ApiError) {
-				if (viewer) refreshForum(client, slug, question.id, viewer.id);
+				if (viewer) refreshQuestionEditError(client, viewer.id, slug);
 				if (error.code === "stale_question") {
 					setReviewed(false);
 					setLatest(

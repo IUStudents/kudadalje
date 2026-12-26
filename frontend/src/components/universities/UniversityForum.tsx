@@ -1,4 +1,8 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import {
 	Link,
 	useHydrated,
@@ -6,13 +10,22 @@ import {
 	useNavigate,
 	useSearch,
 } from "@tanstack/react-router";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { buildLoginRedirect } from "../../lib/authRedirect";
-import { feedOptions, questionOptions } from "../../lib/forum/api";
+import {
+	type ForumThread,
+	feedDiscussionStateOptions,
+	publicFeedOptions,
+	type Question,
+	questionOptions,
+	retryPublicFeedRefresh,
+	useFeedRefreshPending,
+} from "../../lib/forum/api";
 import { isForumId } from "../../lib/forum/intent";
 import type { Locale } from "../../lib/locale";
+import { PublicApiNotFoundError } from "../../lib/publicApi";
 import { formatMessage } from "../../lib/quiz/format";
 import { outline } from "../ui/ConfirmationDialog";
 import Container from "../ui/Container";
@@ -23,15 +36,93 @@ import ForumThreadCard from "./ForumThreadCard";
 import { useQuestionManager } from "./QuestionManagement";
 
 type Props = { slug: string; uniName: string; locale: Locale; t: ForumCopy };
+const PAGE_SIZE = 20;
 const action = `${submitButton} inline-flex items-center justify-center text-center lg:w-auto lg:shrink-0`;
 
+function compareThreadOrder(a: ForumThread, b: ForumThread): number {
+	const timeDiff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
+	if (timeDiff !== 0 && !Number.isNaN(timeDiff)) return timeDiff;
+	if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
+	return a.id === b.id ? 0 : a.id < b.id ? 1 : -1;
+}
+
+function fallbackQuestionToThread(
+	extra: Question,
+	viewerId?: string,
+): ForumThread {
+	if (extra.deletedAt) {
+		return {
+			id: extra.id,
+			universitySlug: extra.universitySlug,
+			createdAt: extra.createdAt,
+			title: "",
+			body: "",
+			revision: extra.revision,
+			editedAt: null,
+			deletedAt: extra.deletedAt,
+			lockedAt: extra.lockedAt ?? extra.deletedAt,
+			replyCount: extra.replyCount,
+			notice: {
+				id: extra.id,
+				createdAt: extra.createdAt,
+				deletedAt: extra.deletedAt,
+				replyCount: extra.replyCount,
+			},
+		};
+	}
+	const open = extra.lockedAt === null;
+	const isOwner = !!viewerId && extra.author.id === viewerId;
+	return {
+		id: extra.id,
+		universitySlug: extra.universitySlug,
+		createdAt: extra.createdAt,
+		title: extra.title,
+		body: extra.body,
+		revision: extra.revision,
+		editedAt: extra.editedAt,
+		deletedAt: null,
+		lockedAt: extra.lockedAt,
+		replyCount: extra.replyCount,
+		live: {
+			revision: extra.revision,
+			editedAt: extra.editedAt,
+			author: extra.author,
+			score: extra.score,
+			viewerVote: extra.viewerVote,
+			replyCount: extra.replyCount,
+			lastActivityAt: extra.lastActivityAt,
+			lockedAt: extra.lockedAt,
+			pinnedAt: extra.pinnedAt,
+			canEdit: open && isOwner,
+			canDelete: open && isOwner,
+			canReply: open && !!viewerId,
+			canVote: !!viewerId && open && !isOwner,
+		},
+	};
+}
+
 export default function UniversityForum(props: Props) {
-	const { user } = useAuth();
-	return <Forum key={`${props.slug}:${user?.id ?? ""}`} {...props} />;
+	const { status, user } = useAuth();
+	// Only reset local state on real viewer transitions (login/logout/switch),
+	// never on initial loading -> settled auth so public F(slug) is not refetched.
+	const [viewerTrack, setViewerTrack] = useState<{
+		owner: string | null | undefined;
+		epoch: number;
+	}>({ owner: undefined, epoch: 0 });
+	if (status !== "loading") {
+		const nextOwner = user?.id ?? null;
+		if (viewerTrack.owner === undefined) {
+			setViewerTrack({ owner: nextOwner, epoch: viewerTrack.epoch });
+		} else if (viewerTrack.owner !== nextOwner) {
+			setViewerTrack({ owner: nextOwner, epoch: viewerTrack.epoch + 1 });
+		}
+	}
+	return <Forum key={`${props.slug}:${viewerTrack.epoch}`} {...props} />;
 }
 
 function Forum({ slug, uniName, locale, t }: Props) {
 	const { user, status, verified, refreshSession } = useAuth();
+	const client = useQueryClient();
 	const hydrated = useHydrated();
 	const { forum } = t.universityDetail;
 	const { faculty, question } = useSearch({
@@ -44,31 +135,161 @@ function Forum({ slug, uniName, locale, t }: Props) {
 	);
 	const navigate = useNavigate();
 	const guest = status === "guest" && verified;
-	const feed = useInfiniteQuery({
-		...feedOptions(slug, user?.id),
-		enabled: hydrated && status !== "loading",
+	const viewerKey =
+		status === "authenticated"
+			? user.id
+			: status === "guest"
+				? "guest"
+				: "session-error";
+
+	const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+	const [refreshingFeed, setRefreshingFeed] = useState(false);
+	const feedRefreshPending = useFeedRefreshPending(slug);
+
+	// Public content loads immediately after hydration without waiting for /api/auth/me.
+	const feed = useQuery({
+		...publicFeedOptions(slug),
+		enabled: hydrated,
 	});
-	const byId = new Map(
-		feed.data?.pages.flatMap((p) => p.items).map((q) => [q.id, q]),
-	);
+	const feedItems = feed.data?.items ?? [];
+
 	const reply = hash.startsWith("reply-") ? hash.slice(6) : undefined;
 	const id = isForumId(hash) ? hash : question;
+
+	const feedTargetIndex = useMemo(
+		() => (id ? feedItems.findIndex((item) => item.id === id) : -1),
+		[feedItems, id],
+	);
+	const effectiveRevealCount =
+		feedTargetIndex >= 0
+			? Math.max(visibleCount, feedTargetIndex + 1)
+			: visibleCount;
+
+	// Request private live state ONLY for currently revealed items.
+	const requestedQuestionIds = useMemo(
+		() =>
+			feedItems
+				.slice(0, effectiveRevealCount)
+				.map((item) => item.id)
+				.sort(),
+		[feedItems, effectiveRevealCount],
+	);
+
+	const feedState = useQuery({
+		...feedDiscussionStateOptions(slug, viewerKey, requestedQuestionIds),
+		enabled: hydrated && status !== "loading" && feed.isSuccess,
+		placeholderData: keepPreviousData,
+	});
+
+	// Never display stale permissions on state failure.
+	const settledState = feedState.isError ? undefined : feedState.data;
+
+	const mergedThreads = useMemo<ForumThread[]>(() => {
+		const notices = settledState?.response.notices ?? [];
+		const noticeById = new Map(notices.map((notice) => [notice.id, notice]));
+		const requestedSet = settledState?.requestedQuestionIds;
+		const liveMap = settledState?.response.questions;
+		const seen = new Set<string>();
+		const list: ForumThread[] = [];
+
+		for (const item of feedItems) {
+			seen.add(item.id);
+			const notice = noticeById.get(item.id);
+			if (notice) {
+				// Suppress stale title/body from F when live state reports a closed notice.
+				list.push({
+					id: notice.id,
+					universitySlug: slug,
+					createdAt: notice.createdAt,
+					title: "",
+					body: "",
+					revision: item.revision,
+					editedAt: null,
+					deletedAt: notice.deletedAt,
+					lockedAt: notice.deletedAt,
+					replyCount: notice.replyCount,
+					notice,
+				});
+				continue;
+			}
+			// Phase 4 presence/absence rule: only hide IDs that were explicitly
+			// requested in discussion-state and omitted from both questions and notices.
+			const live = liveMap?.[item.id];
+			if (requestedSet?.has(item.id) && !live) {
+				continue;
+			}
+			list.push({
+				id: item.id,
+				universitySlug: slug,
+				createdAt: item.createdAt,
+				title: item.title,
+				body: item.body,
+				revision: live?.revision ?? item.revision,
+				editedAt: live ? live.editedAt : item.editedAt,
+				deletedAt: null,
+				lockedAt: live?.lockedAt ?? null,
+				replyCount: live ? live.replyCount : null,
+				live,
+			});
+		}
+
+		for (const notice of notices) {
+			if (seen.has(notice.id)) continue;
+			list.push({
+				id: notice.id,
+				universitySlug: slug,
+				createdAt: notice.createdAt,
+				title: "",
+				body: "",
+				revision: 1,
+				editedAt: null,
+				deletedAt: notice.deletedAt,
+				lockedAt: notice.deletedAt,
+				replyCount: notice.replyCount,
+				notice,
+			});
+		}
+
+		list.sort(compareThreadOrder);
+		return list;
+	}, [feedItems, settledState, slug]);
+
+	const mergedTargetIndex = useMemo(
+		() => (id ? mergedThreads.findIndex((item) => item.id === id) : -1),
+		[mergedThreads, id],
+	);
+	const mergedHasTarget = mergedTargetIndex >= 0;
+	const stateSettled =
+		status !== "loading" && (feedState.isSuccess || feedState.isError);
+
+	// Exceptional private single-question fallback only when a direct link target
+	// is missing from both F(slug) and live notices. Never used per card.
 	const individual = useQuery({
-		...questionOptions(id ?? "", user?.id),
-		enabled: !!id && feed.isSuccess && !byId.has(id),
+		...questionOptions(id ?? "", viewerKey),
+		enabled: !!id && feed.isSuccess && stateSettled && !mergedHasTarget,
 	});
 	const extra = individual.data;
-	const threads = [...byId.values()];
+
+	const sliceLimit =
+		mergedTargetIndex >= 0
+			? Math.max(visibleCount, mergedTargetIndex + 1)
+			: visibleCount;
+	const visibleThreads = mergedThreads.slice(0, sliceLimit);
+	const threads = [...visibleThreads];
 	if (
 		id &&
-		!byId.has(id) &&
+		!mergedHasTarget &&
 		extra?.id === id &&
 		extra.universitySlug === slug &&
 		!individual.isError &&
-		(!extra.deletedAt || extra.replyCount)
-	)
-		threads.unshift(extra);
+		(!extra.deletedAt || extra.replyCount > 0)
+	) {
+		threads.unshift(fallbackQuestionToThread(extra, user?.id));
+	}
+
+	const hasMore = visibleThreads.length < mergedThreads.length;
 	const target = threads.find((q) => q.id === id);
+
 	const manager = useQuestionManager(threads, forum.question, (deleted) => {
 		if (deleted === id)
 			void navigate({
@@ -95,12 +316,15 @@ function Forum({ slug, uniName, locale, t }: Props) {
 	const missing =
 		!!id &&
 		!target &&
+		stateSettled &&
 		!lookupError &&
 		!individual.isPending &&
 		!individual.isFetching;
 	const targetId = target?.id;
+
 	useEffect(() => {
 		if (!feed.isSuccess || !hydrated) return;
+		if (id && !targetId && !stateSettled) return;
 		const key = `${hash}/${question ?? ""}`;
 		if (handled.current === key) return;
 		if (invalid || missing) {
@@ -110,13 +334,18 @@ function Forum({ slug, uniName, locale, t }: Props) {
 			if (!reply) {
 				const article = document.getElementById(targetId);
 				article?.scrollIntoView({ block: "start" });
-				article?.querySelector("h3")?.focus({ preventScroll: true });
+				requestAnimationFrame(() => {
+					const el = document.getElementById(targetId);
+					el?.scrollIntoView({ block: "start" });
+					el?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
+				});
 			}
 		} else if (id) return;
 		handled.current = key;
 	}, [
 		feed.isSuccess,
 		hydrated,
+		stateSettled,
 		invalid,
 		missing,
 		hash,
@@ -127,6 +356,7 @@ function Forum({ slug, uniName, locale, t }: Props) {
 		targetId,
 		reply,
 	]);
+
 	const open = useEffectEvent((value: string, parentId?: string) =>
 		manager.request(value === "forum" ? "create" : { reply: value, parentId }),
 	);
@@ -135,13 +365,17 @@ function Forum({ slug, uniName, locale, t }: Props) {
 		const intent = state.openComposer;
 		if (!intent || !manager.canWrite || !feed.isSuccess || consumed.current)
 			return;
-		if (intent !== "forum" && !targetId && !missing) return;
+		if (intent !== "forum") {
+			if (!stateSettled) return;
+			if (!targetId && !missing) return;
+		}
 		consumed.current = true;
 		if (intent === "forum") open(intent);
 		else if (
 			targetId &&
 			!target?.lockedAt &&
 			!target?.deletedAt &&
+			target?.live?.canReply &&
 			intent === hash &&
 			!invalid
 		)
@@ -164,18 +398,59 @@ function Forum({ slug, uniName, locale, t }: Props) {
 		reply,
 		manager.canWrite,
 		feed.isSuccess,
+		stateSettled,
 		targetId,
 		missing,
 		target?.lockedAt,
 		target?.deletedAt,
+		target?.live?.canReply,
 		forum.question.unavailable,
 		setMessage,
 		navigate,
 		slug,
 		locale,
 	]);
-	const unavailable =
-		feed.error instanceof ApiError && feed.error.status === 404;
+
+	const unavailable = feed.error instanceof PublicApiNotFoundError;
+
+	function handleNoticeRemoved(removedId: string) {
+		const index = threads.findIndex((t) => t.id === removedId);
+		const neighbor = threads[index + 1] ?? threads[index - 1];
+		requestAnimationFrame(() => {
+			if (neighbor) {
+				const article = document.getElementById(neighbor.id);
+				article
+					?.querySelector<HTMLElement>("h3")
+					?.focus({ preventScroll: true });
+			} else {
+				document
+					.getElementById("forum-heading")
+					?.focus({ preventScroll: true });
+			}
+		});
+		if (removedId === id) {
+			void navigate({
+				to: "/{-$locale}/universities/$uni",
+				params: { uni: slug, locale: locale === "en" ? "en" : undefined },
+				search: { faculty },
+				hash: "forum",
+				replace: true,
+				resetScroll: false,
+				hashScrollIntoView: false,
+			});
+		}
+	}
+
+	async function handleRefreshFeed() {
+		if (refreshingFeed) return;
+		setRefreshingFeed(true);
+		try {
+			await retryPublicFeedRefresh(client, slug, viewerKey);
+		} finally {
+			setRefreshingFeed(false);
+		}
+	}
+
 	return (
 		<section
 			id="forum"
@@ -249,6 +524,38 @@ function Forum({ slug, uniName, locale, t }: Props) {
 				>
 					{manager.message}
 				</p>
+				{feedRefreshPending && (
+					<div
+						role="status"
+						className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-leaf border border-sage bg-surface px-4 py-3 text-sm text-text"
+					>
+						<span>{forum.refreshPending}</span>
+						<button
+							type="button"
+							className={outline}
+							disabled={refreshingFeed}
+							onClick={() => void handleRefreshFeed()}
+						>
+							{forum.refreshNow}
+						</button>
+					</div>
+				)}
+				{feed.isSuccess && feedState.isError && (
+					<div
+						role="alert"
+						className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-leaf border border-danger bg-surface px-4 py-3 text-sm text-danger"
+					>
+						<span>{forum.stateError}</span>
+						<button
+							type="button"
+							className={outline}
+							disabled={feedState.isFetching}
+							onClick={() => void feedState.refetch()}
+						>
+							{forum.retry}
+						</button>
+					</div>
+				)}
 				<div className="mt-8 flex flex-col gap-6 lg:mt-10">
 					{unavailable ? (
 						<p role="status">{forum.unavailable}</p>
@@ -273,18 +580,14 @@ function Forum({ slug, uniName, locale, t }: Props) {
 										{forum.retry}
 									</button>
 								</div>
-							)}{" "}
+							)}
 							{feed.isError && (
 								<div role="alert">
 									{forum.loadError}{" "}
 									<button
 										className={outline}
 										type="button"
-										onClick={() =>
-											void (feed.isFetchNextPageError
-												? feed.fetchNextPage()
-												: feed.refetch())
-										}
+										onClick={() => void feed.refetch()}
 									>
 										{forum.retry}
 									</button>
@@ -303,6 +606,9 @@ function Forum({ slug, uniName, locale, t }: Props) {
 									key={thread.id}
 									thread={thread}
 									guest={guest}
+									viewerKey={viewerKey}
+									authStatus={status}
+									hydrated={hydrated}
 									manager={manager}
 									locale={locale}
 									t={t}
@@ -311,16 +617,20 @@ function Forum({ slug, uniName, locale, t }: Props) {
 											? reply
 											: undefined
 									}
+									onNoticeRemoved={handleNoticeRemoved}
 								/>
 							))}
-							{feed.hasNextPage && !feed.isFetchNextPageError && (
+							{hasMore && (
 								<button
 									type="button"
 									className={`${outline} self-center`}
-									disabled={feed.isFetching}
-									onClick={() => void feed.fetchNextPage()}
+									onClick={() =>
+										setVisibleCount(
+											(n) => Math.max(n, threads.length) + PAGE_SIZE,
+										)
+									}
 								>
-									{feed.isFetchingNextPage ? forum.loading : forum.more}
+									{forum.more}
 								</button>
 							)}
 						</>

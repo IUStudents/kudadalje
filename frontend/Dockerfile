@@ -15,10 +15,6 @@ RUN --mount=type=cache,id=npm-frontend,target=/root/.npm \
 # ---- build stage ----
 FROM deps AS build
 COPY . .
-# Public browser configuration is compiled into both Vite bundles.
-ARG VITE_CAMPUS_MAPS_ENABLED=false
-ARG VITE_GOOGLE_MAPS_BROWSER_KEY
-ARG VITE_GOOGLE_MAPS_MAP_ID
 RUN npm run build
 
 # ---- production dependencies stage ----

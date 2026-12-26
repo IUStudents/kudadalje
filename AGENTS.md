@@ -4,11 +4,13 @@ Apply the universal rules below and the guide for each area you work on. Paths i
 
 ## Universal rules (apply everywhere)
 
+- Keep the output concise with around 100 words max that contain only important information. Don't put too big of an explanation in the output. Let these 100 words max not be wasted!
 - Follow explicit instructions from the project developers.
 - Agents must never commit or push, directly or through another tool. Only the developers commit and push.
 - After each action, append the actual date and time in Europe/Sarajevo, who did it, what they did and the result to the current branch's tracker. Keep previous entries.
 - For code changes, run the affected typecheck and build and record the results.
 - Build as if you are senior engineer with 10 years of experience.
+- Always use zod for validation
 
 Entry format: `YYYY-MM-DD HH:mm CET/CEST | Actor | Action | Result`
 

@@ -184,6 +184,8 @@ test("campus map labels have the same keys and nonempty text in both languages",
 				"error",
 				"retry",
 				"entrance",
+				"locationsCount",
+				"openInMaps",
 				"directions",
 				"newTab",
 			].sort(),
@@ -191,7 +193,11 @@ test("campus map labels have the same keys and nonempty text in both languages",
 		for (const [key, label] of Object.entries(campusMap)) {
 			assert.deepEqual(
 				label.match(/\{\w+\}/g) ?? [],
-				key === "entrance" ? ["{campus}"] : [],
+				key === "entrance"
+					? ["{campus}"]
+					: key === "locationsCount"
+						? ["{count}"]
+						: [],
 			);
 			assert.ok(label.trim(), locale);
 		}

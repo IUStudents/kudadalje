@@ -121,7 +121,7 @@ export class CatalogRepository {
 		// Raw SQL: search on the generated name_search column via pg_trgm.
 		const rows = await this.prisma.$queryRaw<UniversityRow[]>`
       SELECT u.id, u.code, u.slug, ut.name, u.sector, u.status, u.address,
-             u.website_url, u.logo_url
+             u.website_url, u.logo_url, u.backdrop_url
       FROM universities u
       JOIN university_translations ut ON ut.university_id = u.id AND ut.locale = 'bs'
       WHERE u.deleted = false
@@ -155,9 +155,10 @@ export class CatalogRepository {
 				address: true,
 				websiteUrl: true,
 				logoUrl: true,
+				backdropUrl: true,
 				universityTranslations: {
 					where: { locale: { in: [locale, "bs"] } },
-					select: { locale: true, name: true, about: true },
+					select: { locale: true, name: true },
 				},
 			},
 		});
@@ -219,27 +220,41 @@ export class CatalogRepository {
 		});
 	}
 
+	async listQuestionIdsByUniversitySlug(slug: string): Promise<string[]> {
+		const rows = await this.prisma.question.findMany({
+			where: { university: { slug } },
+			select: { id: true },
+			orderBy: { id: "asc" },
+		});
+		return rows.map((row) => row.id);
+	}
+
 	async findProgramDetail(
 		{ uni, faculty, program }: ProgramDetailParams,
 		locale: "bs" | "en",
 	): Promise<ProgramDetail | undefined> {
 		const rows = await this.prisma.$queryRaw<ProgramDetail[]>`
-      SELECT p.id, p.slug, pt.name, p.level, p.ects, p.status,
+      SELECT p.id, p.slug,
+             coalesce(pt.name, pt_bs.name, p.slug) AS name,
+             p.level, p.ects, p.status,
              p.teaching_language AS "teachingLanguage",
              p.duration_semesters AS "durationSemesters",
              p.has_entrance_exam AS "hasEntranceExam",
-             pt.content AS description,
+             coalesce(pt.content, pt_bs.content, '') AS description,
              cost.tuition_bam AS "tuitionBam",
              cost.has_budget_places AS "hasBudgetPlaces",
-             ft.name AS "facultyName",
+             coalesce(ft.name, ft_bs.name, f.slug) AS "facultyName",
              u.code AS "universityCode",
-             ut.name AS "universityName"
+             coalesce(ut.name, ut_bs.name, u.code) AS "universityName"
       FROM programs p
       JOIN faculties f ON f.id = p.faculty_id
       JOIN universities u ON u.id = f.university_id
-      JOIN program_translations pt ON pt.program_id = p.id AND pt.locale = ${locale}
-      JOIN faculty_translations ft ON ft.faculty_id = f.id AND ft.locale = ${locale}
-      JOIN university_translations ut ON ut.university_id = u.id AND ut.locale = ${locale}
+      LEFT JOIN program_translations pt ON pt.program_id = p.id AND pt.locale = ${locale}
+      LEFT JOIN program_translations pt_bs ON pt_bs.program_id = p.id AND pt_bs.locale = 'bs'
+      LEFT JOIN faculty_translations ft ON ft.faculty_id = f.id AND ft.locale = ${locale}
+      LEFT JOIN faculty_translations ft_bs ON ft_bs.faculty_id = f.id AND ft_bs.locale = 'bs'
+      LEFT JOIN university_translations ut ON ut.university_id = u.id AND ut.locale = ${locale}
+      LEFT JOIN university_translations ut_bs ON ut_bs.university_id = u.id AND ut_bs.locale = 'bs'
       ${programCostJoin}
       WHERE u.slug = ${uni} AND f.slug = ${faculty} AND p.slug = ${program}
         AND NOT p.deleted AND p.status <> 'archived'

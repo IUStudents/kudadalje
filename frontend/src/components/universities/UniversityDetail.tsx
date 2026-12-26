@@ -13,7 +13,6 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { getUniversityBySlug } from "../../data/universities";
 import BaseLayout from "../../layouts/BaseLayout";
 import { UnauthenticatedError } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -32,15 +31,16 @@ import {
 	bookmarkTargetKey,
 	updateBookmarkKeys,
 } from "../../lib/bookmarkTarget";
+import type { CampusMapsConfig } from "../../lib/campusMapsConfig";
 import type { Locale, Translations } from "../../lib/locale.ts";
 import { programReturnTarget } from "../../lib/navigationHistory";
+import type { PublicUniversityDetail } from "../../lib/universityCatalog";
 import { useBookmarks } from "../../lib/useBookmarks";
 import useRouteHeadingFocus from "../../lib/useRouteHeadingFocus";
 import Footer from "../footer/Footer";
 import Header from "../header/Header";
 import BookmarkButton, { type BookmarkControl } from "../ui/BookmarkButton";
 import Container from "../ui/Container";
-import { Icon } from "../ui/Icon";
 import CampusOverview from "./CampusOverview";
 import FacultyPrograms from "./FacultyPrograms";
 import UniversityForum from "./UniversityForum";
@@ -48,9 +48,13 @@ import UniversityForum from "./UniversityForum";
 const localeRoute = getRouteApi("/{-$locale}");
 
 type UniversityDetailProps = {
-	uni: string;
+	university: PublicUniversityDetail | null;
+	loadError: boolean;
+	retrying: boolean;
+	onRetry: () => void;
 	locale: Locale;
 	t: Translations<"profile" | "universityDetail">;
+	mapsConfig: CampusMapsConfig;
 };
 
 function statusControl(status: BookmarkControl["status"]): BookmarkControl {
@@ -60,12 +64,16 @@ function statusControl(status: BookmarkControl["status"]): BookmarkControl {
 }
 
 export default function UniversityDetail({
-	uni: slug,
+	university,
+	loadError,
+	retrying,
+	onRetry,
 	locale,
 	t,
+	mapsConfig,
 }: UniversityDetailProps) {
 	const { universityDetail: detailCopy } = t;
-	const university = getUniversityBySlug(slug);
+	const slug = university?.slug ?? "";
 	const heading = useRouteHeadingFocus();
 	const programAnchor = useLocation({ select: programReturnTarget });
 	const rawBookmarkIntent = useLocation({
@@ -75,7 +83,7 @@ export default function UniversityDetail({
 	const auth = useAuth();
 	const client = useQueryClient();
 	const bookmarkLocator = university
-		? ({ type: "university", universitySlug: slug } as const)
+		? ({ type: "university", universitySlug: university.slug } as const)
 		: null;
 	const bookmarkVisit = useBookmarks(bookmarkLocator);
 	const ownerId = auth.isAuthenticated && auth.user ? auth.user.id : undefined;
@@ -119,6 +127,7 @@ export default function UniversityDetail({
 			name: string,
 			anchor: string,
 		): BookmarkControl => {
+			if (!slug) return { status: "unavailable" };
 			if (bookmarkVisit.status === "guest") {
 				return {
 					status: "guest",
@@ -201,15 +210,14 @@ export default function UniversityDetail({
 	);
 
 	const universityBookmark = useMemo<BookmarkControl>(() => {
-		if (!bookmarkLocator) return { status: "unavailable" };
+		if (!bookmarkLocator || !university) return { status: "unavailable" };
 		if (bookmarkVisit.status === "guest") {
 			return {
 				status: "guest",
 				intent: {
 					locator: bookmarkLocator,
 					source: "university",
-					label:
-						university?.fullName[locale] || university?.fullName.en || slug,
+					label: university.name,
 				},
 			};
 		}
@@ -226,7 +234,7 @@ export default function UniversityDetail({
 			};
 		}
 		return statusControl(bookmarkVisit.status);
-	}, [bookmarkLocator, bookmarkVisit, feedback, locale, slug, university]);
+	}, [bookmarkLocator, bookmarkVisit, feedback, university]);
 
 	const resolvedIntent = useMemo(
 		() => resolveBookmarkIntent(rawBookmarkIntent, locale),
@@ -325,35 +333,47 @@ export default function UniversityDetail({
 		}
 	}, [programAnchor]);
 
-	if (!university) {
+	const backParams = { locale: locale === "en" ? "en" : undefined } as const;
+
+	if (loadError || !university) {
 		return (
 			<BaseLayout>
 				<Header locale={locale} />
 				<main className="min-h-dvh pt-[80px] pb-16 lg:pt-[96px] lg:pb-24">
 					<Container>
-						<h1
-							ref={heading}
-							tabIndex={-1}
-							className="font-display text-[40px] font-semibold leading-[47px] text-text lg:text-[64px] lg:leading-[75px]"
-						>
-							{detailCopy.notFound.heading}
-						</h1>
-						<p className="mt-4 text-lg text-muted">
-							{detailCopy.notFound.body}
-						</p>
-						<div className="mt-8">
+						<div className="pt-6">
 							<Link
 								to="/{-$locale}/universities"
-								className="inline-flex min-h-11 items-center gap-2 rounded-leaf bg-btn-primary-bg px-5 font-bold text-btn-primary-text hover:underline"
+								params={backParams}
+								className="inline-flex min-h-11 items-center gap-2 rounded-leaf px-3 font-sans text-base font-bold text-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 							>
-								<Icon
-									name="arrow-right"
-									width={18}
-									height={18}
-									className="rotate-180"
-								/>
-								{detailCopy.notFound.backLink}
+								<span aria-hidden="true">‹</span>{" "}
+								{detailCopy.backToUniversities}
 							</Link>
+						</div>
+						<div
+							role="alert"
+							aria-busy={retrying}
+							className="mt-6 rounded-campus border-[1.5px] border-sage bg-surface p-6 text-text lg:p-8"
+						>
+							<h1
+								ref={heading}
+								tabIndex={-1}
+								className="font-display text-[32px] font-semibold leading-[38px] lg:text-[40px] lg:leading-[47px]"
+							>
+								{detailCopy.loadErrorTitle}
+							</h1>
+							<p className="mt-3 text-lg text-muted">
+								{detailCopy.loadErrorBody}
+							</p>
+							<button
+								type="button"
+								disabled={retrying}
+								onClick={onRetry}
+								className="mt-6 inline-flex min-h-11 cursor-pointer items-center rounded-leaf bg-btn-primary-bg px-5 font-bold text-btn-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-60"
+							>
+								{retrying ? detailCopy.retrying : detailCopy.retry}
+							</button>
 						</div>
 					</Container>
 				</main>
@@ -362,8 +382,8 @@ export default function UniversityDetail({
 		);
 	}
 
-	const uniName = university.name[locale] || university.name.en;
-	const uniFullName = university.fullName[locale] || university.fullName.en;
+	const aboutText = university.about?.trim();
+	const shortLabel = university.code.trim() || university.name;
 
 	return (
 		<BaseLayout>
@@ -373,6 +393,7 @@ export default function UniversityDetail({
 					<div className="pt-6">
 						<Link
 							to="/{-$locale}/universities"
+							params={backParams}
 							className="inline-flex min-h-11 items-center gap-2 rounded-leaf px-3 font-sans text-base font-bold text-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
 						>
 							<span aria-hidden="true">‹</span> {detailCopy.backToUniversities}
@@ -385,14 +406,19 @@ export default function UniversityDetail({
 							tabIndex={-1}
 							className="min-w-0 wrap-anywhere font-display text-[32px] font-semibold leading-[38px] text-text lg:text-[48px] lg:leading-[56px]"
 						>
-							{uniFullName}
+							{university.name}
 						</h1>
 						<BookmarkButton
 							variant="compact"
-							name={uniFullName}
+							name={university.name}
 							bookmark={universityBookmark}
 						/>
 					</div>
+					{aboutText && (
+						<p className="mt-4 max-w-[70ch] text-base leading-relaxed text-muted lg:text-lg">
+							{aboutText}
+						</p>
+					)}
 					{bookmarkVisit.status === "failed" && (
 						<p role="alert" className="mt-3 text-sm font-semibold text-danger">
 							{bookmark.readFailure}
@@ -403,6 +429,7 @@ export default function UniversityDetail({
 						university={university}
 						locale={locale}
 						copy={detailCopy}
+						mapsConfig={mapsConfig}
 					/>
 
 					<FacultyPrograms
@@ -415,7 +442,12 @@ export default function UniversityDetail({
 						{feedback?.message}
 					</span>
 				</Container>
-				<UniversityForum slug={slug} uniName={uniName} locale={locale} t={t} />
+				<UniversityForum
+					slug={university.slug}
+					uniName={shortLabel}
+					locale={locale}
+					t={t}
+				/>
 			</main>
 			<Footer locale={locale} />
 		</BaseLayout>
