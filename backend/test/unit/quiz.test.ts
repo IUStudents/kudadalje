@@ -15,6 +15,7 @@ import type {
 import { quizRoutes } from "../../src/modules/quiz/quiz.routes.js";
 import { QuizService } from "../../src/modules/quiz/quiz.service.js";
 import { subjectsForOccupation } from "../../src/modules/quiz/quiz.subjects.js";
+import { authGuardsPlugin } from "../../src/plugins/auth-guards.js";
 import { errorHandlerPlugin } from "../../src/plugins/error-handler.js";
 
 function program(
@@ -212,6 +213,7 @@ describe("quiz and program routes", () => {
 		app.setValidatorCompiler(validatorCompiler);
 		app.setSerializerCompiler(serializerCompiler);
 		app.decorate("prisma", { $queryRaw: query } as never);
+		await app.register(authGuardsPlugin);
 		await app.register(errorHandlerPlugin);
 		await app.register(quizRoutes, { prefix: "/quiz" });
 		await app.register(catalogRoutes, { prefix: "/catalog" });
