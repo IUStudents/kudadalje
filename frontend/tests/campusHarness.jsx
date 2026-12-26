@@ -9,54 +9,35 @@ import { east, west } from "./campusFixtures.mjs";
 const root = createRoot(document.getElementById("root"));
 const locale = document.documentElement.lang;
 const copy = locale === "bs" ? bs : en;
-const multiSites = [
-	{ ...east, primary: true, placeId: "ChIJ_EAST_OFFICIAL" },
-	{
-		...east,
-		id: "east-shared",
-		name: { bs: "Istok Fakultet 2", en: "East Faculty 2" },
-		placeId: null,
-	},
-	{
-		...west,
-		placeId: "ChIJ_WEST_OFFICIAL",
-		boundary: {
-			...west.boundary,
-			load: async () => {
-				if (window.delayOutline)
-					await new Promise((resolve) => {
-						window.releaseOutline = resolve;
-					});
-				return west.boundary.load();
-			},
+
+const eastSite = { ...east, primary: true, placeId: "ChIJ_EAST_OFFICIAL" };
+const westSite = {
+	...west,
+	primary: true,
+	placeId: "ChIJ_WEST_OFFICIAL",
+	boundary: {
+		...west.boundary,
+		load: async () => {
+			if (window.delayOutline)
+				await new Promise((resolve) => {
+					window.releaseOutline = resolve;
+				});
+			return west.boundary.load();
 		},
 	},
-];
-const singleSharedSites = [
-	{ ...east, primary: true, placeId: "ChIJ_EAST_OFFICIAL" },
-	{
-		...east,
-		id: "east-faculty-a",
-		name: { bs: "Fakultet A", en: "Faculty A" },
-	},
-	{
-		...east,
-		id: "east-faculty-b",
-		name: { bs: "Fakultet B", en: "Faculty B" },
-	},
-];
-window.renderCampus = (slug = "test") => {
+};
+
+window.renderCampus = (slug = "east", key = "uni") => {
 	const sites =
-		slug === "test" ? multiSites : slug === "single" ? singleSharedSites : [];
+		slug === "east" ? [eastSite] : slug === "west" ? [westSite] : [];
 	return root.render(
 		<StrictMode>
 			<div className="mx-5 flex min-w-0 flex-col items-center gap-2 rounded-campus border border-sage bg-surface p-5 text-center wrap-anywhere lg:w-[328px] lg:p-6">
 				<CampusMap
-					key={slug}
+					key={key}
 					sites={sites}
 					locale={locale}
 					copy={copy.campusMap}
-					location=""
 					mapsConfig={{
 						enabled: true,
 						browserKey: "fixture",

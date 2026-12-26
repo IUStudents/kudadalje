@@ -4,3 +4,4 @@ dist/
 src/routeTree.gen.ts
 .junie/
 *.csv
+config/

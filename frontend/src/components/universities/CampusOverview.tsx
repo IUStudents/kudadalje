@@ -1,3 +1,4 @@
+import { getRouteApi } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { validPosition } from "../../data/campuses";
 import type { CampusMapsConfig } from "../../lib/campusMapsConfig";
@@ -6,6 +7,8 @@ import type { PublicUniversityDetail } from "../../lib/universityCatalog";
 import { resolveUniversityMedia } from "../../lib/universityMedia";
 import CampusMap, { type MapSite } from "./CampusMap";
 import UniversityPicture from "./UniversityPicture";
+
+const route = getRouteApi("/{-$locale}/universities/$uni");
 
 type CampusOverviewProps = {
 	university: PublicUniversityDetail;
@@ -17,33 +20,58 @@ type CampusOverviewProps = {
 const panel =
 	"flex min-w-0 flex-col rounded-campus border-[1.5px] border-sage bg-surface p-5 lg:p-6";
 
-function buildMapSites(university: PublicUniversityDetail): MapSite[] {
-	const sites: MapSite[] = [];
+function hasDistinctFacultyLocations(
+	faculties: PublicUniversityDetail["faculties"],
+) {
+	const coords = new Set(
+		faculties
+			.filter((faculty) =>
+				validPosition({ lat: faculty.latitude, lng: faculty.longitude }),
+			)
+			.map(
+				(faculty) =>
+					`${faculty.latitude.toFixed(5)},${faculty.longitude.toFixed(5)}`,
+			),
+	);
+	return coords.size > 1;
+}
+
+export function buildActiveMapSite(
+	university: PublicUniversityDetail,
+	activeFaculty?: PublicUniversityDetail["faculties"][number],
+): MapSite | undefined {
+	if (hasDistinctFacultyLocations(university.faculties) && activeFaculty) {
+		const facultyEntrance = {
+			lat: activeFaculty.latitude,
+			lng: activeFaculty.longitude,
+		};
+		if (validPosition(facultyEntrance)) {
+			return {
+				id: `faculty-${activeFaculty.slug}`,
+				name: activeFaculty.name,
+				primary: true,
+				entrance: facultyEntrance,
+				placeId: activeFaculty.placeId,
+			};
+		}
+	}
+
 	const mainEntrance = {
 		lat: university.latitude,
 		lng: university.longitude,
 	};
 	if (validPosition(mainEntrance)) {
-		sites.push({
+		return {
 			id: `university-${university.slug}`,
 			name: university.name,
 			address: university.address.trim() || null,
 			primary: true,
 			entrance: mainEntrance,
 			placeId: university.placeId,
-		});
+		};
 	}
-	for (const faculty of university.faculties) {
-		const entrance = { lat: faculty.latitude, lng: faculty.longitude };
-		if (!validPosition(entrance)) continue;
-		sites.push({
-			id: `faculty-${faculty.slug}`,
-			name: faculty.name,
-			entrance,
-			placeId: faculty.placeId,
-		});
-	}
-	return sites;
+
+	return undefined;
 }
 
 export default function CampusOverview({
@@ -53,25 +81,64 @@ export default function CampusOverview({
 	mapsConfig,
 }: CampusOverviewProps) {
 	const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null);
+	const facultyParam = route.useSearch({ select: (search) => search.faculty });
+	const activeFaculty =
+		university.faculties.find(
+			(faculty) => faculty.slug === facultyParam || faculty.id === facultyParam,
+		) ?? university.faculties[0];
 	const address = university.address.trim() || copy.addressUnavailable;
 	const logoMedia = resolveUniversityMedia(university.logoUrl, "logo");
 	const showLogo =
 		logoMedia !== null && failedLogoSrc !== logoMedia.fallbackSrc;
-	const sites = useMemo(() => buildMapSites(university), [university]);
+	const isIbuLogo = showLogo && university.slug === "ibu";
+	const isUnsaLogo = showLogo && university.slug === "unsa";
+	const activeSite = useMemo(
+		() => buildActiveMapSite(university, activeFaculty),
+		[university, activeFaculty],
+	);
+	const sites = useMemo(() => (activeSite ? [activeSite] : []), [activeSite]);
 
 	return (
 		<div className="mt-6 grid grid-cols-1 gap-4 wrap-anywhere sm:grid-cols-[clamp(224px,40%,320px)_minmax(0,1fr)] sm:gap-5 lg:mt-8 lg:grid-cols-[clamp(280px,25vw,312px)_repeat(2,minmax(0,1fr))] lg:gap-6">
-			<div className="flex aspect-4/3 w-full min-w-0 items-center justify-center self-start overflow-hidden sm:aspect-square">
-				{showLogo && (
-					<UniversityPicture
-						media={logoMedia}
-						loading="eager"
-						decoding="async"
-						onError={() => setFailedLogoSrc(logoMedia.fallbackSrc)}
-						pictureClassName="flex size-full items-center justify-center"
-						imgClassName="size-full object-contain"
-					/>
-				)}
+			<div
+				data-logo-frame={university.slug}
+				className={`flex w-full min-w-0 items-center justify-center overflow-hidden ${
+					isIbuLogo
+						? "max-sm:aspect-4/3 sm:h-full rounded-campus in-[.dark]:bg-white"
+						: "aspect-4/3 self-center sm:aspect-square"
+				}`}
+			>
+				{showLogo &&
+					(isUnsaLogo ? (
+						<div className="relative flex aspect-square h-full max-w-full items-center justify-center">
+							<span
+								aria-hidden="true"
+								data-logo-backdrop="unsa"
+								className="pointer-events-none absolute inset-[1%] hidden rounded-full bg-white in-[.dark]:block"
+							/>
+							<UniversityPicture
+								media={logoMedia}
+								loading="eager"
+								decoding="async"
+								onError={() => setFailedLogoSrc(logoMedia.fallbackSrc)}
+								pictureClassName="relative flex size-full items-center justify-center"
+								imgClassName="size-full object-contain"
+							/>
+						</div>
+					) : (
+						<UniversityPicture
+							media={logoMedia}
+							loading="eager"
+							decoding="async"
+							onError={() => setFailedLogoSrc(logoMedia.fallbackSrc)}
+							pictureClassName={
+								isIbuLogo
+									? "flex w-full items-center justify-center max-sm:h-full sm:aspect-square"
+									: "flex size-full items-center justify-center"
+							}
+							imgClassName="size-full object-contain"
+						/>
+					))}
 			</div>
 
 			<div className={panel}>
@@ -96,7 +163,6 @@ export default function CampusOverview({
 					key={`${university.slug}:${locale}`}
 					sites={sites}
 					locale={locale}
-					location={address}
 					copy={copy.campusMap}
 					mapsConfig={mapsConfig}
 				/>
