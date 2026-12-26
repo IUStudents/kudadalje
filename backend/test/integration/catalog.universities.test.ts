@@ -13,11 +13,7 @@ import { errorHandlerPlugin } from "../../src/plugins/error-handler.js";
 
 const databaseUrl = process.env.DATABASE_URL_TEST;
 const parsed = databaseUrl ? new URL(databaseUrl) : undefined;
-if (
-	!parsed ||
-	parsed.hostname !== "127.0.0.1" ||
-	parsed.pathname !== "/catalog_phase1"
-) {
+if (parsed?.hostname !== "127.0.0.1" || parsed.pathname !== "/catalog_phase1") {
 	throw new Error(
 		"Catalog integration tests require the isolated localhost catalog_phase1 database",
 	);
