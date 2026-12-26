@@ -2,11 +2,13 @@ import { FORUM } from "../../config/constants.js";
 import type {
 	CreateQuestionBody,
 	CreateReplyBody,
+	DeletedReplyResponse,
 	EditQuestionBody,
 	QuestionsQuery,
 	VoteValue,
 } from "../../contracts/forum.js";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import type { ForumPurgeTarget } from "../../lib/cloudflare-purge.js";
 import {
 	BadRequestError,
 	ConflictError,
@@ -14,6 +16,11 @@ import {
 	NotFoundError,
 } from "../../lib/errors.js";
 import { toAppError } from "../../lib/prisma-errors.js";
+
+export type EnqueuePurgeFn = (
+	tx: Prisma.TransactionClient,
+	targets: readonly ForumPurgeTarget[],
+) => Promise<string[]>;
 
 const published = { deleted: false, status: "published" };
 const readable = {
@@ -44,11 +51,15 @@ function questionInclude(viewerId?: string) {
 	};
 }
 
-async function lockUniversity(tx: Prisma.TransactionClient, id: string) {
+async function lockUniversity(
+	tx: Prisma.TransactionClient,
+	id: string,
+): Promise<string> {
 	const rows = await tx.$queryRaw<
-		{ id: string }[]
-	>`SELECT id FROM universities WHERE id=${id}::uuid AND NOT deleted AND status='published' FOR SHARE`;
-	if (!rows.length) throw new NotFoundError("University unavailable");
+		{ id: string; slug: string }[]
+	>`SELECT id, slug FROM universities WHERE id=${id}::uuid AND NOT deleted AND status='published' FOR SHARE`;
+	if (!rows[0]) throw new NotFoundError("University unavailable");
+	return rows[0].slug;
 }
 
 // The reply trigger updates the same question row. Take its lock before
@@ -57,10 +68,10 @@ async function lockQuestion(tx: Prisma.TransactionClient, id: string) {
 	await tx.$queryRaw`SELECT id FROM questions WHERE id=${id}::uuid FOR UPDATE`;
 	const q = await tx.question.findUnique({ where: { id } });
 	if (q?.status !== "visible") throw new NotFoundError("Question unavailable");
-	await lockUniversity(tx, q.universityId);
+	const universitySlug = await lockUniversity(tx, q.universityId);
 	if (q.deletedAt || q.lockedAt)
 		throw new ConflictError("Discussion closed", { code: "thread_closed" });
-	return q;
+	return { ...q, universitySlug };
 }
 export class ForumRepository {
 	constructor(private prisma: PrismaClient) {}
@@ -101,13 +112,20 @@ export class ForumRepository {
 		universityId: string,
 		authorId: string,
 		body: CreateQuestionBody,
+		enqueuePurge?: EnqueuePurgeFn,
 	) {
 		return this.prisma.$transaction(async (tx) => {
-			await lockUniversity(tx, universityId);
-			return tx.question.create({
+			const universitySlug = await lockUniversity(tx, universityId);
+			const question = await tx.question.create({
 				data: { universityId, authorId, title: body.title, body: body.body },
 				include,
 			});
+			const purgeEventIds = enqueuePurge
+				? await enqueuePurge(tx, [
+						{ kind: "university_questions", key: universitySlug },
+					])
+				: [];
+			return { question, purgeEventIds };
 		});
 	}
 	findQuestion(id: string, viewerId?: string) {
@@ -120,13 +138,14 @@ export class ForumRepository {
 		id: string,
 		authorId: string,
 		edit: EditQuestionBody | null,
+		enqueuePurge?: EnqueuePurgeFn,
 	) {
 		return this.prisma.$transaction(async (tx) => {
 			const q = await lockQuestion(tx, id);
 			if (q.authorId !== authorId) throw new ForbiddenError();
 			const now = new Date();
-			if (!edit)
-				return tx.question.update({
+			if (!edit) {
+				const question = await tx.question.update({
 					where: { id },
 					data: {
 						title: "",
@@ -139,11 +158,23 @@ export class ForumRepository {
 					},
 					include,
 				});
+				const purgeEventIds = enqueuePurge
+					? await enqueuePurge(tx, [
+							{ kind: "university_questions", key: q.universitySlug },
+						])
+					: [];
+				return { question, purgeEventIds };
+			}
 			if (edit.revision !== q.revision)
 				throw new ConflictError("Question changed", { code: "stale_question" });
-			if (q.title.trim() === edit.title && q.body.trim() === edit.body)
-				return tx.question.findUniqueOrThrow({ where: { id }, include });
-			return tx.question.update({
+			if (q.title.trim() === edit.title && q.body.trim() === edit.body) {
+				const question = await tx.question.findUniqueOrThrow({
+					where: { id },
+					include,
+				});
+				return { question, purgeEventIds: [] as string[] };
+			}
+			const question = await tx.question.update({
 				where: { id },
 				data: {
 					title: edit.title,
@@ -153,6 +184,12 @@ export class ForumRepository {
 				},
 				include,
 			});
+			const purgeEventIds = enqueuePurge
+				? await enqueuePurge(tx, [
+						{ kind: "university_questions", key: q.universitySlug },
+					])
+				: [];
+			return { question, purgeEventIds };
 		});
 	}
 	async listReplies(questionId: string, viewerId?: string) {
@@ -160,7 +197,7 @@ export class ForumRepository {
 			where: { id: questionId, ...readable },
 			select: {
 				replies: {
-					where: { status: "visible" },
+					where: { status: "visible", deletedAt: null },
 					include: {
 						author,
 						...(viewerId && { replyVotes: selection(viewerId) }),
@@ -172,26 +209,152 @@ export class ForumRepository {
 		if (!q) throw new NotFoundError("Question unavailable");
 		return q.replies;
 	}
+	async listPublicQuestions(universityId: string) {
+		return this.prisma.question.findMany({
+			where: {
+				universityId,
+				status: "visible",
+				deletedAt: null,
+			},
+			select: {
+				id: true,
+				title: true,
+				body: true,
+				revision: true,
+				createdAt: true,
+				editedAt: true,
+			},
+			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+		});
+	}
+	async listPublicReplies(questionId: string) {
+		const q = await this.prisma.question.findFirst({
+			where: { id: questionId, ...readable },
+			select: {
+				replies: {
+					where: { status: "visible", deletedAt: null },
+					select: {
+						id: true,
+						questionId: true,
+						parentId: true,
+						depth: true,
+						body: true,
+						createdAt: true,
+					},
+					orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+				},
+			},
+		});
+		if (!q) throw new NotFoundError("Question unavailable");
+		return q.replies;
+	}
+	async findDiscussionState(
+		universityId: string,
+		questionIds: string[],
+		replyIds: string[],
+		includeNotices: boolean,
+		viewerId?: string,
+	) {
+		const [questions, replies, notices] = await Promise.all([
+			questionIds.length > 0
+				? this.prisma.question.findMany({
+						where: {
+							id: { in: questionIds },
+							universityId,
+							status: "visible",
+							deletedAt: null,
+						},
+						select: {
+							id: true,
+							authorId: true,
+							revision: true,
+							editedAt: true,
+							replyCount: true,
+							score: true,
+							lastActivityAt: true,
+							lockedAt: true,
+							pinnedAt: true,
+							author,
+							...(viewerId && { questionVotes: selection(viewerId) }),
+						},
+					})
+				: Promise.resolve([]),
+			replyIds.length > 0
+				? this.prisma.reply.findMany({
+						where: {
+							id: { in: replyIds },
+							status: "visible",
+							deletedAt: null,
+							question: {
+								universityId,
+								status: "visible",
+								OR: [{ deletedAt: null }, { replyCount: { gt: 0 } }],
+							},
+						},
+						select: {
+							id: true,
+							questionId: true,
+							authorId: true,
+							score: true,
+							depth: true,
+							question: {
+								select: {
+									lockedAt: true,
+									deletedAt: true,
+								},
+							},
+							author,
+							...(viewerId && { replyVotes: selection(viewerId) }),
+						},
+					})
+				: Promise.resolve([]),
+			includeNotices
+				? this.prisma.question.findMany({
+						where: {
+							universityId,
+							status: "visible",
+							deletedAt: { not: null },
+							lockedAt: { not: null },
+							replyCount: { gt: 0 },
+						},
+						select: {
+							id: true,
+							createdAt: true,
+							deletedAt: true,
+							replyCount: true,
+						},
+						orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+					})
+				: Promise.resolve([]),
+		]);
+		return { questions, replies, notices };
+	}
 	async createReply(
 		questionId: string,
 		authorId: string,
 		body: CreateReplyBody,
+		enqueuePurge?: EnqueuePurgeFn,
 	) {
 		return this.prisma.$transaction(async (tx) => {
-			await lockQuestion(tx, questionId);
+			const q = await lockQuestion(tx, questionId);
 			let depth = 0;
 			if (body.parentId) {
 				const parent = await tx.reply.findFirst({
-					where: { id: body.parentId, questionId, status: "visible" },
+					where: {
+						id: body.parentId,
+						questionId: q.id,
+						status: "visible",
+						deletedAt: null,
+					},
 					select: { depth: true },
 				});
 				if (!parent || parent.depth >= FORUM.MAX_DEPTH)
 					throw new BadRequestError("Invalid parent reply");
 				depth = parent.depth + 1;
 			}
-			return tx.reply.create({
+			const reply = await tx.reply.create({
 				data: {
-					questionId,
+					questionId: q.id,
 					authorId,
 					body: body.body,
 					parentId: body.parentId ?? null,
@@ -199,6 +362,85 @@ export class ForumRepository {
 				},
 				include: { author },
 			});
+			const purgeEventIds = enqueuePurge
+				? await enqueuePurge(tx, [{ kind: "question_replies", key: q.id }])
+				: [];
+			return { reply, purgeEventIds };
+		});
+	}
+	async deleteReply(
+		replyId: string,
+		authorId: string,
+		enqueuePurge?: EnqueuePurgeFn,
+	): Promise<{ deleted: DeletedReplyResponse; purgeEventIds: string[] }> {
+		return this.prisma.$transaction(async (tx) => {
+			const target = await tx.reply.findUnique({
+				where: { id: replyId },
+				select: { questionId: true },
+			});
+			if (!target) throw new NotFoundError("Reply unavailable");
+
+			// Lock order matches createReply/voteReply: Question FOR UPDATE -> University FOR SHARE -> Reply FOR UPDATE.
+			await tx.$queryRaw`SELECT id FROM questions WHERE id=${target.questionId}::uuid FOR UPDATE`;
+			const q = await tx.question.findUnique({
+				where: { id: target.questionId },
+				select: {
+					id: true,
+					universityId: true,
+					status: true,
+					deletedAt: true,
+					replyCount: true,
+					acceptedReplyId: true,
+				},
+			});
+			// Allow reply authors to delete their own replies even when the question is locked or author-deleted.
+			if (
+				q?.status !== "visible" ||
+				(q.deletedAt !== null && q.replyCount <= 0)
+			) {
+				throw new NotFoundError("Reply unavailable");
+			}
+			await lockUniversity(tx, q.universityId);
+
+			const [reply] = await tx.$queryRaw<
+				{
+					id: string;
+					author_id: string | null;
+					status: string;
+					deleted_at: Date | null;
+				}[]
+			>`SELECT id, author_id, status, deleted_at FROM replies WHERE id=${replyId}::uuid AND question_id=${q.id}::uuid FOR UPDATE`;
+			if (reply?.status !== "visible" || reply.deleted_at !== null) {
+				throw new NotFoundError("Reply unavailable");
+			}
+			if (reply.author_id !== authorId) {
+				throw new ForbiddenError();
+			}
+
+			const now = new Date();
+			await tx.reply.update({
+				where: { id: reply.id },
+				data: {
+					deletedAt: now,
+					authorId: null,
+					body: "",
+					status: "hidden",
+				},
+			});
+			if (q.acceptedReplyId === reply.id) {
+				await tx.question.update({
+					where: { id: q.id },
+					data: { acceptedReplyId: null },
+				});
+			}
+
+			const purgeEventIds = enqueuePurge
+				? await enqueuePurge(tx, [{ kind: "question_replies", key: q.id }])
+				: [];
+			return {
+				deleted: { id: reply.id, questionId: q.id },
+				purgeEventIds,
+			};
 		});
 	}
 	voteQuestion(
@@ -237,7 +479,7 @@ export class ForumRepository {
 			await lockQuestion(tx, target.questionId);
 			const [reply] = await tx.$queryRaw<
 				{ author_id: string | null }[]
-			>`SELECT author_id FROM replies WHERE id=${replyId}::uuid AND question_id=${target.questionId}::uuid AND status='visible' FOR UPDATE`;
+			>`SELECT author_id FROM replies WHERE id=${replyId}::uuid AND question_id=${target.questionId}::uuid AND status='visible' AND deleted_at IS NULL FOR UPDATE`;
 			if (!reply) throw new NotFoundError("Reply unavailable");
 			if (reply.author_id === userId)
 				throw new ForbiddenError("Cannot vote on your own reply");
@@ -278,37 +520,123 @@ export class ForumRepository {
 		}
 	}
 
-	async moderateQuestion(
-		questionId: string,
-		patch: Record<string, unknown>,
-	): Promise<void> {
+	async moderate(
+		input: {
+			moderatorId: string;
+			target: { questionId?: string; replyId?: string };
+			action: string;
+			patch: Record<string, unknown>;
+			reason?: string | undefined;
+		},
+		enqueuePurge?: EnqueuePurgeFn,
+	): Promise<{ purgeEventIds: string[] }> {
 		try {
-			await this.prisma.question.update({
-				where: {
-					id: questionId,
-					...(patch.lockedAt === null ? { deletedAt: null } : {}),
-				},
-				data: patch,
+			return await this.prisma.$transaction(async (tx) => {
+				if (input.target.questionId) {
+					const [q] = await tx.$queryRaw<
+						{
+							id: string;
+							university_id: string;
+							status: string;
+							deleted_at: Date | null;
+						}[]
+					>`SELECT id, university_id, status, deleted_at FROM questions WHERE id=${input.target.questionId}::uuid FOR UPDATE`;
+					if (!q) throw new NotFoundError("Record not found");
+					if (input.patch.lockedAt === null && q.deleted_at !== null) {
+						throw new NotFoundError("Record not found");
+					}
+					const uni = await tx.university.findUnique({
+						where: { id: q.university_id },
+						select: { slug: true },
+					});
+					if (!uni) throw new NotFoundError("University unavailable");
+
+					await tx.question.update({
+						where: { id: q.id },
+						data: input.patch,
+					});
+					await tx.moderationAction.create({
+						data: {
+							questionId: q.id,
+							replyId: null,
+							moderatorId: input.moderatorId,
+							action: input.action,
+							reason: input.reason ?? null,
+						},
+					});
+
+					const nextStatus =
+						typeof input.patch.status === "string"
+							? input.patch.status
+							: q.status;
+					const visibilityChanged =
+						(q.status === "visible") !== (nextStatus === "visible");
+					// Hiding/restoring a question affects both the question feed F(slug)
+					// and accessibility of its replies R(questionId).
+					const purgeEventIds =
+						visibilityChanged && enqueuePurge
+							? await enqueuePurge(tx, [
+									{ kind: "university_questions", key: uni.slug },
+									{ kind: "question_replies", key: q.id },
+								])
+							: [];
+					return { purgeEventIds };
+				}
+
+				if (input.target.replyId) {
+					const targetReply = await tx.reply.findUnique({
+						where: { id: input.target.replyId },
+						select: { questionId: true },
+					});
+					if (!targetReply) throw new NotFoundError("Record not found");
+
+					await tx.$queryRaw`SELECT id FROM questions WHERE id=${targetReply.questionId}::uuid FOR UPDATE`;
+					const [reply] = await tx.$queryRaw<
+						{
+							id: string;
+							question_id: string;
+							status: string;
+							deleted_at: Date | null;
+						}[]
+					>`SELECT id, question_id, status, deleted_at FROM replies WHERE id=${input.target.replyId}::uuid AND question_id=${targetReply.questionId}::uuid FOR UPDATE`;
+					// Guard against restoring or mutating an author-erased reply.
+					if (!reply || reply.deleted_at !== null) {
+						throw new NotFoundError("Record not found");
+					}
+
+					await tx.reply.update({
+						where: { id: reply.id, deletedAt: null },
+						data: input.patch,
+					});
+					await tx.moderationAction.create({
+						data: {
+							questionId: null,
+							replyId: reply.id,
+							moderatorId: input.moderatorId,
+							action: input.action,
+							reason: input.reason ?? null,
+						},
+					});
+
+					const nextStatus =
+						typeof input.patch.status === "string"
+							? input.patch.status
+							: reply.status;
+					const visibilityChanged =
+						(reply.status === "visible") !== (nextStatus === "visible");
+					const purgeEventIds =
+						visibilityChanged && enqueuePurge
+							? await enqueuePurge(tx, [
+									{ kind: "question_replies", key: reply.question_id },
+								])
+							: [];
+					return { purgeEventIds };
+				}
+
+				throw new BadRequestError("No moderation target provided");
 			});
 		} catch (err) {
 			toAppError(err);
 		}
-	}
-
-	async moderateReply(
-		replyId: string,
-		patch: Record<string, unknown>,
-	): Promise<void> {
-		try {
-			await this.prisma.reply.update({ where: { id: replyId }, data: patch });
-		} catch (err) {
-			toAppError(err);
-		}
-	}
-
-	async recordModerationAction(
-		data: Prisma.ModerationActionUncheckedCreateInput,
-	): Promise<void> {
-		await this.prisma.moderationAction.create({ data });
 	}
 }

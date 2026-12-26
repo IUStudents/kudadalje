@@ -13,7 +13,10 @@ import { AuthProvider } from "../lib/auth";
 import "../styles/global.css";
 import { DemoSessionProvider } from "../lib/demoSession.tsx";
 import { defaultLocale, getTranslations } from "../lib/locale.ts";
-import { readLocaleCookie } from "../lib/localeCookie";
+import {
+	isUnprefixedUniversityPath,
+	readLocaleCookie,
+} from "../lib/localeCookie";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	{
@@ -71,7 +74,12 @@ function LocaleCookieSync() {
 
 	useEffect(() => {
 		const routeLocale = /^\/en(?:\/|$)/.test(pathname) ? "en" : "bs";
-		if (routeLocale !== "bs" || readLocaleCookie() !== "en") return;
+		if (
+			routeLocale !== "bs" ||
+			isUnprefixedUniversityPath(pathname) ||
+			readLocaleCookie() !== "en"
+		)
+			return;
 		const destination = `${pathname === "/" ? "/en" : `/en${pathname}`}${search}${hash}`;
 		window.location.replace(destination);
 	}, [hash, pathname, search]);

@@ -18,6 +18,8 @@ declare module "fastify" {
 			capability: import("../lib/permissions.js").Capability,
 		) => (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
 		env: import("../config/env.js").Env;
+		catalogPurgeProvider?: import("../lib/cloudflare-purge.js").CachePurgeProvider;
+		forumPurge?: import("../modules/forum/forum.purge-outbox.js").ForumCachePurgeCoordinator;
 	}
 
 	interface FastifyRequest {

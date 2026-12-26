@@ -67,6 +67,15 @@ export type UniversitySlugParams = z.infer<typeof universitySlugParamsSchema>;
 export const questionIdParamsSchema = z.object({ id: uuidSchema });
 export type QuestionIdParams = z.infer<typeof questionIdParamsSchema>;
 
+export const replyIdParamsSchema = z.object({ id: uuidSchema });
+export type ReplyIdParams = z.infer<typeof replyIdParamsSchema>;
+
+export const deletedReplyResponseSchema = z.object({
+	id: uuidSchema,
+	questionId: uuidSchema,
+});
+export type DeletedReplyResponse = z.infer<typeof deletedReplyResponseSchema>;
+
 export const createQuestionBodySchema = z.object({
 	title: z.string().trim().min(1).max(FORUM.TITLE_MAX_LEN),
 	body: z.string().trim().max(FORUM.QUESTION_MAX_LEN).default(""),
@@ -129,3 +138,120 @@ export const moderationQueueQuerySchema = pageParamsSchema.extend({
 });
 
 export type ModerationQueueQuery = z.infer<typeof moderationQueueQuerySchema>;
+
+export const DISCUSSION_STATE_MAX_IDS = 100;
+
+export const publicForumEmptyQuerySchema = z.strictObject({});
+
+export const publicQuestionItemSchema = z.object({
+	id: uuidSchema,
+	title: z.string(),
+	body: z.string(),
+	revision: z.number().int().positive(),
+	createdAt: z.iso.datetime(),
+	editedAt: z.iso.datetime().nullable(),
+});
+
+export type PublicQuestionItem = z.infer<typeof publicQuestionItemSchema>;
+
+export const publicUniversityQuestionsResponseSchema = z.object({
+	universitySlug: slugSchema,
+	items: z.array(publicQuestionItemSchema),
+});
+
+export type PublicUniversityQuestionsResponse = z.infer<
+	typeof publicUniversityQuestionsResponseSchema
+>;
+
+export const publicReplyItemSchema = z.object({
+	id: uuidSchema,
+	questionId: uuidSchema,
+	parentId: uuidSchema.nullable(),
+	depth: z.number().int(),
+	body: z.string(),
+	createdAt: z.iso.datetime(),
+});
+
+export type PublicReplyItem = z.infer<typeof publicReplyItemSchema>;
+
+export const publicQuestionRepliesResponseSchema = z.object({
+	questionId: uuidSchema,
+	items: z.array(publicReplyItemSchema),
+});
+
+export type PublicQuestionRepliesResponse = z.infer<
+	typeof publicQuestionRepliesResponseSchema
+>;
+
+export const discussionStateBodySchema = z
+	.strictObject({
+		questionIds: z.array(uuidSchema).max(DISCUSSION_STATE_MAX_IDS).default([]),
+		replyIds: z.array(uuidSchema).max(DISCUSSION_STATE_MAX_IDS).default([]),
+		includeNotices: z.boolean().default(false),
+	})
+	.superRefine((data, ctx) => {
+		if (
+			data.questionIds.length + data.replyIds.length >
+			DISCUSSION_STATE_MAX_IDS
+		) {
+			ctx.addIssue({
+				code: "custom",
+				message: `Combined questionIds and replyIds must not exceed ${DISCUSSION_STATE_MAX_IDS}`,
+			});
+		}
+	})
+	.transform((data) => ({
+		questionIds: [...new Set(data.questionIds)],
+		replyIds: [...new Set(data.replyIds)],
+		includeNotices: data.includeNotices,
+	}));
+
+export type DiscussionStateBody = z.infer<typeof discussionStateBodySchema>;
+
+export const questionLiveStateSchema = z.object({
+	revision: z.number().int().positive(),
+	editedAt: z.iso.datetime().nullable(),
+	author: questionAuthorSchema,
+	...voteResultSchema.shape,
+	replyCount: z.number().int().nonnegative(),
+	lastActivityAt: z.iso.datetime(),
+	lockedAt: z.iso.datetime().nullable(),
+	pinnedAt: z.iso.datetime().nullable(),
+	canEdit: z.boolean(),
+	canDelete: z.boolean(),
+	canReply: z.boolean(),
+	canVote: z.boolean(),
+});
+
+export type QuestionLiveState = z.infer<typeof questionLiveStateSchema>;
+
+export const replyLiveStateSchema = z.object({
+	questionId: uuidSchema,
+	author: questionAuthorSchema,
+	...voteResultSchema.shape,
+	canReply: z.boolean(),
+	canVote: z.boolean(),
+	canDelete: z.boolean(),
+});
+
+export type ReplyLiveState = z.infer<typeof replyLiveStateSchema>;
+
+export const closedQuestionNoticeSchema = z.object({
+	id: uuidSchema,
+	createdAt: z.iso.datetime(),
+	deletedAt: z.iso.datetime(),
+	replyCount: z.number().int().positive(),
+});
+
+export type ClosedQuestionNotice = z.infer<typeof closedQuestionNoticeSchema>;
+
+export const discussionStateResponseSchema = z.object({
+	universitySlug: slugSchema,
+	questions: z.record(uuidSchema, questionLiveStateSchema),
+	replies: z.record(uuidSchema, replyLiveStateSchema),
+	notices: z.array(closedQuestionNoticeSchema),
+});
+
+export type DiscussionStateResponse = z.infer<
+	typeof discussionStateResponseSchema
+>;

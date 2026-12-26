@@ -9,9 +9,9 @@ import { useAuth } from "../../lib/auth";
 import { buildLoginRedirect } from "../../lib/authRedirect";
 import {
 	applyVote,
-	type Question,
+	type ForumThread,
 	type Reply,
-	refreshForum,
+	refreshDiscussionState,
 	type Vote,
 	writeVote,
 } from "../../lib/forum/api";
@@ -19,7 +19,7 @@ import type { Locale } from "../../lib/locale";
 import type { ForumCopy } from "./ForumAuthor";
 
 type Props = {
-	thread: Question;
+	thread: ForumThread;
 	reply?: Reply;
 	guest: boolean;
 	faculty?: string;
@@ -43,15 +43,21 @@ export default function ForumVote({
 		select: ({ pathname, searchStr, hash }) => ({ pathname, searchStr, hash }),
 	});
 	const client = useQueryClient();
-	const item = reply ?? thread;
+	const live = reply ? reply.live : thread.live;
 	const target = {
 		slug: thread.universitySlug,
 		questionId: thread.id,
 		replyId: reply?.id,
 	};
-	const own = !!user && user.id === item.author.id;
+	const own = !!user && !!live && user.id === live.author.id;
 	const closed = !!thread.lockedAt || !!thread.deletedAt;
-	const reason = closed ? copy.closed : own ? copy.own : undefined;
+	const reason = closed
+		? copy.closed
+		: own
+			? copy.own
+			: user && live && !live.canVote
+				? copy.unavailable
+				: undefined;
 	const mutationKey = ["forum-vote", user?.id, thread.id, reply?.id];
 	const mutation = useMutation({
 		mutationKey,
@@ -65,8 +71,15 @@ export default function ForumVote({
 				user &&
 				error instanceof ApiError &&
 				[403, 404, 409].includes(error.status)
-			)
-				refreshForum(client, thread.universitySlug, thread.id, user.id);
+			) {
+				// Refresh ONLY private discussion-state (never public F or R).
+				refreshDiscussionState(
+					client,
+					user.id,
+					thread.universitySlug,
+					reply ? thread.id : undefined,
+				);
+			}
 		},
 	});
 	// The pending value also follows a reply that is collapsed and reopened.
@@ -75,11 +88,14 @@ export default function ForumVote({
 		select: (entry) => entry.state.variables as Vote | null,
 	});
 	const busy = pending.length > 0;
-	const selection = busy ? pending[0] : item.viewerVote;
-	const score = item.score + (selection ?? 0) - (item.viewerVote ?? 0);
+	const baseVote = live?.viewerVote ?? null;
+	const baseScore = live?.score ?? 0;
+	const selection = busy ? pending[0] : baseVote;
+	const score = live ? baseScore + (selection ?? 0) - (baseVote ?? 0) : null;
 	const error = mutation.error;
 	const unavailable =
 		error instanceof ApiError && [403, 404, 409].includes(error.status);
+
 	function arrow(value: Vote) {
 		const up = value === 1;
 		const active = selection === value;
@@ -98,7 +114,7 @@ export default function ForumVote({
 				<path d="M12 3 2.5 13H8v8h8v-8h5.5Z" />
 			</svg>
 		);
-		if (guest && !closed) {
+		if (guest && !closed && live) {
 			const redirect = buildLoginRedirect(location, {
 				search: { faculty, question: thread.id },
 				hash: reply ? `reply-${reply.id}` : thread.id,
@@ -131,7 +147,7 @@ export default function ForumVote({
 				title={reason}
 				aria-label={up ? copy.up : copy.down}
 				aria-pressed={active}
-				disabled={!!reason || !user || !verified}
+				disabled={!!reason || !user || !verified || !live?.canVote}
 				aria-disabled={busy}
 				onClick={() => {
 					if (busy || client.isMutating({ mutationKey, exact: true })) return;
@@ -161,7 +177,7 @@ export default function ForumVote({
 					className="min-w-5 text-center tabular-nums text-text"
 				>
 					<span className="sr-only">{copy.score} </span>
-					{score}
+					{score ?? "—"}
 				</span>
 				{arrow(-1)}
 			</fieldset>

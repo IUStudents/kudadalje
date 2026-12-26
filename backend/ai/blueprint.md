@@ -1,8 +1,8 @@
 # KudaDalje.info — backend MVP blueprint
 
-The [Fastify application](../src/app.ts) registers authentication, user, catalog, comparison and forum routes. The backend uses [Zod contracts](../src/contracts/) and [Prisma with PostgreSQL](../prisma/schema.prisma). The frontend still reads its local university catalog. See the [frontend blueprint](../../frontend/ai/blueprint.md#localization) for UI dictionaries and locale routing.
+The [Fastify application](../src/app.ts) registers authentication, user, catalog, comparison and forum routes. The backend uses [Zod contracts](../src/contracts/) and [Prisma with PostgreSQL](../prisma/schema.prisma). The university directory and detail pages now render via SSR from the public catalog API (`feat/uni-full-api`, verified in isolated local fixtures; staging and production rollout remain pending). See the [frontend blueprint](../../frontend/ai/blueprint.md#localization) for UI dictionaries and locale routing.
 
-**Staging review · 25 December 2026.** This is a source review. Database contents, deployment and mail delivery require separate environment checks.
+**Staging review · 26 December 2026.** Local fixture verification passed for Phases 1–6 of the university SSR/discussion cache architecture; live staging database contents, Cloudflare edge caching, email delivery and production rollout require separate environment checks and approvals.
 
 ## Localization
 
@@ -27,12 +27,13 @@ Keep codes, slugs, relationships and numeric facts on their owning models. For e
 
 ### Current API behavior
 
-- [Catalog searches](../src/modules/catalog/catalog.repository.ts) join university and program translations with `locale = 'bs'` for both results and counts. The [program list contract](../src/contracts/catalog.ts) accepts an optional `language`, but the repository does not use it to select translations.
-- University detail filters university and faculty translations to `bs`. If a name is missing, the [detail mapper](../src/modules/catalog/catalog.mapper.ts) uses the university code or faculty slug.
+- **Public localized catalog reads (verified locally):** `GET /api/catalog/university-directory?locale=bs|en` returns all published, non-deleted universities; `GET /api/catalog/universities/:slug?locale=bs|en` returns one published, non-deleted university with its published faculties and published programs in a single request. Both resolve translations using requested locale → `bs` → code/slug fallback (and optional `about` → `bs` → `null`), skip `sessionPlugin` lookup/`Set-Cookie`, and emit `public, max-age=60, s-maxage=2592000` only when `PUBLIC_CATALOG_CACHE_ENABLED=true` (default `false`) on canonical `200` responses; errors, missing-locale legacy calls, and disabled-gate responses return `private, no-store`.
+- Autocomplete (`GET /api/catalog/search`) resolves locale (`query.locale` → `kd_locale` → `bs`) and filters to published, non-deleted records.
+- Older paginated [catalog searches](../src/modules/catalog/catalog.repository.ts) (`/api/catalog/universities`, `/api/catalog/programs`) still join university and program translations with `locale = 'bs'` for both results and counts. The [program list contract](../src/contracts/catalog.ts) accepts an optional `language`, but the repository does not use it to select translations.
 - [Comparison queries](../src/modules/compare/compare.repository.ts) join Bosnian program and faculty translations. The search and comparison joins require matching Bosnian rows.
 - Dashboard bookmarks accept `locale`. The [user mapper](../src/modules/users/users.mapper.ts) tries that translation, then Bosnian, then the entity slug.
 
-The account preference and browser URL do not switch the existing catalog or comparison queries. [Bilingual autocomplete](kudadalje-agent-docs/progress/feat/catalog-search-plan/catalog-search-plan.md) remains planned.
+The account preference does not change canonical public catalog responses (`?locale=bs|en` is the explicit key). [Bilingual autocomplete](kudadalje-agent-docs/progress/feat/catalog-search-plan/catalog-search-plan.md) remains planned.
 
 ## Catalog and service targets
 
@@ -40,12 +41,13 @@ The [draft import files](../prisma/catalog/README.md) cover UNSA, IUS, IBU and S
 
 | Current GET route | Data returned |
 | --- | --- |
-| `/api/catalog/universities` | Paginated summaries with optional search and sector filters |
-| `/api/catalog/universities/:slug` | University and faculty summaries. Programs are absent. |
-| `/api/catalog/programs` | Paginated program summaries. Full program detail is still needed. |
+| `/api/catalog/university-directory?locale=bs\|en` | Unpaginated, localized list of all published, non-deleted universities (public cache-gated) |
+| `/api/catalog/universities/:slug?locale=bs\|en` | Localized published university tree with published faculties and published programs (public cache-gated on canonical `?locale=`) |
+| `/api/catalog/universities` | Legacy paginated summaries with optional search and sector filters |
+| `/api/catalog/programs` | Legacy paginated program summaries. Full program detail is available at `/api/catalog/programs/:uni/:faculty/:program`. |
 | `/api/compare/compare` | Comparison by two to four program IDs. Both the [mount prefix](../src/app.ts) and [route](../src/modules/compare/compare.routes.ts) include `compare`. |
 
-**Publication gap.** The [catalog](../src/modules/catalog/catalog.repository.ts) and [comparison](../src/modules/compare/compare.repository.ts) queries filter deleted records but do not require published status. Draft records can appear in API responses. Check visibility across parent and child records before exposing the imports. The public frontend still uses its local catalog.
+**Remaining publication gap.** The newer public university directory, university detail, and autocomplete queries enforce published, non-deleted predicates across parent and child records. The older `/api/catalog/universities`, `/api/catalog/programs`, and `/api/compare/compare` queries still filter deleted records without requiring published status. Check visibility across parent and child records before exposing draft imports through those routes.
 
 ## Authentication and access control
 
@@ -83,10 +85,14 @@ Two-factor authentication is unavailable. The [email-change service](../src/modu
 
 ### Forum and remaining services
 
-[Forum routes](../src/modules/forum/forum.routes.ts) under /api/forum support question lists, individual questions, author edits and deletion, flat reply reads, posting, voting, reporting and moderation. Authenticated roles can ask and answer. Moderation requires a moderator or admin. Public discussion reads and author changes require a published, non-deleted university. Question edits check the content revision. Deletion removes authorship and text, and locks the discussion. A notice remains while there are visible replies. The database trigger owns reply counts.
+[Forum routes](../src/modules/forum/forum.routes.ts) under `/api/forum` separate public content projections from private viewer-aware reads and authenticated writes:
 
-[Forum voting](../../frontend/ai/ForumVoting.md) returns a public net score and a private `viewerVote` on each question and reply. POST sets or switches a vote and DELETE clears it at `/api/forum/questions/:id/votes` and `/api/forum/replies/:id/votes`. Both return HTTP 200 with the score and selection. Only authenticated members can vote on other authors’ visible contributions in open discussions. PostgreSQL enforces one vote per target and member and updates the score.
+- **Public content projections (session-free, cache-gated):** `GET /api/forum/public/universities/:slug/questions` returns visible main question text/revisions (recent-first, no query params) and `GET /api/forum/public/questions/:id/replies` returns flat visible replies for one root question (oldest-first, no query params). Both skip `sessionPlugin` and `requireAuth`, omit viewer state, scores, counts and author profiles, and emit `public, max-age=15, s-maxage=2592000` only when `PUBLIC_FORUM_CACHE_ENABLED=true` (default `false`) on canonical `200` responses.
+- **Private viewer-aware reads (`private, no-store`):** `POST /api/forum/universities/:slug/discussion-state` returns a bounded batch (max 100 combined IDs) of live counts, scores, `viewerVote`, author labels, permissions (`canEdit`/`canDelete`/`canReply`/`canVote`) and closed-question notices. Existing private routes (`GET /universities/:slug/questions`, `GET /questions/:id`, `GET /questions/:id/replies`) remain available and uncached (`private, no-store`).
+- **Authenticated writes and exact post-commit cache purges (`private, no-store`):** Authenticated roles can ask, edit, delete questions, reply (depth 0–5), delete their own replies (`DELETE /api/forum/replies/:id`, returning `200 { id, questionId }`), vote and report. Moderation requires `moderator` or `admin`. Author reply deletion atomically sets `Reply.deletedAt`, clears `authorId`/`body`, sets `status = 'hidden'`, clears matching `Question.acceptedReplyId`, preserves descendants, and is allowed even on closed/locked threads. Content-changing commits enqueue exact single-file purge targets (`F(slug)` or `R(questionId)`; moderation visibility hide on a question enqueues both) inside the same PostgreSQL transaction (`forum_cache_purge_outbox`), attempt bounded post-commit delivery via [Cloudflare single-file purge](../src/lib/cloudflare-purge.ts), retry durably via `FOR UPDATE SKIP LOCKED`, and signal `X-Cache-Refresh: pending` when delivery is deferred. Votes, reports, no-ops and lock/pin moderation enqueue zero purges. See the [edge runbook](kudadalje-agent-docs/progress/feat/universities-ssr-plan/edge-runbook.md) before enabling staging edge caching (Fastify `trustProxy` behind host Caddy still needs to be configured before multi-session staging traffic).
 
-GET /api/users/profile/:username returns a limited profile or a members-only notice for guests. Forum author labels expose the first name, surname initial, username and role. Account deletion detaches authored content. See [Task 13](../../frontend/ai/ForumReplies.md) for rollout and verification.
+[Forum voting](../../frontend/ai/ForumVoting.md) returns a public net score and a private `viewerVote` on each question and reply (and via `discussion-state` in the university forum). POST sets or switches a vote and DELETE clears it at `/api/forum/questions/:id/votes` and `/api/forum/replies/:id/votes`. Both return HTTP 200 with the score and selection. Only authenticated members can vote on other authors’ visible contributions in open discussions. PostgreSQL enforces one vote per target and member and updates the score.
+
+GET /api/users/profile/:username returns a limited profile or a members-only notice for guests. Forum author labels expose the first name, surname initial, username and role. Account deletion detaches authored content without triggering public cache purges. See [Task 13](../../frontend/ai/ForumReplies.md) for rollout and verification.
 
 Survey submission, staff management and the catalog Q&A service remain open. For Q&A, keep credentials on the server and history in the current session. Preserve user submissions in their original language.

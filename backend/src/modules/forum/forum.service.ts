@@ -1,7 +1,12 @@
 import type {
 	CreateQuestionBody,
 	CreateReplyBody,
+	DeletedReplyResponse,
+	DiscussionStateBody,
+	DiscussionStateResponse,
 	EditQuestionBody,
+	PublicQuestionRepliesResponse,
+	PublicUniversityQuestionsResponse,
 	Question,
 	QuestionsQuery,
 	Reply,
@@ -13,12 +18,25 @@ import {
 	NotFoundError,
 } from "../../lib/errors.js";
 import { can, isModerator, type Role } from "../../lib/permissions.js";
-import { toQuestion, toReply } from "./forum.mapper.js";
-import type { ForumRepository } from "./forum.repository.js";
+import {
+	toClosedQuestionNotice,
+	toPublicQuestionItem,
+	toPublicReplyItem,
+	toQuestion,
+	toQuestionLiveState,
+	toReply,
+	toReplyLiveState,
+} from "./forum.mapper.js";
+import type { ForumCachePurgeCoordinator } from "./forum.purge-outbox.js";
+import type { EnqueuePurgeFn, ForumRepository } from "./forum.repository.js";
 
 export interface Actor {
 	userId: string;
 	role: Role;
+}
+
+export interface WriteFeedback {
+	onCacheRefreshPending?: () => void;
 }
 
 /**
@@ -27,7 +45,27 @@ export interface Actor {
  * moderator/admin only.
  */
 export class ForumService {
-	constructor(private repo: ForumRepository) {}
+	constructor(
+		private repo: ForumRepository,
+		private purge?: ForumCachePurgeCoordinator,
+	) {}
+
+	private get enqueuePurge(): EnqueuePurgeFn | undefined {
+		if (!this.purge?.isEnqueueEnabled()) return undefined;
+		const coordinator = this.purge;
+		return (tx, targets) => coordinator.enqueueInTransaction(tx, targets);
+	}
+
+	private async deliverPurges(
+		eventIds: readonly string[],
+		feedback?: WriteFeedback,
+	): Promise<void> {
+		if (eventIds.length === 0 || !this.purge) return;
+		const { pendingRefresh } = await this.purge.deliverAfterCommit(eventIds);
+		if (pendingRefresh) {
+			feedback?.onCacheRefreshPending?.();
+		}
+	}
 
 	async listQuestions(
 		universitySlug: string,
@@ -59,6 +97,7 @@ export class ForumService {
 		universitySlug: string,
 		actor: Actor,
 		body: CreateQuestionBody,
+		feedback?: WriteFeedback,
 	): Promise<Question> {
 		// Guests are denied; only member roles may post questions.
 		if (!can(actor.role, "postQuestion")) {
@@ -68,11 +107,13 @@ export class ForumService {
 		const universityId = await this.repo.findUniversityIdBySlug(universitySlug);
 		if (!universityId) throw new NotFoundError("University not found");
 
-		const question = await this.repo.createQuestion(
+		const { question, purgeEventIds } = await this.repo.createQuestion(
 			universityId,
 			actor.userId,
 			body,
+			this.enqueuePurge,
 		);
+		await this.deliverPurges(purgeEventIds, feedback);
 		return toQuestion(question);
 	}
 
@@ -85,19 +126,98 @@ export class ForumService {
 		id: string,
 		actor: Actor,
 		edit: EditQuestionBody | null,
+		feedback?: WriteFeedback,
 	) {
-		return toQuestion(await this.repo.manageQuestion(id, actor.userId, edit));
+		const { question, purgeEventIds } = await this.repo.manageQuestion(
+			id,
+			actor.userId,
+			edit,
+			this.enqueuePurge,
+		);
+		await this.deliverPurges(purgeEventIds, feedback);
+		return toQuestion(question);
 	}
 	async listReplies(questionId: string, viewerId?: string): Promise<Reply[]> {
 		return (await this.repo.listReplies(questionId, viewerId)).map(toReply);
+	}
+	async listPublicQuestions(
+		universitySlug: string,
+	): Promise<PublicUniversityQuestionsResponse> {
+		const universityId = await this.repo.findUniversityIdBySlug(universitySlug);
+		if (!universityId) throw new NotFoundError("University not found");
+		const rows = await this.repo.listPublicQuestions(universityId);
+		return {
+			universitySlug,
+			items: rows.map(toPublicQuestionItem),
+		};
+	}
+	async listPublicReplies(
+		questionId: string,
+	): Promise<PublicQuestionRepliesResponse> {
+		const rows = await this.repo.listPublicReplies(questionId);
+		return {
+			questionId,
+			items: rows.map(toPublicReplyItem),
+		};
+	}
+	async getDiscussionState(
+		universitySlug: string,
+		body: DiscussionStateBody,
+		viewer?: Actor,
+	): Promise<DiscussionStateResponse> {
+		const universityId = await this.repo.findUniversityIdBySlug(universitySlug);
+		if (!universityId) throw new NotFoundError("University not found");
+		const { questions, replies, notices } = await this.repo.findDiscussionState(
+			universityId,
+			body.questionIds,
+			body.replyIds,
+			body.includeNotices,
+			viewer?.userId,
+		);
+		return {
+			universitySlug,
+			questions: Object.fromEntries(
+				questions.map((row) => [row.id, toQuestionLiveState(row, viewer)]),
+			),
+			replies: Object.fromEntries(
+				replies.map((row) => [row.id, toReplyLiveState(row, viewer)]),
+			),
+			notices: notices
+				.map(toClosedQuestionNotice)
+				.filter(
+					(notice): notice is NonNullable<typeof notice> => notice !== null,
+				),
+		};
 	}
 	async createReply(
 		questionId: string,
 		actor: Actor,
 		body: CreateReplyBody,
+		feedback?: WriteFeedback,
 	): Promise<Reply> {
 		if (!can(actor.role, "answerQuestion")) throw new ForbiddenError();
-		return toReply(await this.repo.createReply(questionId, actor.userId, body));
+		const { reply, purgeEventIds } = await this.repo.createReply(
+			questionId,
+			actor.userId,
+			body,
+			this.enqueuePurge,
+		);
+		await this.deliverPurges(purgeEventIds, feedback);
+		return toReply(reply);
+	}
+	async deleteReply(
+		replyId: string,
+		actor: Actor,
+		feedback?: WriteFeedback,
+	): Promise<DeletedReplyResponse> {
+		if (!can(actor.role, "answerQuestion")) throw new ForbiddenError();
+		const { deleted, purgeEventIds } = await this.repo.deleteReply(
+			replyId,
+			actor.userId,
+			this.enqueuePurge,
+		);
+		await this.deliverPurges(purgeEventIds, feedback);
+		return deleted;
 	}
 	vote(
 		actor: Actor,
@@ -133,16 +253,18 @@ export class ForumService {
 		target: { questionId?: string; replyId?: string },
 		action: string,
 		reason?: string,
+		feedback?: WriteFeedback,
 	): Promise<void> {
 		if (!isModerator(actor.role)) {
 			throw new ForbiddenError("Moderation requires moderator or admin role");
 		}
 
 		const now = new Date();
+		const patch: Record<string, unknown> = {};
 		if (target.questionId) {
-			const patch: Record<string, unknown> = {};
 			switch (action) {
 				case "hide":
+				case "delete":
 					patch.status = "hidden";
 					break;
 				case "unhide":
@@ -164,15 +286,10 @@ export class ForumService {
 				case "unpin":
 					patch.pinnedAt = null;
 					break;
-				case "delete":
-					patch.status = "hidden";
-					break;
 				default:
 					throw new BadRequestError(`Unknown action: ${action}`);
 			}
-			await this.repo.moderateQuestion(target.questionId, patch);
 		} else if (target.replyId) {
-			const patch: Record<string, unknown> = {};
 			switch (action) {
 				case "hide":
 				case "delete":
@@ -188,17 +305,20 @@ export class ForumService {
 				default:
 					throw new BadRequestError(`Unknown action for reply: ${action}`);
 			}
-			await this.repo.moderateReply(target.replyId, patch);
 		} else {
 			throw new BadRequestError("No moderation target provided");
 		}
 
-		await this.repo.recordModerationAction({
-			questionId: target.questionId ?? null,
-			replyId: target.replyId ?? null,
-			moderatorId: actor.userId,
-			action,
-			reason: reason ?? null,
-		});
+		const { purgeEventIds } = await this.repo.moderate(
+			{
+				moderatorId: actor.userId,
+				target,
+				action,
+				patch,
+				reason,
+			},
+			this.enqueuePurge,
+		);
+		await this.deliverPurges(purgeEventIds, feedback);
 	}
 }

@@ -1,6 +1,6 @@
 import cookie from "@fastify/cookie";
 import { PrismaPg } from "@prisma/adapter-pg";
-import Fastify from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import {
 	serializerCompiler,
 	validatorCompiler,
@@ -12,236 +12,284 @@ import { catalogRoutes } from "../../src/modules/catalog/catalog.routes.js";
 import { errorHandlerPlugin } from "../../src/plugins/error-handler.js";
 
 const databaseUrl = process.env.DATABASE_URL_TEST;
-const parsed = databaseUrl ? new URL(databaseUrl) : undefined;
-if (parsed?.hostname !== "127.0.0.1" || parsed.pathname !== "/catalog_phase1") {
-	throw new Error(
-		"Catalog integration tests require the isolated localhost catalog_phase1 database",
-	);
-}
-let queryCount = 0;
-const prisma = new PrismaClient({
-	adapter: new PrismaPg({ connectionString: databaseUrl }),
-	log: [{ emit: "event", level: "query" }],
-});
-prisma.$on("query", () => {
-	queryCount++;
-});
-const runId = crypto.randomUUID().slice(0, 8);
-const slug = (i: number) => `test-${runId}-${i}`;
-const app = Fastify();
-const env = loadEnv({
-	NODE_ENV: "test",
-	DATABASE_URL: databaseUrl,
-	REDIS_URL: "redis://127.0.0.1",
-	PUBLIC_CATALOG_CACHE_ENABLED: "true",
-});
-app.decorate("env", env);
-app.decorate("prisma", prisma);
-app.setValidatorCompiler(validatorCompiler);
-app.setSerializerCompiler(serializerCompiler);
-await app.register(cookie);
-app.addHook("onRequest", (request, reply, done) => {
-	if (request.headers["x-test-set-cookie"]) reply.setCookie("test", "value");
-	done();
-});
-await app.register(errorHandlerPlugin);
-await app.register(catalogRoutes, { prefix: "/api/catalog" });
 
-beforeAll(async () => {
-	await prisma.locale.createMany({
-		data: [
-			{ code: "bs", name: "Bosanski", sortOrder: 1 },
-			{ code: "en", name: "English", sortOrder: 2 },
-		],
-		skipDuplicates: true,
+function assertIsolatedTestDatabase(url: string): string {
+	const parsed = new URL(url);
+	const isLocalHost =
+		parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+	const dbName = parsed.pathname.replace(/^\/+/, "");
+	const isIsolatedName =
+		dbName === "catalog_phase1" || dbName.toLowerCase().includes("test");
+	if (!isLocalHost || !isIsolatedName) {
+		throw new Error(
+			"Catalog integration tests require an isolated localhost test database (name containing 'test' or 'catalog_phase1')",
+		);
+	}
+	return url;
+}
+
+function createTestPrisma(connectionString: string) {
+	return new PrismaClient({
+		adapter: new PrismaPg({ connectionString }),
+		log: [{ emit: "event", level: "query" }],
 	});
-	for (let i = 0; i < 22; i++) {
-		await prisma.university.create({
-			data: {
-				code: `TEST${runId}${i}`,
-				slug: slug(i),
-				sector: "public",
-				status: "published",
-				address: "Test",
-				latitude: 1,
-				longitude: 1,
-				logoUrl: `https://example.test/logo/${runId}/${i}`,
-				backdropUrl: `https://example.test/backdrop/${runId}/${i}`,
-				websiteUrl: `https://example.test/site/${runId}/${i}`,
-				universityTranslations: {
-					create: [
-						{
-							localeRow: { connect: { code: "bs" } },
-							name: `Bosanski ${runId} ${i}`,
-							about: "Opis",
-						},
-						...(i === 0
-							? [
-									{
-										localeRow: { connect: { code: "en" } },
-										name: `English ${runId} zero`,
-										about: null,
-									},
-								]
-							: []),
-					],
-				},
-				...(i < 2
-					? {
-							faculty: {
-								create: {
-									slug: "shared",
-									status: "published",
-									latitude: 1,
-									longitude: 1,
-									facultyTranslations: {
-										create: [
-											{
-												localeRow: { connect: { code: "bs" } },
-												name: `Fakultet ${i}`,
-											},
-										],
-									},
-									programs: {
-										create: [
-											{
-												slug: "shared-program",
-												level: "bachelor",
-												teachingLanguage: "en",
-												status: "published",
-												programTranslations: {
-													create: [
-														{
-															localeRow: { connect: { code: "bs" } },
-															name: `Program ${i}`,
-															content: "Fixture",
-														},
-													],
+}
+
+describe.skipIf(!databaseUrl)("localized public catalog", () => {
+	let queryCount = 0;
+	let prisma: ReturnType<typeof createTestPrisma>;
+	let app: FastifyInstance;
+	let env: ReturnType<typeof loadEnv>;
+	const runId = crypto.randomUUID().slice(0, 8);
+	const slug = (i: number) => `test-${runId}-${i}`;
+	const createdUniversitySlugs = [
+		...Array.from({ length: 22 }, (_, i) => slug(i)),
+		`hidden-${runId}`,
+		`archived-${runId}`,
+		`deleted-${runId}`,
+	];
+
+	beforeAll(async () => {
+		const safeUrl = assertIsolatedTestDatabase(databaseUrl ?? "");
+		prisma = createTestPrisma(safeUrl);
+		prisma.$on("query", () => {
+			queryCount++;
+		});
+		app = Fastify();
+		env = loadEnv({
+			NODE_ENV: "test",
+			DATABASE_URL: safeUrl,
+			REDIS_URL: "redis://127.0.0.1",
+			PUBLIC_CATALOG_CACHE_ENABLED: "true",
+		});
+		app.decorate("env", env);
+		app.decorate("prisma", prisma);
+		app.setValidatorCompiler(validatorCompiler);
+		app.setSerializerCompiler(serializerCompiler);
+		await app.register(cookie);
+		app.addHook("onRequest", (request, reply, done) => {
+			if (request.headers["x-test-set-cookie"])
+				reply.setCookie("test", "value");
+			done();
+		});
+		await app.register(errorHandlerPlugin);
+		await app.register(catalogRoutes, { prefix: "/api/catalog" });
+		await app.ready();
+
+		await prisma.locale.createMany({
+			data: [
+				{ code: "bs", name: "Bosanski", sortOrder: 1 },
+				{ code: "en", name: "English", sortOrder: 2 },
+			],
+			skipDuplicates: true,
+		});
+		for (let i = 0; i < 22; i++) {
+			await prisma.university.create({
+				data: {
+					code: `TEST${runId}${i}`,
+					slug: slug(i),
+					sector: "public",
+					status: "published",
+					address: "Test",
+					latitude: 1,
+					longitude: 1,
+					logoUrl: `https://example.test/logo/${runId}/${i}`,
+					backdropUrl: `https://example.test/backdrop/${runId}/${i}`,
+					websiteUrl: `https://example.test/site/${runId}/${i}`,
+					universityTranslations: {
+						create:
+							i === 21
+								? []
+								: [
+										{
+											localeRow: { connect: { code: "bs" } },
+											name: `Bosanski ${runId} ${i}`,
+											about: "Opis",
+										},
+										...(i === 0
+											? [
+													{
+														localeRow: { connect: { code: "en" } },
+														name: `English ${runId} zero`,
+														about: null,
+													},
+												]
+											: []),
+									],
+					},
+					...(i < 2
+						? {
+								faculty: {
+									create: {
+										slug: "shared",
+										status: "published",
+										latitude: 1,
+										longitude: 1,
+										facultyTranslations: {
+											create: [
+												{
+													localeRow: { connect: { code: "bs" } },
+													name: `Fakultet ${i}`,
 												},
-											},
-											{
-												slug: "hidden",
-												level: "bachelor",
-												teachingLanguage: "bs",
-												status: "draft",
-											},
-											{
-												slug: "deleted",
-												level: "bachelor",
-												teachingLanguage: "bs",
-												status: "published",
-												deleted: true,
-											},
-										],
+											],
+										},
+										programs: {
+											create: [
+												{
+													slug: "shared-program",
+													level: "bachelor",
+													teachingLanguage: "en",
+													status: "published",
+													programTranslations: {
+														create: [
+															{
+																localeRow: { connect: { code: "bs" } },
+																name: `Program ${i}`,
+																content: "Fixture",
+															},
+														],
+													},
+												},
+												{
+													slug: "hidden",
+													level: "bachelor",
+													teachingLanguage: "bs",
+													status: "draft",
+												},
+												{
+													slug: "deleted",
+													level: "bachelor",
+													teachingLanguage: "bs",
+													status: "published",
+													deleted: true,
+												},
+											],
+										},
 									},
 								},
-							},
-						}
-					: {}),
+							}
+						: {}),
+				},
+			});
+		}
+		const parent = await prisma.university.findUniqueOrThrow({
+			where: { slug: slug(1) },
+		});
+		await prisma.faculty.createMany({
+			data: [
+				...Array.from({ length: 5 }, (_, i) => ({
+					universityId: parent.id,
+					slug: `z-extra-${i}`,
+					status: "published",
+					latitude: 1,
+					longitude: 1,
+				})),
+				{
+					universityId: parent.id,
+					slug: "draft",
+					status: "draft",
+					latitude: 1,
+					longitude: 1,
+				},
+				{
+					universityId: parent.id,
+					slug: "deleted",
+					status: "published",
+					deleted: true,
+					latitude: 1,
+					longitude: 1,
+				},
+			],
+		});
+		const program = await prisma.program.findFirstOrThrow({
+			where: {
+				faculty: { university: { slug: slug(0) } },
+				slug: "shared-program",
 			},
 		});
-	}
-	const parent = await prisma.university.findUniqueOrThrow({
-		where: { slug: slug(1) },
-	});
-	await prisma.faculty.createMany({
-		data: [
-			...Array.from({ length: 5 }, (_, i) => ({
-				universityId: parent.id,
-				slug: `z-extra-${i}`,
-				status: "published",
-				latitude: 1,
-				longitude: 1,
-			})),
-			{
-				universityId: parent.id,
-				slug: "draft",
+		await prisma.programOffering.createMany({
+			data: [
+				{
+					programId: program.id,
+					academicYearStart: 2026,
+					studyMode: "full_time",
+					fundingType: "budget",
+				},
+				{
+					programId: program.id,
+					academicYearStart: 2026,
+					studyMode: "full_time",
+					fundingType: "self_funded",
+				},
+			],
+		});
+		await prisma.university.create({
+			data: {
+				code: `HIDDEN${runId}`,
+				slug: `hidden-${runId}`,
+				sector: "public",
 				status: "draft",
-				latitude: 1,
-				longitude: 1,
-			},
-			{
-				universityId: parent.id,
-				slug: "deleted",
-				status: "published",
-				deleted: true,
-				latitude: 1,
-				longitude: 1,
-			},
-		],
-	});
-	const program = await prisma.program.findFirstOrThrow({
-		where: {
-			faculty: { university: { slug: slug(0) } },
-			slug: "shared-program",
-		},
-	});
-	await prisma.programOffering.createMany({
-		data: [
-			{
-				programId: program.id,
-				academicYearStart: 2026,
-				studyMode: "full_time",
-				fundingType: "budget",
-			},
-			{
-				programId: program.id,
-				academicYearStart: 2026,
-				studyMode: "full_time",
-				fundingType: "self_funded",
-			},
-		],
-	});
-	await prisma.university.create({
-		data: {
-			code: `HIDDEN${runId}`,
-			slug: `hidden-${runId}`,
-			sector: "public",
-			status: "draft",
-			address: "Test",
-			latitude: 1,
-			longitude: 1,
-			logoUrl: `https://example.test/${runId}/hidden-logo`,
-			backdropUrl: `https://example.test/${runId}/hidden-bg`,
-			websiteUrl: `https://example.test/${runId}/hidden`,
-		},
-	});
-	await prisma.university.createMany({
-		data: [
-			{
-				code: `ARCH${runId}`,
-				slug: `archived-${runId}`,
-				sector: "public",
-				status: "archived",
 				address: "Test",
 				latitude: 1,
 				longitude: 1,
-				logoUrl: `https://example.test/${runId}/archived-logo`,
-				backdropUrl: `https://example.test/${runId}/archived-bg`,
-				websiteUrl: `https://example.test/${runId}/archived`,
+				logoUrl: `https://example.test/${runId}/hidden-logo`,
+				backdropUrl: `https://example.test/${runId}/hidden-bg`,
+				websiteUrl: `https://example.test/${runId}/hidden`,
 			},
-			{
-				code: `DELETED${runId}`,
-				slug: `deleted-${runId}`,
-				sector: "public",
-				status: "published",
-				deleted: true,
-				address: "Test",
-				latitude: 1,
-				longitude: 1,
-				logoUrl: `https://example.test/${runId}/deleted-logo`,
-				backdropUrl: `https://example.test/${runId}/deleted-bg`,
-				websiteUrl: `https://example.test/${runId}/deleted`,
-			},
-		],
+		});
+		await prisma.university.createMany({
+			data: [
+				{
+					code: `ARCH${runId}`,
+					slug: `archived-${runId}`,
+					sector: "public",
+					status: "archived",
+					address: "Test",
+					latitude: 1,
+					longitude: 1,
+					logoUrl: `https://example.test/${runId}/archived-logo`,
+					backdropUrl: `https://example.test/${runId}/archived-bg`,
+					websiteUrl: `https://example.test/${runId}/archived`,
+				},
+				{
+					code: `DELETED${runId}`,
+					slug: `deleted-${runId}`,
+					sector: "public",
+					status: "published",
+					deleted: true,
+					address: "Test",
+					latitude: 1,
+					longitude: 1,
+					logoUrl: `https://example.test/${runId}/deleted-logo`,
+					backdropUrl: `https://example.test/${runId}/deleted-bg`,
+					websiteUrl: `https://example.test/${runId}/deleted`,
+				},
+			],
+		});
 	});
-});
-afterAll(async () => {
-	await app.close();
-	await prisma.$disconnect();
-});
+	afterAll(async () => {
+		if (prisma) {
+			const universities = await prisma.university.findMany({
+				where: { slug: { in: createdUniversitySlugs } },
+				select: { id: true },
+			});
+			const universityIds = universities.map((u) => u.id);
+			if (universityIds.length > 0) {
+				await prisma.program.deleteMany({
+					where: { faculty: { universityId: { in: universityIds } } },
+				});
+				await prisma.faculty.deleteMany({
+					where: { universityId: { in: universityIds } },
+				});
+				await prisma.university.deleteMany({
+					where: { id: { in: universityIds } },
+				});
+			}
+			await prisma.$disconnect();
+		}
+		if (app) await app.close();
+	});
 
-describe("localized public catalog", () => {
 	it("returns all public records in both locales with stable IDs and fallbacks", async () => {
 		const bs = await app.inject({
 			url: "/api/catalog/university-directory?locale=bs",
@@ -286,7 +334,18 @@ describe("localized public catalog", () => {
 		expect(
 			en.json().items.find((x: { slug: string }) => x.slug === slug(1)).name,
 		).toBe(`Bosanski ${runId} 1`);
+		expect(
+			en.json().items.find((x: { slug: string }) => x.slug === slug(21)).name,
+		).toBe(`TEST${runId}21`);
 		expect(en.headers["cache-control"]).toBe(
+			"public, max-age=60, s-maxage=2592000",
+		);
+		const headRes = await app.inject({
+			method: "HEAD",
+			url: "/api/catalog/university-directory?locale=en",
+		});
+		expect(headRes.statusCode).toBe(200);
+		expect(headRes.headers["cache-control"]).toBe(
 			"public, max-age=60, s-maxage=2592000",
 		);
 		expect(en.headers["set-cookie"]).toBeUndefined();
@@ -306,6 +365,7 @@ describe("localized public catalog", () => {
 				"address",
 				"websiteUrl",
 				"logoUrl",
+				"backdropUrl",
 			].sort(),
 		);
 		const cookieResponse = await app.inject({

@@ -9,10 +9,17 @@ import { east, west } from "./campusFixtures.mjs";
 const root = createRoot(document.getElementById("root"));
 const locale = document.documentElement.lang;
 const copy = locale === "bs" ? bs : en;
-const sites = [
-	east,
+const multiSites = [
+	{ ...east, primary: true, placeId: "ChIJ_EAST_OFFICIAL" },
+	{
+		...east,
+		id: "east-shared",
+		name: { bs: "Istok Fakultet 2", en: "East Faculty 2" },
+		placeId: null,
+	},
 	{
 		...west,
+		placeId: "ChIJ_WEST_OFFICIAL",
 		boundary: {
 			...west.boundary,
 			load: async () => {
@@ -24,24 +31,40 @@ const sites = [
 			},
 		},
 	},
+];
+const singleSharedSites = [
+	{ ...east, primary: true, placeId: "ChIJ_EAST_OFFICIAL" },
 	{
 		...east,
-		id: "long",
-		name: { bs: "Test ".repeat(25), en: "Test ".repeat(25) },
+		id: "east-faculty-a",
+		name: { bs: "Fakultet A", en: "Faculty A" },
+	},
+	{
+		...east,
+		id: "east-faculty-b",
+		name: { bs: "Fakultet B", en: "Faculty B" },
 	},
 ];
-window.renderCampus = (slug = "test") =>
-	root.render(
+window.renderCampus = (slug = "test") => {
+	const sites =
+		slug === "test" ? multiSites : slug === "single" ? singleSharedSites : [];
+	return root.render(
 		<StrictMode>
 			<div className="mx-5 flex min-w-0 flex-col items-center gap-2 rounded-campus border border-sage bg-surface p-5 text-center wrap-anywhere lg:w-[328px] lg:p-6">
 				<CampusMap
 					key={slug}
-					sites={slug === "test" ? sites : []}
+					sites={sites}
 					locale={locale}
 					copy={copy.campusMap}
 					location=""
+					mapsConfig={{
+						enabled: true,
+						browserKey: "fixture",
+						mapId: "test",
+					}}
 				/>
 			</div>
 		</StrictMode>,
 	);
+};
 window.renderCampus();

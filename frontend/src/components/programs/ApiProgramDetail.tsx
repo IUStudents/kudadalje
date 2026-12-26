@@ -18,10 +18,24 @@ import ProgramDetail, { type ProgramView } from "./ProgramDetail";
 
 type Copy = Translations<"programDetail">["programDetail"];
 
-function toView(
-	program: CatalogProgram,
+export function catalogProgramToView(
+	program: Pick<
+		CatalogProgram,
+		| "name"
+		| "universityName"
+		| "universityCode"
+		| "facultyName"
+		| "description"
+		| "ects"
+		| "tuitionBam"
+		| "hasBudgetPlaces"
+		| "durationSemesters"
+		| "teachingLanguage"
+		| "hasEntranceExam"
+	>,
 	{ remote }: Copy,
 	locale: Locale,
+	bookmarkKey?: string,
 ): ProgramView {
 	const { durationSemesters, hasEntranceExam } = program;
 	return {
@@ -29,6 +43,7 @@ function toView(
 		university: program.universityName,
 		abbreviation: program.universityCode,
 		faculty: program.facultyName,
+		bookmarkKey,
 		description: program.description,
 		details: {
 			ects: program.ects ?? undefined,
@@ -73,7 +88,12 @@ export default function ApiProgramDetail({
 				faculty={faculty}
 				slug={slug}
 				locale={locale}
-				program={toView(data, copy, locale)}
+				program={catalogProgramToView(
+					data,
+					copy,
+					locale,
+					`${uni}/${faculty}/${slug}`,
+				)}
 				copy={copy}
 			/>
 		);

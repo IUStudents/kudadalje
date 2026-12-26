@@ -46,6 +46,8 @@ jobs:
       backend_port: 7001
       frontend_changed: ${{ needs.changes.outputs.frontend == 'true' }}
       backend_changed: ${{ needs.changes.outputs.backend == 'true' }}
+      rebuild_database: true
+      sync_catalog_sql: false
       seed_test_data: ${{ github.event_name == 'push' || inputs.seed_test_data }}
       infra_changed: ${{ needs.changes.outputs.infra == 'true' }}
     secrets:

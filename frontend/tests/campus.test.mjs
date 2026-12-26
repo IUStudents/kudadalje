@@ -6,6 +6,11 @@ import {
 	initialCampus,
 } from "../src/data/campuses.ts";
 import { convertOutline, loadBoundary } from "../src/lib/campusBoundary.ts";
+import {
+	deduplicateMapSites,
+	directionsLink,
+	placeLink,
+} from "../src/lib/campusPins.ts";
 import { east, outline, west } from "./campusFixtures.mjs";
 
 test("only a unique, reviewed destination or confirmed primary is preselected", () => {
@@ -102,4 +107,90 @@ test("reject invalid, open, degenerate and self-intersecting rings", () => {
 				outline.site,
 			),
 		);
+});
+
+test("deduplicateMapSites collapses identical coordinates into one pin and keeps distinct coordinates separate", () => {
+	const pins = deduplicateMapSites(
+		[
+			{
+				id: "uni",
+				name: "University of Sarajevo",
+				address: "Obala Kulina bana 7/II",
+				primary: true,
+				entrance: { lat: 43.856571, lng: 18.4181 },
+				placeId: null,
+			},
+			{
+				id: "law",
+				name: "Faculty of Law",
+				entrance: { lat: 43.856571, lng: 18.4181 },
+				placeId: "ChIJ_UNSA_MAIN",
+			},
+			{
+				id: "etf",
+				name: "ETF",
+				entrance: { lat: 43.856089, lng: 18.398661 },
+				placeId: "ChIJ_ETF",
+			},
+			{
+				id: "fsk",
+				name: "FSK",
+				entrance: { lat: 43.856089, lng: 18.398661 },
+				placeId: null,
+			},
+			{
+				id: "alu",
+				name: "ALU",
+				entrance: { lat: 43.856059, lng: 18.417811 },
+				placeId: null,
+			},
+			{
+				id: "bad",
+				name: "Invalid",
+				entrance: { lat: 95, lng: 18.4 },
+				placeId: null,
+			},
+		],
+		"en",
+	);
+	assert.equal(pins.length, 3);
+	assert.equal(pins[0].id, "uni");
+	assert.equal(pins[0].primary, true);
+	assert.equal(pins[0].address, "Obala Kulina bana 7/II");
+	assert.equal(pins[0].placeId, "ChIJ_UNSA_MAIN");
+	assert.deepEqual(pins[0].labels, [
+		"University of Sarajevo",
+		"Faculty of Law",
+	]);
+	assert.equal(
+		pins[0].placeUrl,
+		"https://www.google.com/maps/search/?api=1&query=University+of+Sarajevo&query_place_id=ChIJ_UNSA_MAIN",
+	);
+	assert.equal(
+		pins[0].directionsUrl,
+		"https://www.google.com/maps/dir/?api=1&destination=43.856571%2C18.4181&destination_place_id=ChIJ_UNSA_MAIN",
+	);
+
+	assert.equal(pins[1].id, "etf");
+	assert.deepEqual(pins[1].labels, ["ETF", "FSK"]);
+	assert.equal(pins[1].placeId, "ChIJ_ETF");
+	assert.equal(
+		pins[1].placeUrl,
+		"https://www.google.com/maps/search/?api=1&query=ETF&query_place_id=ChIJ_ETF",
+	);
+
+	assert.equal(pins[2].id, "alu");
+	assert.equal(pins[2].placeId, null);
+	assert.equal(
+		pins[2].placeUrl,
+		"https://www.google.com/maps/search/?api=1&query=43.856059%2C18.417811",
+	);
+	assert.equal(
+		placeLink({ lat: 43.821933, lng: 18.309017 }, " ChIJ_IUS ", "IUS"),
+		"https://www.google.com/maps/search/?api=1&query=IUS&query_place_id=ChIJ_IUS",
+	);
+	assert.equal(
+		directionsLink({ lat: 43.821933, lng: 18.309017 }, "ChIJ_IUS"),
+		"https://www.google.com/maps/dir/?api=1&destination=43.821933%2C18.309017&destination_place_id=ChIJ_IUS",
+	);
 });

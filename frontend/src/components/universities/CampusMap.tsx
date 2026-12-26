@@ -1,16 +1,26 @@
-import { useEffect, useRef, useState } from "react";
-import { type Campus, directions, initialCampus } from "../../data/campuses";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Campus, Entrance } from "../../data/campuses";
 import type { createViewer } from "../../lib/campusMaps";
+import type { CampusMapsConfig } from "../../lib/campusMapsConfig";
+import {
+	deduplicateMapSites,
+	type MapPin,
+	type MapSite,
+} from "../../lib/campusPins";
 import type { Locale, Translations } from "../../lib/locale";
 
+export type { MapPin, MapSite };
+
 type Copy = Translations<"universityDetail">["universityDetail"]["campusMap"];
-type Props = { sites: Campus[]; locale: Locale; copy: Copy; location: string };
+type Props = {
+	sites: MapSite[];
+	locale: Locale;
+	copy: Copy;
+	location: string;
+	mapsConfig?: CampusMapsConfig;
+};
 type Viewer = Awaited<ReturnType<typeof createViewer>>;
 type State = "idle" | "loading" | "ready" | "error" | "blocked";
-const enabled =
-	import.meta.env.VITE_CAMPUS_MAPS_ENABLED === "true" &&
-	!!import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY?.trim() &&
-	!!import.meta.env.VITE_GOOGLE_MAPS_MAP_ID?.trim();
 
 const focus =
 	"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text";
@@ -34,15 +44,30 @@ function LocationPin() {
 	);
 }
 
-function messageFor(state: State, copy: Copy) {
+function messageFor(state: State, copy: Copy, enabled: boolean) {
 	if (!enabled) return copy.unavailable;
 	if (state === "blocked" || state === "error") return copy.error;
 	return state === "idle" ? copy.notice : copy[state];
 }
 
-export default function CampusMap({ sites, locale, copy, location }: Props) {
-	const [selected, setSelected] = useState(() => initialCampus(sites)?.id);
-	const site = sites.find((item) => item.id === selected);
+export default function CampusMap({
+	sites,
+	locale,
+	copy,
+	location,
+	mapsConfig,
+}: Props) {
+	const enabled = mapsConfig?.enabled === true;
+	const browserKey = mapsConfig?.enabled ? mapsConfig.browserKey : "";
+	const mapId = mapsConfig?.enabled ? mapsConfig.mapId : "";
+	const pins = useMemo(
+		() => deduplicateMapSites(sites, locale),
+		[sites, locale],
+	);
+	const primaryPin = useMemo(
+		() => pins.find((pin) => pin.primary) ?? pins[0],
+		[pins],
+	);
 	const [state, setState] = useState<State>("idle");
 	const [outlined, setOutlined] = useState(false);
 	const active = state === "loading" || state === "ready";
@@ -50,9 +75,33 @@ export default function CampusMap({ sites, locale, copy, location }: Props) {
 	const button = useRef<HTMLButtonElement>(null);
 	const link = useRef<HTMLAnchorElement>(null);
 	const viewer = useRef<Viewer | undefined>(undefined);
-	const entrance = site
-		? copy.entrance.replace("{campus}", site.name[locale])
-		: "";
+
+	const credits = useMemo(() => {
+		const seen = new Set<string>();
+		const list: string[] = [];
+		for (const pin of pins) {
+			if (pin.credit && !seen.has(pin.credit)) {
+				seen.add(pin.credit);
+				list.push(pin.credit);
+			}
+		}
+		return list;
+	}, [pins]);
+
+	const boundaryCredits = useMemo(() => {
+		const seen = new Set<string>();
+		const list: string[] = [];
+		for (const pin of pins) {
+			for (const site of pin.sites) {
+				const credit = site.boundary?.evidence.credit?.trim();
+				if (credit && !seen.has(credit)) {
+					seen.add(credit);
+					list.push(credit);
+				}
+			}
+		}
+		return list;
+	}, [pins]);
 
 	useEffect(() => {
 		if (!active) return;
@@ -64,7 +113,7 @@ export default function CampusMap({ sites, locale, copy, location }: Props) {
 
 	useEffect(() => {
 		const element = canvas.current;
-		if (!element || !site || !active) return;
+		if (!element || !primaryPin || !active || !enabled) return;
 		const controller = new AbortController();
 		const { signal } = controller;
 		let unsubscribe: (() => void) | undefined;
@@ -84,39 +133,60 @@ export default function CampusMap({ sites, locale, copy, location }: Props) {
 			controller.abort();
 			finish(permanent ? "blocked" : "error");
 		}
-		async function display(destination: Campus, container: HTMLDivElement) {
+		async function display(
+			destinations: MapPin[],
+			initialCenter: Entrance,
+			container: HTMLDivElement,
+		) {
 			if (!navigator.onLine) return fail(false);
 			const maps = await import("../../lib/campusMaps");
 			signal.throwIfAborted();
 			unsubscribe = maps.watchFailures(locale, () => fail(true));
 			if (!unsubscribe) return;
-			// Resolve the optional shape before constructing the map so we never miss its first tilesloaded event.
-			const outlines = destination.boundary
-				? await import("../../lib/campusBoundary")
-						.then((module) => module.loadBoundary(destination))
-						.catch(() => [])
-				: [];
+
+			const boundarySites = destinations.flatMap((pin) =>
+				pin.sites.filter((site) => site.boundary && site.evidence),
+			);
+			const outlines: Entrance[][][] =
+				boundarySites.length > 0
+					? (
+							await Promise.all(
+								boundarySites.map((site) =>
+									import("../../lib/campusBoundary")
+										.then((module) => module.loadBoundary(site as Campus))
+										.catch(() => [] as Entrance[][][]),
+								),
+							)
+						).flat()
+					: [];
 			signal.throwIfAborted();
+
 			const instance =
 				viewer.current ??
-				(await maps.createViewer(
-					container,
-					locale,
-					signal,
-					destination.entrance,
-				));
+				(await maps.createViewer(container, locale, signal, initialCenter, {
+					browserKey,
+					mapId,
+				}));
 			if (signal.aborted) {
 				instance.destroy();
 				return;
 			}
 			viewer.current = instance;
-			instance.show(destination, entrance, outlines, () => {
-				if (signal.aborted) return;
-				setOutlined(outlines.length > 0);
-				finish("ready");
-			});
+			instance.show(
+				destinations,
+				outlines,
+				{
+					openInMaps: copy.openInMaps,
+					newTab: copy.newTab,
+				},
+				() => {
+					if (signal.aborted) return;
+					setOutlined(outlines.length > 0);
+					finish("ready");
+				},
+			);
 		}
-		display(site, element).catch((error: unknown) => {
+		display(pins, primaryPin.position, element).catch((error: unknown) => {
 			const code =
 				error && typeof error === "object" && "code" in error
 					? error.code
@@ -134,9 +204,19 @@ export default function CampusMap({ sites, locale, copy, location }: Props) {
 			unsubscribe?.();
 			viewer.current?.clear();
 		};
-	}, [site, locale, active, entrance]);
+	}, [
+		pins,
+		primaryPin,
+		locale,
+		active,
+		enabled,
+		browserKey,
+		mapId,
+		copy.openInMaps,
+		copy.newTab,
+	]);
 
-	if (!sites.length)
+	if (!primaryPin)
 		return (
 			<>
 				<LocationPin />
@@ -144,54 +224,36 @@ export default function CampusMap({ sites, locale, copy, location }: Props) {
 				<p className="text-sm text-muted">{copy.unavailable}</p>
 			</>
 		);
+
 	const loading = state === "loading";
 	const ready = state === "ready";
 	const error = state === "error" || state === "blocked";
+	const subtitle =
+		pins.length === 1
+			? copy.entrance.replace("{campus}", primaryPin.title)
+			: copy.locationsCount.replace("{count}", String(pins.length));
+
 	return (
 		<>
 			<p className="font-bold text-text">{copy.title}</p>
-			{sites.length > 1 && (
-				<label className="w-full text-left text-sm font-medium">
-					{copy.site}
-					<select
-						className={`mt-1 min-h-11 w-full rounded-leaf border-2 border-sage bg-surface px-2 text-base text-text ${focus}`}
-						value={selected ?? ""}
-						onChange={(event) => {
-							setSelected(event.target.value);
-							if (active) setState("loading");
-						}}
-					>
-						<option value="" disabled>
-							{copy.choose}
-						</option>
-						{sites.map((item) => (
-							<option key={item.id} value={item.id}>
-								{item.name[locale]}
-							</option>
-						))}
-					</select>
-				</label>
+			<p className="text-sm text-muted">{subtitle}</p>
+			{primaryPin.address && primaryPin.address !== location && (
+				<p>{primaryPin.address}</p>
 			)}
-			{site && (
-				<>
-					<p className="text-sm text-muted">{entrance}</p>
-					{(sites.length > 1 || site.address[locale] !== location) && (
-						<p>{site.address[locale]}</p>
-					)}
-					{site.evidence.credit && <small>{site.evidence.credit}</small>}
-				</>
-			)}
+			{credits.map((credit) => (
+				<small key={credit}>{credit}</small>
+			))}
 			<div
-				className={`relative flex w-full flex-col items-center justify-center gap-3 ${site && enabled ? "min-h-60 rounded-leaf bg-bg p-3 sm:min-h-70 lg:min-h-60" : ""}`}
+				className={`relative flex w-full flex-col items-center justify-center gap-3 ${enabled ? "min-h-60 rounded-leaf bg-bg p-3 sm:min-h-70 lg:min-h-60" : ""}`}
 			>
 				<div className={`absolute inset-0 ${ready ? "" : "invisible"}`}>
 					<div className="size-full" ref={canvas} />
 				</div>
-				{site && enabled && !ready && <LocationPin />}
+				{enabled && !ready && <LocationPin />}
 				<p role="status" className={ready ? "sr-only" : "text-sm text-muted"}>
-					{site ? messageFor(state, copy) : ""}
+					{messageFor(state, copy, enabled)}
 				</p>
-				{site && enabled && !ready && state !== "blocked" && (
+				{enabled && !ready && state !== "blocked" && (
 					<button
 						type="button"
 						ref={button}
@@ -205,24 +267,20 @@ export default function CampusMap({ sites, locale, copy, location }: Props) {
 					</button>
 				)}
 			</div>
-			{site && (
-				<>
-					{ready && outlined && site.boundary?.evidence.credit && (
-						<small>{site.boundary.evidence.credit}</small>
-					)}
-					<a
-						ref={link}
-						className={`inline-flex min-h-11 items-center gap-2 text-sm font-bold text-muted underline underline-offset-4 hover:text-text ${focus}`}
-						href={directions(site.entrance)}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						{copy.directions}
-						<span aria-hidden="true">↗</span>
-						<span className="sr-only">{copy.newTab}</span>
-					</a>
-				</>
-			)}
+			{ready &&
+				outlined &&
+				boundaryCredits.map((credit) => <small key={credit}>{credit}</small>)}
+			<a
+				ref={link}
+				className={`inline-flex min-h-11 items-center gap-2 text-sm font-bold text-muted underline underline-offset-4 hover:text-text ${focus}`}
+				href={primaryPin.directionsUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				{copy.directions}
+				<span aria-hidden="true">↗</span>
+				<span className="sr-only">{copy.newTab}</span>
+			</a>
 		</>
 	);
 }

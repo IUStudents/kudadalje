@@ -11,7 +11,7 @@ ON CONFLICT (code) DO NOTHING;
 INSERT INTO universities
     (code, slug, sector, status, address, latitude, longitude, place_id, logo_url, backdrop_url, website_url, contact_email, contact_phone, deleted)
 VALUES
-    ('UNSA', 'unsa', 'public', 'published', 'Obala Kulina bana 7/II, 71000 Sarajevo', 43.856571, 18.4181, NULL, 'https://www.unsa.ba/themes/unsa/logo.svg', 'https://international.unsa.ba/wp-content/uploads/2025/02/University_of_Sarajevo_Sarajevo_2023-07_PhotoByUNSA-1536x1024.jpg', 'https://www.unsa.ba/', 'javnost@unsa.ba', '+387 33 56 51 00', false)
+    ('UNSA', 'unsa', 'public', 'published', 'Obala Kulina bana 7/II, 71000 Sarajevo', 43.856571, 18.4181, NULL, '/assets/unsa/logo.svg', '/assets/unsa/backdrop', 'https://www.unsa.ba/', 'javnost@unsa.ba', '+387 33 56 51 00', false)
 ON CONFLICT (code) DO NOTHING;
 
 -- unsa/university_translations.csv (2 rows)
@@ -34,107 +34,107 @@ INSERT INTO faculties
 VALUES
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'alu', 'published', 43.856059, 18.417811, NULL, false
+        'alu', 'published', 43.856059, 18.417811, 'ChIJk4CjNtvIWEcRD1oVw0-NHug', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'asu', 'published', 43.8568149, 18.4225073, NULL, false
+        'asu', 'published', 43.8568149, 18.4225073, 'ChIJ_SMppMXIWEcR9Nj56e-PydA', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'af', 'published', 43.873835, 18.412075, NULL, false
+        'af', 'published', 43.873835, 18.412075, 'ChIJxTz9etXIWEcRn8xWeJT2V7E', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'efsa', 'published', 43.858589, 18.424719, NULL, false
+        'efsa', 'published', 43.858589, 18.424719, 'ChIJfzRKRM_IWEcRv6Ty8xVmOLg', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'etf', 'published', 43.856089, 18.398661, NULL, false
+        'etf', 'published', 43.856089, 18.398661, 'ChIJo1eq7iPJWEcRAtrHyoOlv1w', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fin', 'published', 43.86141, 18.42939, NULL, false
+        'fin', 'published', 43.86141, 18.42939, 'ChIJybTJZMnIWEcR2sH__MPOf2o', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fkkss', 'published', 43.856044, 18.398104, NULL, false
+        'fkkss', 'published', 43.856044, 18.398104, 'ChIJT0Gu0SPJWEcRHcZ8ScH_sXc', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fpn', 'published', 43.854961, 18.418961, NULL, false
+        'fpn', 'published', 43.854961, 18.418961, 'ChIJNZtOScTIWEcRQ4PgFJq9wwo', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fasto', 'published', 43.873875, 18.411042, NULL, false
+        'fasto', 'published', 43.873875, 18.411042, 'ChIJDZbjGtTOWEcRmFAg7eCyG_A', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fsk', 'published', 43.856089, 18.398661, NULL, false
+        'fsk', 'published', 43.856089, 18.398661, 'ChIJO3Au1yPJWEcRwqs49N5I8es', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fzs', 'published', 43.867906, 18.416544, NULL, false
+        'fzs', 'published', 43.867906, 18.416544, 'ChIJJZYmg9XOWEcRwlTjN_uYXeU', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'ffsa', 'published', 43.856089, 18.398661, NULL, false
+        'ffsa', 'published', 43.856089, 18.398661, 'ChIJ1ccBdiPJWEcRZG_n5OPPRd4', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'ff', 'published', 43.8550842, 18.4044522, NULL, false
+        'ff', 'published', 43.8550842, 18.4044522, 'ChIJp6pdjyDJWEcRxIXJ8ExJ5sE', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'gf', 'published', 43.873835, 18.412075, NULL, false
+        'gf', 'published', 43.873835, 18.412075, 'ChIJ8UzvZNXIWEcRNhhb0z5Cgaw', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'kbf', 'published', 43.861074, 18.42543, NULL, false
+        'kbf', 'published', 43.861074, 18.42543, 'ChIJtdN88c7IWEcRlXrMEa3Ubkc', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'mef', 'published', 43.853744, 18.396397, NULL, false
+        'mef', 'published', 43.853744, 18.396397, 'ChIJR3sJAyLJWEcRFFkX8kAYfQw', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'mf', 'published', 43.8654058, 18.4139067, NULL, false
+        'mf', 'published', 43.8654058, 18.4139067, 'ChIJXU0_ydXIWEcRzMZ_KT_idJ8', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'mas', 'published', 43.8603739, 18.4248984, NULL, false
+        'mas', 'published', 43.8603739, 18.4248984, 'ChIJT1HA_c7IWEcRSiotSDd9Qjk', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'pf', 'published', 43.854961, 18.418961, NULL, false
+        'pf', 'published', 43.854961, 18.418961, 'ChIJKVmRTcTIWEcRF-iPa9jXoUw', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'ppf', 'published', 43.856089, 18.398661, NULL, false
+        'ppf', 'published', 43.856089, 18.398661, 'ChIJK2oBbiTJWEcRGLgkstfkFVU', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'pravo', 'published', 43.856571, 18.4181, NULL, false
+        'pravo', 'published', 43.856571, 18.4181, 'ChIJGedQkIfJWEcRG7odMr03m2M', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'pmf', 'published', 43.853777, 18.390653, NULL, false
+        'pmf', 'published', 43.853777, 18.390653, 'ChIJw_LLbyLJWEcRJijupHSsaNA', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'sf', 'published', 43.864418, 18.413091, NULL, false
+        'sf', 'published', 43.864418, 18.413091, 'ChIJXU0_ydXIWEcRzMZ_KT_idJ8', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'sumarstvo', 'published', 43.850849, 18.401003, NULL, false
+        'sumarstvo', 'published', 43.850849, 18.401003, 'ChIJ3Y1AyB_JWEcRRQ7A-xP2HZA', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'vf', 'published', 43.852255, 18.38006, NULL, false
+        'vf', 'published', 43.852255, 18.38006, 'ChIJxQsWYhTJWEcRkw6tE-lCnGY', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'UNSA'),
-        'fu', 'published', 43.900357, 18.350124, NULL, false
+        'fu', 'published', 43.900357, 18.350124, 'ChIJgR_WpEHMWEcR3-BCkGYzjto', false
     )
 ON CONFLICT (university_id, slug) DO NOTHING;
 
@@ -11384,7 +11384,7 @@ ON CONFLICT (program_id, academic_year_start, study_mode, funding_type) DO NOTHI
 INSERT INTO universities
     (code, slug, sector, status, address, latitude, longitude, place_id, logo_url, backdrop_url, website_url, contact_email, contact_phone, deleted)
 VALUES
-    ('IUS', 'ius', 'private', 'published', 'Hrasnička cesta 15, 71210 Ilidža', 43.82193344706963, 18.30901654232887, NULL, 'https://www.ius.edu.ba/sites/default/files/iuslogo-en.png', 'https://www.ius.edu.ba/sites/default/files/2022/2022-02/iushomeen.jpg', 'https://www.ius.edu.ba/', 'info@ius.edu.ba', '+387 33 957 101', false)
+    ('IUS', 'ius', 'private', 'published', 'Hrasnička cesta 15, 71210 Ilidža', 43.82193344706963, 18.30901654232887, 'ChIJe9o3uwvKWEcRua99BJlgTaE', '/assets/ius/logo', '/assets/ius/backdrop', 'https://www.ius.edu.ba/', 'info@ius.edu.ba', '+387 33 957 101', false)
 ON CONFLICT (code) DO NOTHING;
 
 -- ius/university_translations.csv (2 rows)
@@ -11407,27 +11407,27 @@ INSERT INTO faculties
 VALUES
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fens', 'published', 43.82193344706963, 18.30901654232887, NULL, false
+        'fens', 'published', 43.82193344706963, 18.30901654232887, 'ChIJe9o3uwvKWEcRua99BJlgTaE', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fass', 'published', 43.82193344706963, 18.30901654232887, NULL, false
+        'fass', 'published', 43.82193344706963, 18.30901654232887, 'ChIJe9o3uwvKWEcRua99BJlgTaE', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fba', 'published', 43.82193344706963, 18.30901654232887, NULL, false
+        'fba', 'published', 43.82193344706963, 18.30901654232887, 'ChIJe9o3uwvKWEcRua99BJlgTaE', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'law', 'published', 43.82193344706963, 18.30901654232887, NULL, false
+        'law', 'published', 43.82193344706963, 18.30901654232887, 'ChIJe9o3uwvKWEcRua99BJlgTaE', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fedu', 'published', 43.82193344706963, 18.30901654232887, NULL, false
+        'fedu', 'published', 43.82193344706963, 18.30901654232887, 'ChIJe9o3uwvKWEcRua99BJlgTaE', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IUS'),
-        'fms', 'published', 43.82193344706963, 18.30901654232887, NULL, false
+        'fms', 'published', 43.82193344706963, 18.30901654232887, 'ChIJe9o3uwvKWEcRua99BJlgTaE', false
     )
 ON CONFLICT (university_id, slug) DO NOTHING;
 
@@ -13166,7 +13166,7 @@ ON CONFLICT (program_id, academic_year_start, study_mode, funding_type) DO NOTHI
 INSERT INTO universities
     (code, slug, sector, status, address, latitude, longitude, place_id, logo_url, backdrop_url, website_url, contact_email, contact_phone, deleted)
 VALUES
-    ('IBU', 'ibu', 'private', 'published', 'Francuske revolucije bb, 71210 Ilidža', 43.81856, 18.31185, NULL, 'https://www.ibu.edu.ba/apple-touch-icon.png', 'https://www.ibu.edu.ba/_next/static/media/BURCH_Campus.9d54fa2e.webp', 'https://www.ibu.edu.ba/', 'info@ibu.edu.ba', '+387 33 944 400', false)
+    ('IBU', 'ibu', 'private', 'published', 'Francuske revolucije bb, 71210 Ilidža', 43.81856, 18.31185, 'ChIJO7_WmQ_KWEcRYcRhjC02l28', '/assets/ibu/logo', '/assets/ibu/backdrop', 'https://www.ibu.edu.ba/', 'info@ibu.edu.ba', '+387 33 944 400', false)
 ON CONFLICT (code) DO NOTHING;
 
 -- ibu/university_translations.csv (2 rows)
@@ -13189,15 +13189,15 @@ INSERT INTO faculties
 VALUES
     (
         (SELECT id FROM universities WHERE code = 'IBU'),
-        'humanistika', 'published', 43.81856, 18.31185, NULL, false
+        'humanistika', 'published', 43.81856, 18.31185, 'ChIJO7_WmQ_KWEcRYcRhjC02l28', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IBU'),
-        'ekonomija', 'published', 43.81856, 18.31185, NULL, false
+        'ekonomija', 'published', 43.81856, 18.31185, 'ChIJO7_WmQ_KWEcRYcRhjC02l28', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'IBU'),
-        'inzenjerstvo', 'published', 43.81856, 18.31185, NULL, false
+        'inzenjerstvo', 'published', 43.81856, 18.31185, 'ChIJO7_WmQ_KWEcRYcRhjC02l28', false
     )
 ON CONFLICT (university_id, slug) DO NOTHING;
 
@@ -14111,7 +14111,7 @@ ON CONFLICT (program_id, academic_year_start, study_mode, funding_type) DO NOTHI
 INSERT INTO universities
     (code, slug, sector, status, address, latitude, longitude, place_id, logo_url, backdrop_url, website_url, contact_email, contact_phone, deleted)
 VALUES
-    ('SSST', 'ssst', 'private', 'published', 'Hrasnička cesta 3a, 71000 Sarajevo', 43.8238535, 18.3084046, NULL, 'https://ssst.edu.ba/assets/img/logo_ssst.png', 'https://ssst.edu.ba/assets/img/homepage_slider.webp', 'https://ssst.edu.ba/', 'administration@ssst.edu.ba', '+387 33 975 002', false)
+    ('SSST', 'ssst', 'private', 'published', 'Hrasnička cesta 3a, 71000 Sarajevo', 43.8238535, 18.3084046, 'ChIJ_VFctxPKWEcR8FPqkp9ElXU', '/assets/ssst/logo.svg', '/assets/ssst/backdrop', 'https://ssst.edu.ba/', 'administration@ssst.edu.ba', '+387 33 975 002', false)
 ON CONFLICT (code) DO NOTHING;
 
 -- ssst/university_translations.csv (2 rows)
@@ -14134,23 +14134,23 @@ INSERT INTO faculties
 VALUES
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'racunarstvo', 'published', 43.8238535, 18.3084046, NULL, false
+        'racunarstvo', 'published', 43.8238535, 18.3084046, 'ChIJ_VFctxPKWEcR8FPqkp9ElXU', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'informacioni-sistemi', 'published', 43.8238535, 18.3084046, NULL, false
+        'informacioni-sistemi', 'published', 43.8238535, 18.3084046, 'ChIJ_VFctxPKWEcR8FPqkp9ElXU', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'ekonomija', 'published', 43.8238535, 18.3084046, NULL, false
+        'ekonomija', 'published', 43.8238535, 18.3084046, 'ChIJ_VFctxPKWEcR8FPqkp9ElXU', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'politologija', 'published', 43.8238535, 18.3084046, NULL, false
+        'politologija', 'published', 43.8238535, 18.3084046, 'ChIJ_VFctxPKWEcR8FPqkp9ElXU', false
     ),
     (
         (SELECT id FROM universities WHERE code = 'SSST'),
-        'medicina', 'published', 43.8238535, 18.3084046, NULL, false
+        'medicina', 'published', 43.8238535, 18.3084046, 'ChIJ_VFctxPKWEcR8FPqkp9ElXU', false
     )
 ON CONFLICT (university_id, slug) DO NOTHING;
 

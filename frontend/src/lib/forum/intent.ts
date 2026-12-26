@@ -1,4 +1,4 @@
-import { getUniversityBySlug } from "../../data/universities";
+import { isBookmarkSlug } from "../bookmarkTarget";
 import type { Locale } from "../locale";
 
 export const isForumId = (value: unknown): value is string =>
@@ -29,13 +29,15 @@ export function resolveForumIntent(
 		(!intent.question || !isForumId(intent.parentId))
 	)
 		return;
-	const university = getUniversityBySlug(intent.uni);
-	if (!university) return;
-	const faculty = university.faculties.find((f) => f.id === intent.faculty)?.id;
+	if (!isBookmarkSlug(intent.uni)) return;
+	const faculty =
+		intent.faculty !== undefined && isBookmarkSlug(intent.faculty)
+			? intent.faculty
+			: undefined;
 	return {
 		to: "/{-$locale}/universities/$uni" as const,
 		params: {
-			uni: university.slug,
+			uni: intent.uni,
 			locale: locale === "en" ? "en" : undefined,
 		},
 		search: intent.question

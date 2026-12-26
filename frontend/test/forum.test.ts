@@ -6,29 +6,49 @@ import en from "../content/locale/en/universityDetail.json";
 import { replyCount } from "../src/components/universities/ForumThreadCard";
 import {
 	applyVote,
-	feedOptions,
+	type FeedStateResult,
+	feedDiscussionStateOptions,
+	type PublicFeedResponse,
+	type PublicRepliesResponse,
+	publicFeedKey,
+	publicRepliesKey,
 	type Question,
 	questionOptions,
-	reconcile,
-	repliesOptions,
+	type Reply,
+	type ReplyStateResult,
+	reconcileQuestionWrite,
+	reconcileReplyCreate,
+	reconcileReplyDelete,
+	replyDiscussionStateOptions,
 } from "../src/lib/forum/api";
 import { resolveForumIntent } from "../src/lib/forum/intent";
 import { replyTree } from "../src/lib/forum/replies";
 
 const id = "0192f0c2-0000-7000-8000-000000000001";
+const otherId = "0192f0c2-0000-7000-8000-000000000009";
+const parentReplyId = "0192f0c2-0000-7000-8000-000000000002";
+const childReplyId = "0192f0c2-0000-7000-8000-000000000003";
+
 describe("live forum", () => {
 	it("returns guests to the selected reply only with a valid question and parent", () => {
-		const parentId = "0192f0c2-0000-7000-8000-000000000002";
-		const destination = { uni: "ius", faculty: "fba", question: id, parentId };
+		const destination = {
+			uni: "ius",
+			faculty: "fba",
+			question: id,
+			parentId: parentReplyId,
+		};
 		expect(resolveForumIntent(destination, "en")).toMatchObject({
 			search: { question: id, faculty: "fba" },
-			hash: `reply-${parentId}`,
+			hash: `reply-${parentReplyId}`,
 		});
-		expect(resolveForumIntent({ uni: "ius", parentId }, "bs")).toBeUndefined();
+		expect(
+			resolveForumIntent({ uni: "ius", parentId: parentReplyId }, "bs"),
+		).toBeUndefined();
 		expect(
 			resolveForumIntent({ ...destination, parentId: "../login" }, "bs"),
 		).toBeUndefined();
 	});
+
 	it("groups siblings in API order, keeping visible descendants of missing replies", () => {
 		function row(key: string, parentId: string | null, depth: number) {
 			return {
@@ -57,6 +77,7 @@ describe("live forum", () => {
 		expect(roots[0]?.children[0]?.children[0]?.reply.id).toBe("a11");
 		expect(roots[2]?.children[0]?.reply.id).toBe("c1");
 	});
+
 	it("retains validated deep links and locale", () => {
 		expect(
 			resolveForumIntent({ uni: "ius", question: id, faculty: "fba" }, "en"),
@@ -69,6 +90,7 @@ describe("live forum", () => {
 			resolveForumIntent({ uni: "ius", question: "../../login" }, "bs"),
 		).toBeUndefined();
 	});
+
 	it("uses the correct singular and plural endings", () => {
 		for (const n of [1, 2, 4, 5, 11, 12, 21, 22, 101, 111]) {
 			const one = [1, 21, 101].includes(n);
@@ -80,120 +102,335 @@ describe("live forum", () => {
 			);
 		}
 	});
-	it("updates only the voting account’s question, page and nested reply caches", () => {
+
+	it("updates only the voting account’s private discussion-state without touching public caches", () => {
 		const client = new QueryClient();
 		const viewer = "member";
 		const target = { slug: "ius", questionId: id };
-		const key = feedOptions(target.slug, viewer).queryKey;
+		const author = {
+			id: "author",
+			username: "author",
+			displayName: "Ana K.",
+			role: "student" as const,
+		};
+		const feedStateKey = feedDiscussionStateOptions("ius", viewer, [
+			id,
+			otherId,
+		]).queryKey;
+		const otherFeedStateKey = feedDiscussionStateOptions("ius", "other", [
+			id,
+			otherId,
+		]).queryKey;
 		const detail = questionOptions(id, viewer).queryKey;
 		const other = questionOptions(id, "other").queryKey;
-		const list = repliesOptions(id, viewer).queryKey;
+		const replyStateKey = replyDiscussionStateOptions("ius", id, viewer, [
+			parentReplyId,
+			childReplyId,
+		]).queryKey;
+		const pubFeedKey = publicFeedKey("ius");
+		const pubRepliesKey = publicRepliesKey(id);
+
+		const pubFeed: PublicFeedResponse = {
+			universitySlug: "ius",
+			items: [
+				{
+					id,
+					title: "Q1",
+					body: "Body",
+					revision: 1,
+					createdAt: "2026-12-26T10:00:00.000Z",
+					editedAt: null,
+				},
+			],
+		};
+		const pubReplies: PublicRepliesResponse = {
+			questionId: id,
+			items: [
+				{
+					id: parentReplyId,
+					questionId: id,
+					parentId: null,
+					depth: 0,
+					body: "Parent",
+					createdAt: "2026-12-26T10:01:00.000Z",
+				},
+				{
+					id: childReplyId,
+					questionId: id,
+					parentId: parentReplyId,
+					depth: 1,
+					body: "Child",
+					createdAt: "2026-12-26T10:02:00.000Z",
+				},
+			],
+		};
+		client.setQueryData(pubFeedKey, pubFeed);
+		client.setQueryData(pubRepliesKey, pubReplies);
+
+		const initialFeedState: FeedStateResult = {
+			requestedQuestionIds: new Set([id, otherId]),
+			response: {
+				universitySlug: "ius",
+				questions: {
+					[id]: {
+						revision: 1,
+						editedAt: null,
+						author,
+						score: 0,
+						viewerVote: null,
+						replyCount: 2,
+						lastActivityAt: "2026-12-26T10:02:00.000Z",
+						lockedAt: null,
+						pinnedAt: null,
+						canEdit: false,
+						canDelete: false,
+						canReply: true,
+						canVote: true,
+					},
+					[otherId]: {
+						revision: 1,
+						editedAt: null,
+						author,
+						score: 5,
+						viewerVote: null,
+						replyCount: 0,
+						lastActivityAt: "2026-12-26T10:00:00.000Z",
+						lockedAt: null,
+						pinnedAt: null,
+						canEdit: false,
+						canDelete: false,
+						canReply: true,
+						canVote: true,
+					},
+				},
+				replies: {},
+				notices: [],
+			},
+		};
+		client.setQueryData(feedStateKey, initialFeedState);
+		client.setQueryData(otherFeedStateKey, initialFeedState);
+
 		const question = { id, score: 0, viewerVote: null };
+		for (const k of [detail, other]) client.setQueryData([...k], question);
+
+		const initialReplyState: ReplyStateResult = {
+			requestedReplyIds: new Set([parentReplyId, childReplyId]),
+			response: {
+				universitySlug: "ius",
+				questions: {},
+				replies: {
+					[parentReplyId]: {
+						questionId: id,
+						author,
+						score: 0,
+						viewerVote: null,
+						canReply: true,
+						canVote: true,
+						canDelete: false,
+					},
+					[childReplyId]: {
+						questionId: id,
+						author,
+						score: 0,
+						viewerVote: null,
+						canReply: true,
+						canVote: true,
+						canDelete: false,
+					},
+				},
+				notices: [],
+			},
+		};
+		client.setQueryData(replyStateKey, initialReplyState);
+
 		const posts = ["dashboard", "tabs", "author", "posts", "en", 20];
 		const replies = ["dashboard", "tabs", "author", "replies", "en", 20];
 		for (const tab of [posts, replies]) client.setQueryData(tab, {});
-		client.setQueryData([...key], {
-			pages: [{ items: [{ ...question, id: "else" }] }, { items: [question] }],
-			pageParams: [1, 2],
-		});
-		for (const k of [detail, other]) client.setQueryData([...k], question);
-		client.setQueryData(
-			[...list],
-			[
-				{ ...question, id: "parent" },
-				{ ...question, id: "child", parentId: "parent" },
-			],
-		);
+
 		applyVote(client, viewer, target, { score: -2, viewerVote: -1 });
+
 		expect(client.getQueryData(detail)).toMatchObject({
 			score: -2,
 			viewerVote: -1,
 		});
 		expect(client.getQueryData(other)).toEqual(question);
 		expect(
-			client.getQueryData(key)?.pages.map((p) => p.items[0]?.score),
-		).toEqual([0, -2]);
+			client.getQueryData<FeedStateResult>(feedStateKey)?.response.questions[id]
+				?.score,
+		).toBe(-2);
+		expect(
+			client.getQueryData<FeedStateResult>(otherFeedStateKey)?.response
+				.questions[id]?.score,
+		).toBe(0);
+		expect(client.getQueryState(pubFeedKey)?.isInvalidated).toBe(false);
+		expect(client.getQueryState(pubRepliesKey)?.isInvalidated).toBe(false);
 		expect(client.getQueryState(posts)?.isInvalidated).toBe(true);
 		expect(client.getQueryState(replies)?.isInvalidated).toBe(false);
+
 		applyVote(
 			client,
 			viewer,
-			{ ...target, replyId: "child" },
+			{ ...target, replyId: childReplyId },
 			{ score: 3, viewerVote: 1 },
 		);
-		expect(client.getQueryData(list)?.map((r) => r.viewerVote)).toEqual([
-			null,
-			1,
-		]);
+		expect(
+			client.getQueryData<ReplyStateResult>(replyStateKey)?.response.replies[
+				childReplyId
+			]?.viewerVote,
+		).toBe(1);
+		expect(
+			client.getQueryData<ReplyStateResult>(replyStateKey)?.response.replies[
+				parentReplyId
+			]?.viewerVote,
+		).toBeNull();
+		expect(client.getQueryState(pubFeedKey)?.isInvalidated).toBe(false);
+		expect(client.getQueryState(pubRepliesKey)?.isInvalidated).toBe(false);
 		expect(client.getQueryState(replies)?.isInvalidated).toBe(true);
 		client.clear();
 	});
-	it("deduplicates an accepted reply, preserves other pages and invalidates only the owner’s activity", async () => {
+
+	it("strips private fields on reply create/delete, preserves surviving children and scopes invalidation", async () => {
 		const client = new QueryClient();
-		const key = feedOptions("ius", "owner").queryKey,
-			replies = repliesOptions(id, "owner").queryKey;
+		const pubFeed = publicFeedKey("ius");
+		const pubReplies = publicRepliesKey(id);
+		const siblingReplies = publicRepliesKey(otherId);
 		const author = {
 			id: "owner",
 			displayName: "Ana K.",
 			username: "ana",
 			role: "user" as const,
 		};
+		const parentReply: Reply = {
+			author,
+			id: parentReplyId,
+			score: 5,
+			viewerVote: 1,
+			parentId: null,
+			depth: 0,
+			questionId: id,
+			body: "Parent reply",
+			createdAt: "2026-12-26T10:01:00.000Z",
+		};
+		const childReply: Reply = {
+			author,
+			id: childReplyId,
+			score: 2,
+			viewerVote: null,
+			parentId: parentReplyId,
+			depth: 1,
+			questionId: id,
+			body: "Child reply",
+			createdAt: "2026-12-26T10:02:00.000Z",
+		};
+
+		client.setQueryData<PublicFeedResponse>(pubFeed, {
+			universitySlug: "ius",
+			items: [],
+		});
+		client.setQueryData<PublicRepliesResponse>(pubReplies, {
+			questionId: id,
+			items: [],
+		});
+		client.setQueryData<PublicRepliesResponse>(siblingReplies, {
+			questionId: otherId,
+			items: [],
+		});
+
+		const replyTabs = ["owner", "other"].flatMap((owner) =>
+			["en", "bs"].map((locale) => [
+				"dashboard",
+				"tabs",
+				owner,
+				"replies",
+				locale,
+				20,
+			]),
+		);
+		for (const tab of replyTabs) client.setQueryData(tab, {});
+
+		await reconcileReplyCreate(client, "owner", "ius", parentReply, true);
+		await reconcileReplyCreate(client, "owner", "ius", childReply, true);
+
+		const stored = client.getQueryData<PublicRepliesResponse>(pubReplies);
+		expect(stored?.items).toEqual([
+			{
+				id: parentReplyId,
+				questionId: id,
+				parentId: null,
+				depth: 0,
+				body: "Parent reply",
+				createdAt: "2026-12-26T10:01:00.000Z",
+			},
+			{
+				id: childReplyId,
+				questionId: id,
+				parentId: parentReplyId,
+				depth: 1,
+				body: "Child reply",
+				createdAt: "2026-12-26T10:02:00.000Z",
+			},
+		]);
+		// Public cache must never contain private fields.
+		expect("author" in (stored?.items[0] ?? {})).toBe(false);
+		expect("viewerVote" in (stored?.items[0] ?? {})).toBe(false);
+		expect(client.getQueryState(pubFeed)?.isInvalidated).toBe(false);
+		expect(client.getQueryState(siblingReplies)?.isInvalidated).toBe(false);
+		for (const tab of replyTabs) {
+			expect(client.getQueryState(tab)?.isInvalidated).toBe(tab[2] === "owner");
+		}
+
+		// Delete parent reply: surviving child stays intact, unrelated caches untouched.
+		await reconcileReplyDelete(
+			client,
+			"owner",
+			"ius",
+			{ id: parentReplyId, questionId: id },
+			true,
+		);
+		expect(
+			client
+				.getQueryData<PublicRepliesResponse>(pubReplies)
+				?.items.map((r) => r.id),
+		).toEqual([childReplyId]);
+		expect(client.getQueryState(pubFeed)?.isInvalidated).toBe(false);
+		expect(client.getQueryState(siblingReplies)?.isInvalidated).toBe(false);
+
+		// Question write strips private fields and never invalidates sibling reply caches.
 		const q: Question = {
 			id,
 			universitySlug: "ius",
 			universityId: "uni",
 			author,
-			body: "",
+			body: "Question body",
 			revision: 1,
 			title: "Question",
-			createdAt: "",
-			lastActivityAt: "",
+			createdAt: "2026-12-26T10:00:00.000Z",
+			lastActivityAt: "2026-12-26T10:00:00.000Z",
 			editedAt: null,
 			deletedAt: null,
 			lockedAt: null,
 			pinnedAt: null,
 			status: "visible",
-			score: 0,
-			viewerVote: null,
+			score: 7,
+			viewerVote: 1,
 			replyCount: 1,
 		};
-		const reply = {
-			author,
-			id: "reply",
-			score: 0,
-			viewerVote: null,
-			parentId: null,
-			depth: 0,
-			questionId: id,
-			body: "Text",
-			createdAt: "",
-		};
-		client.setQueryData(key, {
-			pages: [
-				{ page: 1, total: 2, pageSize: 1, items: [{ ...q, id: "other" }] },
-				{ page: 2, total: 2, pageSize: 1, items: [q] },
-			],
-			pageParams: [1, 2],
-		});
-		client.setQueryData(replies, [reply]);
-		const tabs = ["owner", "other"].flatMap((owner) =>
-			["en", "bs"].map((locale) => [
-				"dashboard",
-				"tabs",
-				owner,
-				"posts",
-				locale,
-				20,
-			]),
-		);
-		for (const tab of tabs) client.setQueryData(tab, {});
-		await reconcile(client, "owner", q, "reply", reply);
-		expect(client.getQueryData(replies)).toEqual([reply]);
-		expect(
-			client.getQueryData(key)?.pages.map((page) => page.items[0]?.replyCount),
-		).toEqual([1, 2]);
-		for (const tab of tabs)
-			expect(client.getQueryState(tab)?.isInvalidated).toBe(tab[2] === "owner");
+		await reconcileQuestionWrite(client, "owner", q, "create", true);
+		const storedFeed = client.getQueryData<PublicFeedResponse>(pubFeed);
+		expect(storedFeed?.items).toEqual([
+			{
+				id,
+				title: "Question",
+				body: "Question body",
+				revision: 1,
+				createdAt: "2026-12-26T10:00:00.000Z",
+				editedAt: null,
+			},
+		]);
+		expect("author" in (storedFeed?.items[0] ?? {})).toBe(false);
+		expect("score" in (storedFeed?.items[0] ?? {})).toBe(false);
+		expect(client.getQueryState(pubReplies)?.isInvalidated).toBe(false);
+		expect(client.getQueryState(siblingReplies)?.isInvalidated).toBe(false);
 		client.clear();
 	});
 });
